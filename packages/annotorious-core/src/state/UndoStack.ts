@@ -53,7 +53,7 @@ export const createUndoStack = <T extends Annotation>(store: Store<T>, history?:
 
   let muteEvents = false;
 
-  let lastEvent = 0;
+  let lastEvent = -Infinity;
 
   const onChange = (event: StoreChangeEvent<T>) => {
     if (!muteEvents) {
