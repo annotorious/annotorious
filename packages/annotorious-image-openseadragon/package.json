@@ -1,0 +1,47 @@
+{
+  "name": "@annotorious/openseadragon",
+  "version": "4.0.0-preview.01",
+  "description": "Annotorious for OpenSeadragon",
+  "author": "Rainer Simon",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/types/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs"
+    },
+    "./style.css": "./dist/openseadragon.css"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "start": "vite",
+    "build": "vite build && tsc -b --force",
+    "test": "vitest run",
+    "prepack": "npm run build"
+  },
+  "dependencies": {
+    "@annotorious/core": "4.0.0-preview.01",
+    "@annotorious/core-image": "4.0.0-preview.01",
+    "@deck.gl/core": "^9.4.2",
+    "@deck.gl/layers": "^9.4.2",
+    "@math.gl/core": "^4.1.1",
+    "nanostores": "^1.5.5",
+    "openseadragon": "^6.1.1",
+    "rbush": "^4.0.1",
+    "solid-js": "^2.0.5"
+  },
+  "devDependencies": {
+    "@solidjs/vite-plugin": "^3.0.1",
+    "@types/rbush": "^4.0.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2"
+  }
+}

@@ -1,0 +1,36 @@
+import type { Ellipse } from './ellipse';
+import type { MultiPolygon } from './multi-polygon';
+import type { Point } from './point';
+import type { Polygon } from './polygon/polygon';
+import type { Polyline } from './polyline';
+import type { Rectangle } from './rectangle';
+
+export interface Bounds {
+
+  minX: number;
+
+  minY: number;
+
+  maxX: number;
+
+  maxY: number;
+
+}
+
+export interface Geometry {
+
+  bounds: Bounds;
+
+}
+
+export type Shape = 
+  | Ellipse 
+  | MultiPolygon
+  | Point
+  | Polygon
+  | Polyline
+  | Rectangle;
+
+export type ShapeType = Shape['type'];
+
+export type ShapeOf<T extends ShapeType> = Extract<Shape, { type: T }>;

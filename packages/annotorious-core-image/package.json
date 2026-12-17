@@ -1,0 +1,59 @@
+{
+  "name": "@annotorious/core-image",
+  "description": "Annotorious image core",
+  "version": "4.0.0-preview.01",
+  "author": "Rainer Simon",
+  "license": "MIT",
+  "homepage": "https://annotorious.dev",
+  "keywords": [
+    "annotation",
+    "web annotation",
+    "web annotation data model",
+    "wadm"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/annotorious/annotorious.git"
+  },
+  "bugs": {
+    "url": "https://github.com/annotorious/annotorious/issues"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.mjs",
+  "types": "./dist/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/types/index.d.ts",
+      "import": "./dist/index.mjs",
+      "require": "./dist/index.cjs",
+      "default": "./dist/index.mjs"
+    },
+    "./style.css": "./dist/index.css"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "vite build && tsc -b --force",
+    "prepack": "npm run build",
+    "test": "tsc --noEmit -p test/tsconfig.json && vitest",
+    "coverage": "vitest run --coverage"
+  },
+  "devDependencies": {
+    "@solidjs/vite-plugin": "^3.0.1",
+    "@types/rbush": "^4.0.0",
+    "jsdom": "^31.3.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.4",
+    "vite-plugin-lib-inject-css": "^2.2.2",
+    "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "@solidjs/web": "^2.0.5",
+    "rbush": "^4.0.1",
+    "simplify-js": "^1.2.4",
+    "solid-js": "^2.0.5"
+  }
+}

@@ -1,0 +1,151 @@
+/** Editor shapes **/
+
+.a9s-editor ellipse,
+.a9s-editor line,
+.a9s-editor path,
+.a9s-editor polygon,
+.a9s-editor rect  {
+  fill: transparent;
+  shape-rendering: geometricPrecision;
+  vector-effect: non-scaling-stroke;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/** Editor shape masks **/
+
+.a9s-editor mask .mask-bg {
+  fill: #fff;
+}
+
+.a9s-editor mask .mask-fg {
+  fill: #000;
+}
+
+/** Editor handles **/
+
+.a9s-editor .a9s-edge-handle {
+  fill: transparent;
+  stroke: transparent;
+  stroke-width: 6px;
+  vector-effect: non-scaling-stroke;
+}
+
+.a9s-editor .a9s-shape-handle,
+.a9s-editor .a9s-handle {
+  cursor: move;
+}
+
+.a9s-editor .a9s-edge-handle-top { cursor: n-resize; }
+.a9s-editor .a9s-edge-handle-right { cursor: e-resize; }
+.a9s-editor .a9s-edge-handle-bottom { cursor: s-resize; }
+.a9s-editor .a9s-edge-handle-left { cursor: w-resize; }
+.a9s-editor .a9s-corner-handle-topleft { cursor: nw-resize; }
+.a9s-editor .a9s-corner-handle-topright { cursor: ne-resize; }
+.a9s-editor .a9s-corner-handle-bottomright { cursor: se-resize; }
+.a9s-editor .a9s-corner-handle-bottomleft { cursor: sw-resize; }
+[data-flipped="true"] .a9s-handle.a9s-corner-handle-topleft { cursor: ne-resize; }
+[data-flipped="true"] .a9s-handle.a9s-corner-handle-topright { cursor: nw-resize; }
+[data-flipped="true"] .a9s-handle.a9s-corner-handle-bottomright { cursor: sw-resize; }
+[data-flipped="true"] .a9s-handle.a9s-corner-handle-bottomleft { cursor: se-resize; }
+
+.a9s-handle [role="button"] {
+  cursor: inherit !important; /** Overrides default Tailwind cursor! **/
+}
+
+.a9s-editor .a9s-handle-buffer {
+  fill: transparent;
+}
+
+.a9s-handle-buffer:focus {
+  outline: none;
+}
+
+.a9s-handle-buffer:focus-visible {
+  stroke: rgba(255, 255, 255, 0.8);
+  stroke-width: 3px;
+}
+
+.a9s-editor .a9s-handle-dot {
+  fill: #fff;
+  pointer-events: none;
+  stroke: rgba(0, 0, 0, 0.35);
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
+
+.a9s-editor .a9s-corner-handle {
+  cursor: crosshair;
+}
+
+.a9s-editor .a9s-handle-dot.selected {
+  fill: #1a1a1a;
+  stroke: none;
+}
+
+.a9s-editor .a9s-handle-selected {
+  animation: a9s-dash-rotate 350ms linear infinite reverse;
+  fill: rgba(255, 255, 255, 0.25);
+  stroke: rgba(0, 0, 0, 0.9);
+  stroke-dasharray: 2 2;
+  stroke-width: 1px;
+  pointer-events: none;
+  vector-effect: non-scaling-stroke;
+}
+
+@keyframes a9s-dash-rotate {
+  from { stroke-dashoffset: 0; }
+  to { stroke-dashoffset: 4; }
+}
+
+.a9s-editor .a9s-polygon-midpoint {
+  cursor: crosshair;
+}
+
+.a9s-editor .a9s-polygon-midpoint-buffer {
+  fill: transparent;
+}
+
+.a9s-editor .a9s-polygon-midpoint-outer {
+  display: none;
+  fill: transparent;
+  pointer-events: none;
+  stroke: rgba(0, 0, 0, 0.35);
+  stroke-width: 1.5px;
+  vector-effect: non-scaling-stroke;
+}
+
+.a9s-editor .a9s-polygon-midpoint-inner {
+  fill: rgba(0, 0, 0, 0.25);
+  pointer-events: none;
+  stroke: #fff;
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
+
+/** Editor rotation handles **/
+
+.a9s-editor .a9s-rotation-handle-line-bg {
+  stroke: rgba(0, 0, 0, 0.5);
+  stroke-width: 1.5px;
+  vector-effect: non-scaling-stroke;
+}
+
+.a9s-editor .a9s-rotation-handle-line-fg {
+  stroke: #fff;
+  stroke-width: 1px;
+  stroke-dasharray: 3 1;
+  vector-effect: non-scaling-stroke;
+}
+
+/** Touch handles **/
+
+.a9s-editor .a9s-touch-halo {
+  fill: transparent;
+  pointer-events: none;
+  stroke-width: 0;
+  transition: fill 150ms;
+}
+
+.a9s-editor .a9s-touch-halo.touched {
+  fill: rgba(255, 255, 255, 0.4);
+}

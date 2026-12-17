@@ -1,0 +1,302 @@
+import { createRoot, flush } from 'solid-js';
+import type OpenSeadragon from 'openseadragon';
+import { UserSelectAction } from '@annotorious/core';
+import type { AnnotationStateStore, RuntimeDraftAnnotation } from '@annotorious/core';
+import type {
+  ImageAnnotationStore,
+  RuntimeImageAnnotation
+} from '@annotorious/core-image';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { attachPointerEvents } from '../src/pointer-events';
+import type { AnnotationIndexes, ImageRegistry } from '../src/state';
+import { PolygonTool } from '../../annotorious-core-image/src/components/tools/polygon';
+
+vi.mock('../src/utils/viewer-utils', () => ({
+  getViewerElementPoint: (_viewer: OpenSeadragon.Viewer, event: PointerEvent) =>
+    ({ x: event.clientX, y: event.clientY }),
+  getImageScreenLayout: () => ({ scale: 1 }),
+  screenToImagePoint: () => ({ x: 10, y: 20 })
+}));
+
+const point = (x: number, y: number) => ({ x, y } as OpenSeadragon.Point);
+
+describe('OpenSeadragon pointer handling', () => {
+  let handlers: Map<string, Set<(event: never) => void>>;
+  let domHandlers: Map<string, (event: PointerEvent) => void>;
+  let selection: {
+    clear: ReturnType<typeof vi.fn>;
+    evalSelectAction: ReturnType<typeof vi.fn>;
+    isEmpty: ReturnType<typeof vi.fn>;
+    selected: { id: string }[];
+    subscribe: ReturnType<typeof vi.fn>;
+    userSelect: ReturnType<typeof vi.fn>;
+  };
+  let selected = false;
+  let viewer: OpenSeadragon.Viewer;
+
+  beforeEach(() => {
+    handlers = new Map();
+    domHandlers = new Map();
+    selected = false;
+    selection = {
+      clear: vi.fn(),
+      evalSelectAction: vi.fn(() => UserSelectAction.EDIT),
+      isEmpty: vi.fn(() => !selected),
+      selected: [],
+      subscribe: vi.fn(() => () => {}),
+      userSelect: vi.fn(() => { selected = true; })
+    };
+
+    viewer = {
+      addHandler: vi.fn((name: string, handler: (event: never) => void) => {
+        const listeners = handlers.get(name) || new Set();
+        listeners.add(handler);
+        handlers.set(name, listeners);
+      }),
+      removeHandler: vi.fn((name: string, handler: (event: never) => void) => {
+        handlers.get(name)?.delete(handler);
+      }),
+      element: {
+        addEventListener: vi.fn((name: string, handler: (event: PointerEvent) => void, capture?: boolean) =>
+          domHandlers.set(`${name}:${!!capture}`, handler)),
+        removeEventListener: vi.fn((name: string, _handler: (event: PointerEvent) => void, capture?: boolean) =>
+          domHandlers.delete(`${name}:${!!capture}`))
+      }
+    } as unknown as OpenSeadragon.Viewer;
+  });
+
+  const fire = (name: string, event: unknown) =>
+    handlers.get(name)?.forEach(handler => handler(event as never));
+
+  const setup = (drawingEnabled: boolean, drawingMode: 'click' | 'drag', drawingTool = 'rectangle', multiSelect = false) => {
+    const annotation = {
+      id: 'annotation-1',
+      target: { source: 'image-1', selector: {} }
+    } as RuntimeImageAnnotation;
+    const store = {
+      getAnnotation: vi.fn(() => annotation)
+    } as unknown as ImageAnnotationStore<RuntimeImageAnnotation, RuntimeDraftAnnotation>;
+    const registry = {
+      getImageAt: vi.fn(() => ({ source: 'image-1', tiledImage: {} }))
+    } as unknown as ImageRegistry;
+    const indexes = {
+      get: vi.fn(() => ({
+        getAt: vi.fn(() => [{ annotationId: 'annotation-1' }])
+      }))
+    } as unknown as AnnotationIndexes;
+    const state = {
+      selection,
+      hover: { current: null, set: vi.fn() }
+    } as unknown as AnnotationStateStore<RuntimeImageAnnotation, never>;
+
+    attachPointerEvents(viewer, store, state, registry, indexes, {
+      drawingEnabled: () => drawingEnabled,
+      drawingMode: () => drawingMode,
+      drawingTool: () => drawingTool,
+      getFilter: () => undefined,
+      multiSelect: () => multiSelect,
+      onClickAnnotation: vi.fn()
+    });
+    return { registry };
+  };
+
+  const releaseGesture = (start: OpenSeadragon.Point, end: OpenSeadragon.Point, modifiers = {}) => {
+    const makeEvent = (position: OpenSeadragon.Point) => ({
+      ...modifiers,
+      clientX: position.x,
+      clientY: position.y,
+      pointerId: 1,
+      button: 0,
+      isPrimary: true,
+      target: { closest: () => null }
+    } as unknown as PointerEvent);
+    domHandlers.get('pointerdown:true')?.(makeEvent(start));
+    const up = makeEvent(end);
+    domHandlers.get('pointerup:true')?.(up);
+    domHandlers.get('pointerup:false')?.(up);
+  };
+
+  it.each(['shiftKey', 'ctrlKey', 'metaKey'])('toggles with %s when enabled', key => {
+    setup(false, 'drag', 'rectangle', true);
+    selected = true;
+    selection.selected = [{ id: 'other' }];
+    releaseGesture(point(10, 20), point(10, 20), { [key]: true });
+    expect(selection.userSelect).toHaveBeenLastCalledWith(['other', 'annotation-1'], expect.anything());
+
+    selection.selected = [{ id: 'other' }, { id: 'annotation-1' }];
+    releaseGesture(point(10, 20), point(10, 20), { [key]: true });
+    expect(selection.userSelect).toHaveBeenLastCalledWith(['other'], expect.anything());
+
+    releaseGesture(point(10, 20), point(10, 20));
+    expect(selection.userSelect).toHaveBeenLastCalledWith('annotation-1', expect.anything());
+  });
+
+  it('only preserves a selection on modifier-clicking empty space when enabled', () => {
+    const { registry } = setup(false, 'drag', 'rectangle', true);
+    selected = true;
+    vi.mocked(registry.getImageAt).mockReturnValue(undefined);
+    releaseGesture(point(10, 20), point(10, 20), { shiftKey: true });
+    expect(selection.userSelect).not.toHaveBeenCalled();
+    releaseGesture(point(10, 20), point(10, 20));
+    expect(selection.userSelect).toHaveBeenCalledWith([], expect.anything());
+  });
+
+  it('ignores selection modifiers when multi-selection is disabled', () => {
+    const { registry } = setup(false, 'drag');
+    selected = true;
+    selection.selected = [{ id: 'other' }];
+    releaseGesture(point(10, 20), point(10, 20), { ctrlKey: true });
+    expect(selection.userSelect).toHaveBeenLastCalledWith('annotation-1', expect.anything());
+    vi.mocked(registry.getImageAt).mockReturnValue(undefined);
+    releaseGesture(point(10, 20), point(10, 20), { ctrlKey: true });
+    expect(selection.userSelect).toHaveBeenLastCalledWith([], expect.anything());
+  });
+
+  it('selects annotations when drawing is disabled', () => {
+    setup(false, 'click');
+
+    releaseGesture(point(10, 20), point(11, 20));
+
+    expect(selection.userSelect).toHaveBeenCalledOnce();
+    expect(selection.userSelect).toHaveBeenCalledWith(
+      'annotation-1',
+      expect.objectContaining({ clientX: 11, clientY: 20 })
+    );
+  });
+
+  it('allows single-click selection in drag drawing mode', () => {
+    setup(true, 'drag');
+
+    releaseGesture(point(10, 20), point(11, 20));
+
+    expect(selection.userSelect).toHaveBeenCalledOnce();
+  });
+
+  it('allows single-click selection when no polygon is in progress', () => {
+    setup(true, 'drag', 'polygon');
+
+    releaseGesture(point(10, 20), point(11, 20));
+
+    expect(selection.userSelect).toHaveBeenCalledWith(
+      'annotation-1',
+      expect.objectContaining({ clientX: 11, clientY: 20 })
+    );
+  });
+
+  it('does not select in click drawing mode and suppresses OSD click-to-zoom', () => {
+    setup(true, 'click');
+    const clickEvent = {
+      position: point(10, 20),
+      preventDefaultAction: false
+    } as OpenSeadragon.CanvasClickEvent;
+
+    releaseGesture(point(10, 20), point(11, 20));
+    fire('canvas-click', clickEvent);
+
+    expect(selection.userSelect).not.toHaveBeenCalled();
+    expect(clickEvent.preventDefaultAction).toBe(true);
+  });
+
+  it('clears an existing selection on an outside click in click drawing mode', () => {
+    setup(true, 'click');
+    selected = true;
+
+    releaseGesture(point(10, 20), point(11, 20));
+
+    expect(selection.userSelect).toHaveBeenCalledOnce();
+    expect(selection.userSelect).toHaveBeenCalledWith(
+      [],
+      expect.objectContaining({ clientX: 11, clientY: 20 })
+    );
+  });
+
+  it('preserves a selection on modifier-click in click drawing mode when multi-selection is enabled', () => {
+    setup(true, 'click', 'rectangle', true);
+    selected = true;
+    releaseGesture(point(10, 20), point(10, 20), { shiftKey: true });
+    expect(selection.userSelect).not.toHaveBeenCalled();
+  });
+
+  it('does not clear a selection on a drag in click drawing mode', () => {
+    setup(true, 'click');
+    selected = true;
+
+    releaseGesture(point(10, 20), point(20, 20));
+
+    expect(selection.userSelect).not.toHaveBeenCalled();
+  });
+
+  it('does not select after a pan gesture', () => {
+    setup(false, 'drag');
+
+    releaseGesture(point(10, 20), point(20, 20));
+
+    expect(selection.userSelect).not.toHaveBeenCalled();
+  });
+
+  it('does not select annotations whose selection action is NONE', () => {
+    setup(false, 'drag');
+    selection.evalSelectAction.mockReturnValue(UserSelectAction.NONE);
+
+    releaseGesture(point(10, 20), point(10, 20));
+
+    expect(selection.userSelect).not.toHaveBeenCalled();
+  });
+
+  it('lets a polygon consume vertex clicks over existing annotations', () => {
+    setup(true, 'drag', 'polygon');
+    const toolHandlers = new Map<string, EventListener>();
+    const onCreate = vi.fn();
+    const dispose = createRoot(dispose => {
+      PolygonTool({
+        drawingMode: 'drag',
+        viewportScale: 1,
+        transform: { toImageCoordinates: event => [event.clientX, event.clientY] },
+        addEventListener: (type, listener) => { toolHandlers.set(type, listener); },
+        onCreate
+      });
+      return dispose;
+    });
+
+    const send = (type: string, x: number, y: number) => {
+      let stopped = false;
+      const event = {
+        clientX: x, clientY: y, pointerId: 1, pointerType: 'mouse',
+        button: 0, isPrimary: true, timeStamp: 0,
+        target: { closest: () => null },
+        stopImmediatePropagation: () => { stopped = true; }
+      } as unknown as PointerEvent;
+      domHandlers.get(`${type}:true`)?.(event);
+      toolHandlers.get(type)?.(event);
+      if (!stopped) domHandlers.get(`${type}:false`)?.(event);
+      flush();
+    };
+
+    send('pointerdown', 10, 10);
+    send('pointermove', 90, 10);
+    send('pointerup', 90, 10);
+    send('pointermove', 90, 90);
+    send('pointerdown', 90, 90);
+    send('pointerup', 90, 90);
+
+    expect(selection.userSelect).not.toHaveBeenCalled();
+
+    send('pointermove', 10, 10);
+    send('pointerdown', 10, 10);
+    send('pointerup', 10, 10);
+    expect(onCreate).toHaveBeenCalledOnce();
+    expect(onCreate.mock.calls[0]![0].geometry.points).toEqual([
+      [10, 10], [90, 10], [90, 90]
+    ]);
+    expect(selection.userSelect).not.toHaveBeenCalled();
+
+    send('pointermove', 100, 100);
+    send('pointerdown', 100, 100);
+    send('pointerup', 100, 100);
+    expect(selection.userSelect).toHaveBeenCalledWith(
+      'annotation-1',
+      expect.objectContaining({ clientX: 100, clientY: 100 })
+    );
+    dispose();
+  });
+});

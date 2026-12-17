@@ -1,0 +1,8 @@
+{
+  "files": [],
+  "references": [
+    { "path": "./packages/annotorious-core" },
+    { "path": "./packages/annotorious-core-image" },
+    { "path": "./packages/annotorious-image" }
+  ]
+}

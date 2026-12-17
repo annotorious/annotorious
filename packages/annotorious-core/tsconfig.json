@@ -1,23 +1,11 @@
 {
+  "extends": "../../tsconfig.base.json",
   "compilerOptions": {
-    "baseUrl": ".",
-    "checkJs": true,
-    "composite": true,
-    "declaration": true,
-    "declarationMap": true,
-    "esModuleInterop": true,
-    "forceConsistentCasingInFileNames": true,
-    "ignoreDeprecations": "5.0",
-    "incremental": true,
-    "isolatedModules": true,
-    "module": "ESNext",
-    "moduleResolution": "Node",
-    "resolveJsonModule": true,
-    "skipLibCheck": false,
-    "sourceMap": true,
-    "target": "ESNext",
-    "verbatimModuleSyntax": true
+    "outDir": "./dist/types",
+    "rootDir": "./src",
+    "tsBuildInfoFile": "../../node_modules/.cache/annotorious-core.tsbuildinfo",
+    "emitDeclarationOnly": true,
+    "declarationMap": false
   },
-  "include": ["./src/**/*", "./test/**/*"],
-  "exclude": ["node_modules", "dist"]
+  "include": ["src"]
 }

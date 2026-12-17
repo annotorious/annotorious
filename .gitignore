@@ -1,7 +1,2 @@
-.vscode
-.idea
-dist
-node_modules
-**/config.json
-.DS_Store
-.claude
+dist/
+node_modules/

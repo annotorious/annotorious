@@ -1,16 +1,16 @@
 {
   "name": "@annotorious/core",
-  "version": "3.10.0",
-  "description": "Annotorious core types and functions",
+  "description": "Annotorious media-independent core",
+  "version": "4.0.0-preview.01",
   "author": "Rainer Simon",
-  "license": "BSD-3-Clause",
+  "license": "MIT",
   "homepage": "https://annotorious.dev",
   "keywords": [
     "annotation",
-    "image annotation",
-    "data annotation"
+    "web annotation",
+    "web annotation data model",
+    "wadm"
   ],
-  "type": "module",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/annotorious/annotorious.git"
@@ -18,29 +18,37 @@
   "bugs": {
     "url": "https://github.com/annotorious/annotorious/issues"
   },
-  "scripts": {
-    "build": "vite build",
-    "test": "vitest",
-    "coverage": "vitest run --coverage"
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.mjs",
+  "types": "./dist/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/types/index.d.ts",
+      "import": "./dist/index.mjs",
+      "require": "./dist/index.cjs",
+      "default": "./dist/index.mjs"
+    }
   },
-  "main": "./dist/annotorious-core.es.js",
-  "module": "./dist/annotorious-core.es.js",
-  "types": "./dist/index.d.ts",
   "files": [
     "dist"
   ],
+  "scripts": {
+    "build": "vite build && tsc -b --force",
+    "prepack": "npm run build",
+    "test": "tsc --noEmit -p test/tsconfig.json && vitest",
+    "coverage": "vitest run --coverage"
+  },
   "devDependencies": {
-    "@types/deep-equal": "^1.0.4",
-    "typescript": "^5.9.3",
-    "vite": "^5.4.21",
-    "vite-plugin-dts": "^4.5.4",
-    "vitest": "^3.2.7"
+    "typescript": "^7.0.2",
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2"
   },
   "dependencies": {
     "dequal": "^2.0.3",
     "nanoevents": "^10.0.0",
-    "nanoid": "^6.0.1",
-    "nanostores": "^1.5.3",
-    "uuid": "^14.0.2"
+    "nanoid": "^6.0.2",
+    "nanostores": "^1.5.5"
   }
 }

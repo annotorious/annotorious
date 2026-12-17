@@ -1,0 +1,17 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "./dist/types",
+    "rootDir": "./src",
+    "tsBuildInfoFile": "../../node_modules/.cache/annotorious-image-openseadragon.tsbuildinfo",
+    "emitDeclarationOnly": true,
+    "declarationMap": false,
+    "jsx": "preserve",
+    "jsxImportSource": "@solidjs/web"
+  },
+  "references": [
+    { "path": "../annotorious-core" },
+    { "path": "../annotorious-core-image" }
+  ],
+  "include": ["src"]
+}

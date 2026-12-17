@@ -1,2 +1,2 @@
-export * from './Lifecycle';
-export * from './LifecycleEvents';
+export * from './lifecycle';
+export * from './lifecycle-events';

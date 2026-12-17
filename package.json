@@ -1,23 +1,25 @@
 {
   "name": "@annotorious/monorepo",
-  "version": "3.10.0",
-  "description": "Annotorious v3 monorepo",
+  "version": "4.0.0-preview.01",
+  "description": "Annotorious monorepo",
   "author": "Rainer Simon",
   "repository": {
     "type": "git",
     "url": "https://github.com/recogito/annotorious.git"
   },
-  "license": "BSD-3-Clause",
+  "license": "MIT",
   "scripts": {
+    "start": "npm run start --workspace=annotorious-image",
     "build": "npm run build --workspaces",
-    "test": "npm run test --workspaces"
+    "test": "npm run test --workspaces --if-present"
   },
   "workspaces": [
     "./packages/annotorious-core",
-    "./packages/annotorious",
-    "./packages/annotorious-openseadragon",
-    "./packages/annotorious-react",
-    "./packages/annotorious-react-manifold",
-    "./packages/annotorious-svelte"
-  ]
+    "./packages/annotorious-core-image",
+    "./packages/annotorious-image",
+    "./packages/annotorious-image-openseadragon"
+  ],
+  "allowScripts": {
+    "fsevents@2.3.3": true
+  }
 }

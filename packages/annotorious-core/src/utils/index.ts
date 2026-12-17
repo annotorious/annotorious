@@ -1,3 +1,1 @@
-export * from './annotationUtils';
-export * from './diffAnnotations';
-
+export * from './annotation-utils';

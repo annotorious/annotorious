@@ -1,0 +1,80 @@
+# annotorious-image-openseadragon
+
+Annotorious OpenSeadragon binding, using Deck.GL as renderig layer.
+
+## Usage
+
+```ts
+import OpenSeadragon from 'openseadragon';
+import { createOpenSeadragonAnnotator } from 'annotorious-image-openseadragon';
+
+import 'annotorious-image-openseadragon/style.css';
+
+const viewer = OpenSeadragon({
+  element: document.getElementById('viewer')!,
+  tileSources: '/images/slide.dzi'
+});
+
+const annotator = createOpenSeadragonAnnotator(viewer);
+
+viewer.addHandler('open', () => {
+  annotator.setAnnotations([{
+    id: 'annotation-1',
+    bodies: [],
+    target: {
+      selector: {
+        type: 'RECTANGLE',
+        geometry: {
+          x: 1200, y: 800, w: 240, h: 160,
+          bounds: { minX: 1200, minY: 800, maxX: 1440, maxY: 960 }
+        }
+      }
+    }
+  }]);
+});
+```
+
+- The application owns the OpenSeadragon viewer and its image lifecycle.
+  A single image opened through the viewer is registered automatically, and
+  its annotations may omit `target.source`. Create the annotator before loading
+  begins or after the viewer's `open` event, not midway through a multi-image load.
+  Images added directly with `addTiledImage` still require explicit registration.
+- For multiple images, register each `TiledImage` with a stable source identifier
+  using `registerImage(tiledImage, source)`, and include that identifier in each
+  annotation's `target.source`. Images can be supplied in OpenSeadragon's
+  `tileSources` configuration or added later. Source-less annotations are not
+  displayed while multiple images are present.
+- Annotations are in the pixel coordinate space of their image. Source-less
+  annotations stay associated with their original image during the session;
+  clear them or give them an explicit source before replacing that image.
+- The current implementation requires unrotated, unflipped images and viewport.
+- During animated `TiledImage` resizing, hit-testing and cross-image transfers
+  can be inaccurate because OpenSeadragon's inverse conversion uses the target
+  image scale. Use immediate resizing when this matters.
+- Edited shapes must overlap their image; a drop entirely outside an image returns 
+  to the position before the edit. Drag a shape onto another registered image to
+  transfer it to the topmost image under the pointer.
+- Set `multiSelect: true` when creating the annotator to enable Shift, Ctrl, or
+  Cmd-click selection toggling. A modifier-click on empty space preserves the
+  selection; a plain click replaces or clears it. Multiple selected annotations,
+  including programmatic selections, are highlighted inside one viewer-space
+  union box across registered images. Individual editors return when only one
+  annotation remains selected. Multi-selection is disabled by default.
+- When the viewer has keyboard focus, use Ctrl+Z/Ctrl+Y (Cmd+Z/Cmd+Shift+Z on
+  macOS) to undo/redo. Set `undoRedoKeys: false` to disable these shortcuts.
+  Undo/redo shortcuts are ignored in editable fields. Escape clears the selection.
+- `fitBounds(id, options)` and `fitBoundsWithConstraints(id, options)` navigate
+  to an annotation on its registered image. The ID can also be supplied as
+  `{ id }`. Options include `immediately` and `padding` (a number or
+  `[top, right, bottom, left]`, scaled relative to the viewer dimensions as
+  in the previous version). Points use maximum zoom. Unknown annotations or
+  unresolved images cause an error.
+- `loadAnnotations(url, false)` upserts rather than replacing annotations.
+  `updateAnnotation(annotation)` returns the previous annotation.
+- Selected annotations remain in Deck.GL unless they are editable and have a
+  registered editor. Use a style function that checks `state.selected` to
+  emphasize selections rendered in Deck.GL; the default style does not do so.
+  Register custom editors before selecting annotations: editor registration
+  does not itself refresh an existing selection.
+- Call `unregisterImage(source)` after removing an image from OpenSeadragon, and
+  `destroy()` to dispose the annotator.

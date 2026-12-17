@@ -1,0 +1,23 @@
+mask.a9s-rubberband-rectangle-mask > rect.rect-mask-bg {
+  fill: #fff;
+}
+
+mask.a9s-rubberband-rectangle-mask > rect.rect-mask-fg {
+  fill: #000;
+}
+
+mask.a9s-rubberband-polygon-mask > rect {
+  fill: #fff;
+}
+
+mask.a9s-rubberband-polygon-mask > polygon {
+  fill: #000;
+}
+
+.a9s-rubberband .a9s-polygon-close-handle {
+  fill: #fff;
+  pointer-events: none;
+  stroke: rgba(0, 0, 0, 0.35);
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}

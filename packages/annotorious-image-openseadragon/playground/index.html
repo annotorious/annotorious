@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>OpenSeadragon Annotation Playground</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>OpenSeadragon annotation playground</h1>
+        <p>Draw, edit, and pan through a large image. Add a second image to test source isolation.</p>
+      </header>
+
+      <section class="toolbar" aria-label="Annotation controls">
+        <label for="tool">Tool</label>
+        <select id="tool" disabled>
+          <option value="select">Select / edit</option>
+          <option value="rectangle">Box</option>
+          <option value="polygon">Polygon</option>
+          <option value="point">Point</option>
+        </select>
+
+        <label for="drawing-mode">Mode</label>
+        <select id="drawing-mode" disabled>
+          <option value="drag">Drag</option>
+          <option value="click">Click</option>
+        </select>
+
+        <button id="undo" type="button" disabled>Undo</button>
+        <button id="redo" type="button" disabled>Redo</button>
+        <button id="delete-selected" type="button" disabled>Delete selected</button>
+        <button id="second-image" type="button" disabled>Add second image</button>
+
+        <label for="annotation-count">Annotations</label>
+        <input id="annotation-count" type="number" min="0" max="100000" step="1000" value="10000" />
+        <button id="generate" type="button" disabled>Generate</button>
+
+        <output id="status" aria-live="polite">Loading image…</output>
+      </section>
+
+      <section class="stage" aria-label="Deep zoom image viewer">
+        <div id="viewer"></div>
+      </section>
+      <footer>
+        <span id="annotation-total">0 annotations</span>
+        <span id="frame-rate">-- fps</span>
+        <span id="source-count">0 registered images</span>
+      </footer>
+    </main>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>
