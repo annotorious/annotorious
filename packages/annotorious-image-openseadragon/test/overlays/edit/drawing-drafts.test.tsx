@@ -73,7 +73,7 @@ describe('drawing drafts', () => {
     click(10, 10);
     const draft = store.getDrafts()[0]!;
     expect(draft.target).toMatchObject({ source: 'image-1', creator: { id: 'user-1' } });
-    expect(draft.origin).toBe(Origin.LOCAL);
+    expect(events.at(-1)?.origin).toBe(Origin.LOCAL);
     send('pointermove', 60, 40);
     expect(store.getDraft(draft.draftId)?.target.selector).toMatchObject({
       type: 'RECTANGLE', geometry: { x: 10, y: 10, w: 50, h: 30 }

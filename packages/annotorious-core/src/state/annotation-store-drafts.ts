@@ -1,10 +1,8 @@
 import type { RuntimeDraftAnnotation } from '../model';
-import type { Origin } from './annotation-store-observer';
 
 type DraftInput<D extends RuntimeDraftAnnotation> =
-  Omit<D, 'draftId' | 'origin' | 'target' | 'bodies'> & {
+  Omit<D, 'draftId' | 'target' | 'bodies'> & {
     draftId?: string;
-    origin?: Origin;
     target: Omit<D['target'], 'draftId'>;
     bodies?: Array<Omit<D['bodies'][number], 'draftId'>>;
   };
@@ -46,8 +44,8 @@ export const createDraftStore = <D extends RuntimeDraftAnnotation>() => {
 
   const getDraft = (draftId: string): D | undefined => draftIndex.get(draftId);
 
-  const addDraft = (input: DraftInput<D>, origin: Origin): D => {
-    const draft = prepareDraft({ ...input, origin });
+  const addDraft = (input: DraftInput<D>): D => {
+    const draft = prepareDraft(input);
     if (draftIndex.has(draft.draftId))
       throw new Error(`Cannot add draft ${draft.draftId} - exists already`);
 
@@ -60,7 +58,7 @@ export const createDraftStore = <D extends RuntimeDraftAnnotation>() => {
     if (!oldValue)
       throw new Error(`Cannot update draft ${draft.draftId} - does not exist`);
 
-    const updated = prepareDraft({ ...draft, origin: oldValue.origin });
+    const updated = prepareDraft(draft);
     draftIndex.set(updated.draftId, updated);
     return updated;
   }

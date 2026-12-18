@@ -1,6 +1,6 @@
 import type OpenSeadragon from 'openseadragon';
 import { Deck, OrthographicView } from '@deck.gl/core';
-import { evalStyle, Origin } from '@annotorious/core';
+import { evalStyle } from '@annotorious/core';
 import { getEditor, isImageAnnotationTarget } from '@annotorious/core-image';
 import type { AnnotationIndexes, ImageRegistry } from '../../state';
 import { getImageToViewportTransform } from '../../utils';
@@ -111,10 +111,6 @@ export const createDeckOverlay = <E>(
 
   const writeDraft = (draft: RuntimeDraftAnnotation) => {
     const id = `draft:${draft.draftId}`;
-    if (draft.origin !== Origin.REMOTE) {
-      rowManager.remove(id);
-      return;
-    }
     if (!isImageAnnotationTarget(draft.target)) {
       rowManager.remove(id);
       return;
@@ -154,8 +150,7 @@ export const createDeckOverlay = <E>(
     });
 
     store.getDrafts().forEach(draft => {
-      if (draft.origin !== Origin.REMOTE || !isImageAnnotationTarget(draft.target) ||
-        registry.resolveSource(draft.target.source) !== source) return;
+      if (!isImageAnnotationTarget(draft.target) || registry.resolveSource(draft.target.source) !== source) return;
       const id = `draft:${draft.draftId}`;
       const generated = createDraftRows(id, draft.target.selector, resolveRenderStyle());
       rowManager.collect(batch, id, source, generated);

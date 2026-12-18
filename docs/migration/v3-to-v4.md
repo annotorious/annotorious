@@ -223,35 +223,116 @@ store.observe(onChange, { scope: 'annotations' });
 
 **How to migrate:** The default is `'all'`, so observers now also receive draft changes. If your observer should only react to completed annotations, set `scope: 'annotations'` explicitly.
 
-Draft-only events have empty annotation `created`, `updated`, and `deleted` lists.
-
-Runtime drafts carry their origin in `draft.origin`, set from the origin passed to `store.addDraft()` (default: `Origin.LOCAL`). Later updates preserve that origin even when the update event has a different origin. Add synchronized drafts with `Origin.REMOTE` so the renderer displays them; locally drawn drafts are rendered by their drawing tools.
+<!-- TODO: clarify whether existing observers can now fire for events that contain only draft changes (i.e. with empty `created`/`updated`/`deleted`). If so, say so here. -->
 
 ## Promoting drafts
 
 > [!NOTE]
-> **No action required.** As soon as the user finishes drawing a shape, the draft is turned into an annotation automatically.
+> **No action required.** v4 behaves like v3 by default: as soon as the user finishes drawing a shape (e.g. releases the mouse after dragging a rectangle), the draft is turned into an annotation automatically. This section only applies if you want to control that step yourself.
 
 Annotorious v3 did not track user drawing in the application state: an annotation was simply created once the user finished drawing. Annotorious v4 now tracks drawing through **draft annotations**. Changes to drafts can be observed separately from changes to annotations, which allows, for example, real-time collaboration features that synchronize already at the drawing stage.
 
-Turning a draft into a completed annotation is called **promotion**. Drawing tools promote drafts automatically; controlled promotion and a separate draft-completion event are not yet available. Cancelling a drawing deletes its draft.
+Turning a draft into a completed annotation is called **promotion**. By default, promotion happens automatically, so v4 behaves identically to v3. In addition, however, v4 offers an opt-in mechanism for applications that want to control promotion themselves, for example to ask the user for confirmation in a custom UI, reject annotations that don't meet custom criteria, collect additional input first, or wait for a server-assigned ID. This also lets you supply your own annotation IDs instead of the auto-generated UUIDs.
 
-Custom drawing tools can call `onStart(shape)` and `onUpdate(shape)` to report draft progress, then `onCreate(shape)` on completion or `onCancel()` on cancellation. Existing tools that only call `onCreate` continue to work and are promoted immediately.
+### Enabling controlled promotion
+
+Set `draftPromotion` to `'controlled'` when initializing the annotator:
+
+```ts
+const anno = createImageAnnotator(image, {
+  draftPromotion: 'controlled'
+});
+```
+
+| Option | Type | Default | Description |
+| --- | --- | --- | --- |
+| `draftPromotion` | `'auto'` \| `'controlled'` | `'auto'` | When `'auto'`, completed drafts are promoted to annotations automatically. When `'controlled'`, drafts stay drafts until your code promotes them with `store.promoteDraft()`. |
+
+A draft that is never promoted is discarded on the next draw.
+
+### Knowing when a draft is ready
+
+A draft is ready to be promoted once the user has finished drawing it. The store reports this through a `completed` list in the `drafts` field of the change event, next to the existing `created`, `updated` and `deleted` lists:
+
+```ts
+store.observe(({ changes }) => {
+  const ready = changes.drafts?.completed ?? [];
+  // Drafts the user has finished drawing. Promote or reject them now.
+}, { scope: 'drafts' });
+```
+
+In `'auto'` mode, `completed` is reported as well. The draft is then promoted immediately.
+
+<!-- TODO: PROPOSED API. The `completed` list does not exist yet. Confirm the name and shape before release, and update this section accordingly. -->
+
+### `store.promoteDraft()`
+
+```ts
+promoteDraft(
+  draftId: string,
+  annotation?: Partial<T>
+)
+```
+
+`T` is the annotation type (`ImageAnnotation` by default; see [TypeScript types](#typescript-types)). There are two ways to call it:
+
+**Promote the draft as is.** An annotation is created from the draft, with a newly generated UUID.
+
+```ts
+store.promoteDraft(draftId);
+```
+
+**Promote with overrides.** Pass a partial annotation as the second argument. Its fields are merged onto the draft, so you only need to specify what you want to change, such as a custom `id` (for example one assigned by your server), a `bodies` payload, or custom properties. If you leave out `id`, a new UUID is generated.
+
+```ts
+store.promoteDraft(draftId, {
+  id: serverAssignedId,
+  bodies: [{ /* your body payload */ }]
+});
+```
+
+<!-- TODO: confirm the merge semantics: shallow (top-level fields such as `bodies` or `target` replace the draft's) or deep? Document the answer here. -->
+
+### Rejecting a draft
+
+To reject a draft, don't promote it. Delete it instead. This is reported as a `deleted` change in the `drafts` field, the same as when a user cancels drawing (for example by pressing Escape), or when your application deletes a draft programmatically.
+
+<!-- TODO: add the name of the method that deletes a draft. -->
+
+### Putting it together
+
+A typical controlled workflow: wait for a completed draft, check it, save it to your backend, and promote it with the server-assigned ID.
+
+```ts
+store.observe(async ({ changes }) => {
+  for (const draft of changes.drafts?.completed ?? []) {
+    if (!isValid(draft)) {
+      // Reject: delete the draft instead of promoting it
+      continue;
+    }
+
+    const { id } = await saveToServer(draft);
+    store.promoteDraft(draft.id, { id });
+  }
+}, { scope: 'drafts' });
+```
 
 ### Observing promotions
 
 The store change event includes a `promotion` field that links the deleted draft and the created annotation explicitly:
 
 ```ts
-store.observe(({ promotion }) => {
-  if (promotion) {
-    const { draftId, annotation } = promotion;
+store.observe(({ changes }) => {
+  if (changes.promotion) {
+    const { draftId, annotation } = changes.promotion;
     // The draft was deleted and the annotation was created in this same event
   }
 });
 ```
 
 Use this to distinguish a promotion from an unrelated delete and create that happen to share the same event.
+
+<!-- TODO: confirm whether `promotion` is also set when drafts are promoted automatically (the default). -->
 
 ## Need help?
 

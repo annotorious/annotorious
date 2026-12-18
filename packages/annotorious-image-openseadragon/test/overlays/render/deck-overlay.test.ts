@@ -34,7 +34,7 @@ afterEach(() => {
 });
 
 describe('DeckGL selection rendering', () => {
-  it('renders remote draft progress without duplicating the local drawing', () => {
+  it('renders draft progress and rebuilds it from the store', () => {
     vi.stubGlobal('document', { createElement: () => ({ style: {}, remove: vi.fn() }) });
     const viewer = {
       canvas: { appendChild: vi.fn() },
@@ -67,7 +67,6 @@ describe('DeckGL selection rendering', () => {
       geometry: { points, bounds: { minX: 10, minY: 10, maxX: 90, maxY: 90 } }
     });
     const draft = store.addDraft({ draftId: 'remote', target: { selector: shape([[10, 10]]) } }, Origin.REMOTE);
-    store.addDraft({ draftId: 'local', target: { selector: shape([[10, 10]]) } });
     expect(rows('points').map(row => row.annotationId)).toEqual(['draft:remote']);
     overlay.refresh();
     expect(rows('points').map(row => row.annotationId)).toEqual(['draft:remote']);

@@ -74,7 +74,7 @@ export const createAnnotationStore = <
   }
 
   const addDraft = (input: Parameters<typeof draftStore.addDraft>[0], origin = Origin.LOCAL) => {
-    const draft = draftStore.addDraft(input, origin);
+    const draft = draftStore.addDraft(input);
     emit(origin, {}, { created: [draft] });
     return draft;
   }
@@ -231,7 +231,7 @@ export const createAnnotationStore = <
     if (!draft)
       throw new Error(`Cannot promote draft ${draftId} - does not exist`);
 
-    const { draftId: _, origin: _origin, target, bodies, properties, ...contents } = draft;
+    const { draftId: _, target, bodies, properties, ...contents } = draft;
     const { draftId: _targetDraftId, ...annotationTarget } = target;
 
     const annotationBodies = bodies.map(({ draftId: _bodyDraftId, ...body }) => ({

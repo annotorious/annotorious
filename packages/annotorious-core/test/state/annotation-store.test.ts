@@ -19,17 +19,16 @@ afterEach(() => {
 });
 
 describe('annotation drafts', () => {
-  it('retains the creation origin across updates without promoting it into annotations', () => {
+  it('reports the origin of each draft change without storing it on the draft', () => {
     const store = createAnnotationStore<RuntimeAnnotation, RuntimeDraftAnnotation>();
-    const local = store.addDraft(buildDraft('local'));
-    const remote = store.addDraft({ ...buildDraft('remote'), origin: Origin.LOCAL }, Origin.REMOTE);
-    expect(local.origin).toBe(Origin.LOCAL);
-    expect(remote.origin).toBe(Origin.REMOTE);
-    expect(store.getDrafts().map(draft => draft.origin)).toEqual([Origin.LOCAL, Origin.REMOTE]);
-
-    const updated = store.updateDraft({ ...remote, origin: Origin.LOCAL }, Origin.LOCAL);
-    expect(updated.origin).toBe(Origin.REMOTE);
-    expect(store.getDraft('remote')?.origin).toBe(Origin.REMOTE);
+    const onChange = vi.fn();
+    store.observe(onChange);
+    const draft = store.addDraft(buildDraft('remote'), Origin.REMOTE);
+    expect(draft).not.toHaveProperty('origin');
+    expect(onChange.mock.lastCall?.[0].origin).toBe(Origin.REMOTE);
+    store.updateDraft(draft);
+    expect(onChange.mock.lastCall?.[0].origin).toBe(Origin.LOCAL);
+    expect(store.getDraft('remote')).not.toHaveProperty('origin');
     expect(store.promoteDraft('remote')).not.toHaveProperty('origin');
   });
 
