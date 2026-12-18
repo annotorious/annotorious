@@ -1,0 +1,339 @@
+# Migrating from version 3 to 4
+
+This guide covers the breaking changes in Annotorious 4 and how to update your code.
+
+> [!CAUTION] > Annotorious 4 is a work in progress. This guide describes the planned final release, so some of what it covers may not yet be available. Details may change before the official release.
+>
+> Pre-releases are available for early testing. Please don't rely on this guide for production upgrades yet.
+
+## Overview
+
+Most applications only need to touch a few places. At a glance:
+
+| Area | Change | Affects you if... |
+| --- | --- | --- |
+| [Packages](#package-changes) | `@annotorious/annotorious` becomes `@annotorious/image` | you import from `@annotorious/annotorious` |
+| [Init options](#init-options) | `disableUndoRedo` replaced by `undoRedoKeys`; `theme` removed | you pass either option |
+| [Timestamps](#timestamps) | `updated`/`updatedBy` renamed to `modified`/`modifiedBy` | you read, write or persist these fields |
+| [Timestamps](#timestamps) | `created`/`modified` are ISO 8601 strings, not `Date` objects | you read, write or persist these fields |
+| [User model](#user-model) | `isGuest` removed, optional `type` added | you use `User.isGuest` |
+| [TypeScript types](#typescript-types) | `Annotation` type is now enforced on all relevant API methods | you use TypeScript and customize your annotation data |
+| [Store observation](#store-observation-and-drafts) | Change events include `drafts`; new `scope` option | you observe the internal store |
+| [Promoting drafts](#promoting-drafts-opt-in) | New, opt-in: control when drafts become annotations | nothing to do. Only relevant if you want to manage the draft lifecycle yourself |
+
+## Upgrading
+
+Most applications use Annotorious through one of its **root-level packages**. Find the one you use today, then follow the matching steps below.
+
+| If you annotate... | v3 package | v4 package | Status |
+| --- | --- | --- | --- |
+| Plain images | `@annotorious/annotorious` | `@annotorious/image` | Work in progress |
+| Zoomable images with OpenSeadragon | `@annotorious/openseadragon` | `@annotorious/openseadragon` | Preview available |
+| Either of the above, in a React app | `@annotorious/react` | `@annotorious/react` | Work in progress |
+
+> [!NOTE]
+> Packages marked as "work in progress" do not exist yet. Their sections below describe the intended migration path and will be finalized with the official v4 release.
+
+### Image annotation: `@annotorious/image`
+
+`@annotorious/annotorious` is being renamed to `@annotorious/image`, to make clear that it is the package for annotating plain images, alongside `@annotorious/openseadragon`.
+
+```sh
+npm uninstall @annotorious/annotorious
+npm install @annotorious/image
+```
+
+Then update your imports:
+
+```diff
+- import { createImageAnnotator } from '@annotorious/annotorious';
++ import { createImageAnnotator } from '@annotorious/image';
+```
+
+If you import the stylesheet, update that path as well:
+
+```diff
+- import '@annotorious/annotorious/annotorious.css';
++ import '@annotorious/image/style.css';
+```
+
+### OpenSeadragon annotation: `@annotorious/openseadragon`
+
+The package name is unchanged. Update to the latest v4 release:
+
+```sh
+npm install @annotorious/openseadragon@^4
+npm install openseadragon
+```
+
+<!-- TODO: while v4 is only a preview, `@^4` will not resolve to a pre-release version. Use the pre-release tag (e.g. `@next`) here until the official release. -->
+
+### React Bindings: `@annotorious/react`
+
+React bindings for both `@annotorious/image` and `@annotorious/openseadragon` are under development.
+
+## Breaking changes
+
+### Package changes
+
+| v3 | v4 |
+| --- | --- |
+| `@annotorious/annotorious` | `@annotorious/image` |
+| `@annotorious/openseadragon` | `@annotorious/openseadragon` (unchanged) |
+| `@annotorious/react` | `@annotorious/react` (unchanged) |
+
+See [Upgrading](#upgrading) for installation and import changes. The remaining breaking changes in this guide apply to **all** root-level packages, as they share the same core data model and store.
+
+### Init options
+
+#### `disableUndoRedo` replaced by `undoRedoKeys`
+
+The `disableUndoRedo` option has been replaced by `undoRedoKeys`. Note that the meaning is **inverted**: `undoRedoKeys` enables the undo/redo keyboard shortcuts and defaults to `true`.
+
+**Before (v3)**
+
+```ts
+const anno = createImageAnnotator(image, {
+  disableUndoRedo: true
+});
+```
+
+**After (v4)**
+
+```ts
+const anno = createImageAnnotator(image, {
+  undoRedoKeys: false
+});
+```
+
+**How to migrate:** If you never passed `disableUndoRedo`, no change is needed. Otherwise, replace `disableUndoRedo: true` with `undoRedoKeys: false` (and `disableUndoRedo: false` with `undoRedoKeys: true`, or simply remove it).
+
+#### `theme` removed
+
+The `theme` option has been removed, as it was not used in practice.
+
+**How to migrate:** Remove `theme` from your init options.
+
+### Annotation data model
+
+#### Timestamps
+
+Two changes affect the timestamp fields, to better align with the [W3C Web Annotation Data Model](https://www.w3.org/TR/annotation-model/) and to simplify API interactions and storage:
+
+1. `updated` and `updatedBy` are now `modified` and `modifiedBy`.
+2. `created` and `modified` are no longer `Date` objects. They are now [ISO 8601](https://en.wikipedia.org/wiki/ISO_8601) strings in UTC, e.g. `"2026-12-18T10:33:00.000Z"`.
+
+**Before (v3)**
+
+```ts
+{
+  id: '…',
+  bodies: [{
+    created: new Date('2026-12-18T10:33:00Z'),
+    updated: new Date('2026-12-18T11:00:00Z'),
+    updatedBy: { id: 'alice' }
+  }]
+}
+```
+
+**After (v4)**
+
+```ts
+{
+  id: '…',
+  bodies: [{
+    created: '2026-12-18T10:33:00.000Z',
+    modified: '2026-12-18T11:00:00.000Z',
+    modifiedBy: { id: 'alice' }
+  }]
+}
+```
+
+**How to migrate:**
+
+- Rename `updated` → `modified` and `updatedBy` → `modifiedBy` everywhere you read or write them.
+- Where you previously called `Date` methods on `created`/`updated`, parse the string first: `new Date(annotation.created)`.
+- **Persisted data:** if you have stored v3 annotations (in a database, files, or a backend API), they need to be migrated, or converted when loaded. Annotations loaded from v3-era storage will not have `modified`/`modifiedBy`, and may contain `Date` values or non-UTC strings.
+
+A minimal conversion for a single body or annotation:
+
+```ts
+const toISO = (value?: Date | string) =>
+  value ? new Date(value).toISOString() : undefined;
+
+const migrate = ({ updated, updatedBy, created, ...rest }: any) => ({
+  ...rest,
+  created: toISO(created),
+  modified: toISO(updated),
+  modifiedBy: updatedBy
+});
+```
+
+#### User model
+
+`isGuest` has been removed from `User`, as it was not used in practice. `User` now has an optional `type` field instead, which applications can use according to their own conventions (for example `'guest'` or `'agent'`).
+
+**Before (v3)**
+
+```ts
+const user = { id: 'anonymous', isGuest: true };
+```
+
+**After (v4)**
+
+```ts
+const user = { id: 'anonymous', type: 'guest' };
+```
+
+**How to migrate:** Replace `isGuest: true` with `type: 'guest'` (or whichever value suits your application) and update any code that checks `user.isGuest`. Annotorious itself does not interpret `type`.
+
+#### TypeScript types
+
+`Annotation` is now generic over the selector type and the user type:
+
+```ts
+Annotation<S, U extends User>
+```
+
+The type parameters default to `ImageAnnotation` and `User` respectively, so existing code continues to compile. This will only affect you if you maintained your own, customized, Annotation subtype model.
+
+<!-- TODO: the overview says the type is "now enforced on all relevant API methods", but this section does not show what that means in practice. Add a before/after for custom annotation types. Also check the wording: `S` is described as the selector type, but its default is `ImageAnnotation`. -->
+
+### Store observation and drafts
+
+These changes are mostly additive, but they can affect code that observes the store or handles draft annotations.
+
+#### `drafts` in change events
+
+The `changes` object in store change events now includes an additional `drafts` field, so you can react to changes on draft annotations. Draft annotations are shapes that are currently being drawn by the user (e.g. while dragging a new rectangle or polygon), before they are completed.
+
+#### New `scope` option for observers
+
+Store observers accept a new `scope` option:
+
+| Value | Receives changes for |
+| --- | --- |
+| `'all'` (default) | annotations and drafts |
+| `'annotations'` | annotations only |
+| `'drafts'` | drafts only |
+
+```ts
+store.observe(onChange, { scope: 'annotations' });
+```
+
+**How to migrate:** The default is `'all'`, so observers now also receive draft changes. If your observer should only react to completed annotations, set `scope: 'annotations'` explicitly.
+
+<!-- TODO: clarify whether existing observers can now fire for events that contain only draft changes (i.e. with empty `created`/`updated`/`deleted`). If so, say so here. -->
+
+## Promoting drafts (opt-in)
+
+> [!NOTE]
+> **No action required.** v4 behaves like v3 by default: as soon as the user finishes drawing a shape (e.g. releases the mouse after dragging a rectangle), the draft is turned into an annotation automatically. This section only applies if you want to control that step yourself.
+
+Annotorious v3 did not track user drawing in the application state: an annotation was simply created once the user finished drawing. Annotorious v4 now tracks drawing through **draft annotations**. Changes to drafts can be observed separately from changes to annotations, which allows, for example, real-time collaboration features that synchronize already at the drawing stage.
+
+Turning a draft into a completed annotation is called **promotion**. By default, promotion happens automatically, so v4 behaves identically to v3. In addition, however, v4 offers an opt-in mechanism for applications that want to control promotion themselves, for example to ask the user for confirmation in a custom UI, reject annotations that don't meet custom criteria, collect additional input first, or wait for a server-assigned ID. This also lets you supply your own annotation IDs instead of the auto-generated UUIDs.
+
+### Enabling controlled promotion
+
+Set `draftPromotion` to `'controlled'` when initializing the annotator:
+
+```ts
+const anno = createImageAnnotator(image, {
+  draftPromotion: 'controlled'
+});
+```
+
+| Option | Type | Default | Description |
+| --- | --- | --- | --- |
+| `draftPromotion` | `'auto'` \| `'controlled'` | `'auto'` | When `'auto'`, completed drafts are promoted to annotations automatically. When `'controlled'`, drafts stay drafts until your code promotes them with `store.promoteDraft()`. |
+
+A draft that is never promoted is discarded on the next draw.
+
+### Knowing when a draft is ready
+
+A draft is ready to be promoted once the user has finished drawing it. The store reports this through a `completed` list in the `drafts` field of the change event, next to the existing `created`, `updated` and `deleted` lists:
+
+```ts
+store.observe(({ changes }) => {
+  const ready = changes.drafts?.completed ?? [];
+  // Drafts the user has finished drawing. Promote or reject them now.
+}, { scope: 'drafts' });
+```
+
+In `'auto'` mode, `completed` is reported as well. The draft is then promoted immediately.
+
+<!-- TODO: PROPOSED API. The `completed` list does not exist yet. Confirm the name and shape before release, and update this section accordingly. -->
+
+### `store.promoteDraft()`
+
+```ts
+promoteDraft(
+  draftId: string,
+  annotation?: Partial<T>
+)
+```
+
+`T` is the annotation type (`ImageAnnotation` by default; see [TypeScript types](#typescript-types)). There are two ways to call it:
+
+**Promote the draft as is.** An annotation is created from the draft, with a newly generated UUID.
+
+```ts
+store.promoteDraft(draftId);
+```
+
+**Promote with overrides.** Pass a partial annotation as the second argument. Its fields are merged onto the draft, so you only need to specify what you want to change, such as a custom `id` (for example one assigned by your server), a `bodies` payload, or custom properties. If you leave out `id`, a new UUID is generated.
+
+```ts
+store.promoteDraft(draftId, {
+  id: serverAssignedId,
+  bodies: [{ /* your body payload */ }]
+});
+```
+
+<!-- TODO: confirm the merge semantics: shallow (top-level fields such as `bodies` or `target` replace the draft's) or deep? Document the answer here. -->
+
+### Rejecting a draft
+
+To reject a draft, don't promote it. Delete it instead. This is reported as a `deleted` change in the `drafts` field, the same as when a user cancels drawing (for example by pressing Escape), or when your application deletes a draft programmatically.
+
+<!-- TODO: add the name of the method that deletes a draft. -->
+
+### Putting it together
+
+A typical controlled workflow: wait for a completed draft, check it, save it to your backend, and promote it with the server-assigned ID.
+
+```ts
+store.observe(async ({ changes }) => {
+  for (const draft of changes.drafts?.completed ?? []) {
+    if (!isValid(draft)) {
+      // Reject: delete the draft instead of promoting it
+      continue;
+    }
+
+    const { id } = await saveToServer(draft);
+    store.promoteDraft(draft.id, { id });
+  }
+}, { scope: 'drafts' });
+```
+
+### Observing promotions
+
+The store change event includes a `promotion` field that links the deleted draft and the created annotation explicitly:
+
+```ts
+store.observe(({ changes }) => {
+  if (changes.promotion) {
+    const { draftId, annotation } = changes.promotion;
+    // The draft was deleted and the annotation was created in this same event
+  }
+});
+```
+
+Use this to distinguish a promotion from an unrelated delete and create that happen to share the same event.
+
+<!-- TODO: confirm whether `promotion` is also set when drafts are promoted automatically (the default). -->
+
+## Need help?
+
+If you run into a problem that isn't covered here, please [open an issue](../../../../issues) or start a [discussion](../../../../discussions).
