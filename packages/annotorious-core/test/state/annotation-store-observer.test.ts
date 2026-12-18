@@ -72,6 +72,7 @@ describe('shouldNotify', () => {
     const event = buildEvent({}, Origin.LOCAL, {
       created: [{
         draftId: 'draft-1',
+        origin: Origin.LOCAL,
         target: { selector: { x: 1, y: 2 }, draftId: 'draft-1' },
         bodies: []
       }]
@@ -85,7 +86,7 @@ describe('shouldNotify', () => {
   it('matches promotion events against the persistent annotation id', () => {
     const annotation = buildAnnotation({ id: 'server-id' });
     const event = buildEvent({ created: [annotation] }, Origin.LOCAL, {
-      deleted: [{ draftId: 'draft-1', target: { selector: {}, draftId: 'draft-1' }, bodies: [] }]
+      deleted: [{ draftId: 'draft-1', origin: Origin.LOCAL, target: { selector: {}, draftId: 'draft-1' }, bodies: [] }]
     });
 
     expect(shouldNotify(buildObserver({ annotations: 'server-id' }), event)).toBe(true);
@@ -97,6 +98,7 @@ describe('shouldNotify', () => {
     const annotation = buildAnnotation();
     const draft = {
       draftId: 'draft-1',
+      origin: Origin.LOCAL,
       target: { selector: { x: 1, y: 2 }, draftId: 'draft-1' },
       bodies: []
     };
@@ -122,7 +124,7 @@ describe('shouldNotify', () => {
         ...annotation, bodies: [{ id: 'body-1', value: 'after' }]
       })]
     }, Origin.LOCAL, {
-      deleted: [{ draftId: 'draft-1', target: { selector: {}, draftId: 'draft-1' }, bodies: [] }]
+      deleted: [{ draftId: 'draft-1', origin: Origin.LOCAL, target: { selector: {}, draftId: 'draft-1' }, bodies: [] }]
     });
 
     expect(shouldNotify(buildObserver({ scope: 'annotations', ignore: Ignore.BODY_ONLY }), event)).toBe(false);
@@ -157,6 +159,7 @@ describe('shouldNotify', () => {
 describe('mergeChanges', () => {
   const draft = (draftId: string, value: string): RuntimeDraftAnnotation => ({
     draftId,
+    origin: Origin.LOCAL,
     target: { draftId, selector: { value } },
     bodies: []
   });

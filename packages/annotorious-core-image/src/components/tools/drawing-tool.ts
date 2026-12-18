@@ -21,6 +21,15 @@ export interface DrawingToolProps {
 
   addEventListener(type: string, fn: EventListener, capture?: boolean): void;
 
+  /** Begin a draft with its initial shape. */
+  onStart?(shape: Shape): void;
+
+  /** Update the shape of the active draft. */
+  onUpdate?(shape: Shape): void;
+
+  /** Discard the active draft. */
+  onCancel?(): void;
+
   onCreate(shape: Shape): void;
 
 }

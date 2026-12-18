@@ -1,4 +1,4 @@
-import { omit, Show, type Component } from 'solid-js';
+import { omit, onCleanup, Show, type Component } from 'solid-js';
 import type { DrawingToolProps } from './drawing-tool';
 import type { RegisteredTool } from './tool-registry';
 
@@ -25,6 +25,8 @@ export const ToolMount = (props: ToolMountProps) => {
 
 const ToolComponent = (props: DrawingToolProps & { component: Component<DrawingToolProps> }) => {
   const toolProps = omit(props, 'component');
+
+  onCleanup(() => props.onCancel?.());
 
   return (
     <props.component {...toolProps} />

@@ -1,4 +1,4 @@
-import { createMemo, createSignal, createUniqueId, onSettled, Show, untrack } from 'solid-js';
+import { createMemo, createSignal, createUniqueId, onCleanup, Show, untrack } from 'solid-js';
 import { boundsFromPoints, boundsToXYWH, computePolygonArea, distance, type Polygon } from '../../../model';
 import type { DrawingToolProps } from '../drawing-tool';
 
@@ -29,15 +29,14 @@ export const PolygonTool = (props: DrawingToolProps) => {
     setIsClosable(false);
   }
 
+  const polygon = (vertices: [number, number][]): Polygon => ({
+    type: 'POLYGON',
+    geometry: { points: vertices, bounds: boundsFromPoints(vertices) }
+  });
+
   const createPolygon = (vertices: [number, number][]) => {
-    const polygon: Polygon = {
-      type: 'POLYGON',
-      geometry: { points: vertices, bounds: boundsFromPoints(vertices) }
-    };
-
     reset();
-
-    props.onCreate(polygon);
+    props.onCreate(polygon(vertices));
   }
 
   const onDblClick = () => {
@@ -57,6 +56,7 @@ export const PolygonTool = (props: DrawingToolProps) => {
       const point = props.transform.toImageCoordinates(evt);
       setPoints([point]);
       setCursor(point);
+      props.onStart?.(polygon([point]));
     }
   }
 
@@ -69,9 +69,11 @@ export const PolygonTool = (props: DrawingToolProps) => {
     if (!vertices.length) return;
     
     const point = props.transform.toImageCoordinates(evt);
+    const closable = vertices.length > 2 && distance(point, vertices[0]!) * props.viewportScale < 20;
     
     setCursor(point);
-    setIsClosable(vertices.length > 2 && distance(point, vertices[0]!) * props.viewportScale < 20);
+    setIsClosable(closable);
+    props.onUpdate?.(polygon(closable ? vertices : [...vertices, point]));
     
     if (evt.pointerType === 'touch')
       touchPauseTimer = setTimeout(onDblClick, 1500);
@@ -95,14 +97,18 @@ export const PolygonTool = (props: DrawingToolProps) => {
         const point = props.transform.toImageCoordinates(evt);
         setPoints([point]);
         setCursor(point);
+        props.onStart?.(polygon([point]));
       } else if (current) {
-        setPoints([...points(), current]);
+        const vertices = [...points(), current];
+        setPoints(vertices);
+        props.onUpdate?.(polygon([...vertices, current]));
       }
     } else {
       if (!current) return;
 
       if (points().length === 1 && (!lastPointerDown ||
         distance([lastPointerDown.x, lastPointerDown.y], [evt.clientX, evt.clientY]) < 5)) {
+        props.onCancel?.();
         reset();
         return;
       }
@@ -111,8 +117,11 @@ export const PolygonTool = (props: DrawingToolProps) => {
 
       if (isClosable())
         createPolygon([...points()]);
-      else
-        setPoints([...points(), current]);
+      else {
+        const vertices = [...points(), current];
+        setPoints(vertices);
+        props.onUpdate?.(polygon([...vertices, current]));
+      }
     }
   }
 
@@ -120,10 +129,16 @@ export const PolygonTool = (props: DrawingToolProps) => {
     props.addEventListener('pointerdown', onPointerDown, true);
     props.addEventListener('pointermove', onPointerMove);
     props.addEventListener('pointerup', onPointerUp, true);
+    props.addEventListener('pointercancel', () => {
+      if (touchPauseTimer) clearTimeout(touchPauseTimer);
+      lastPointerDown = undefined;
+      if (points().length) props.onCancel?.();
+      reset();
+    }, true);
     props.addEventListener('dblclick', onDblClick, true);
   });
 
-  onSettled(() => () => {
+  onCleanup(() => {
     if (touchPauseTimer) clearTimeout(touchPauseTimer);
   });
 

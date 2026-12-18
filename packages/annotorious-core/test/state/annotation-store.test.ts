@@ -19,6 +19,20 @@ afterEach(() => {
 });
 
 describe('annotation drafts', () => {
+  it('retains the creation origin across updates without promoting it into annotations', () => {
+    const store = createAnnotationStore<RuntimeAnnotation, RuntimeDraftAnnotation>();
+    const local = store.addDraft(buildDraft('local'));
+    const remote = store.addDraft({ ...buildDraft('remote'), origin: Origin.LOCAL }, Origin.REMOTE);
+    expect(local.origin).toBe(Origin.LOCAL);
+    expect(remote.origin).toBe(Origin.REMOTE);
+    expect(store.getDrafts().map(draft => draft.origin)).toEqual([Origin.LOCAL, Origin.REMOTE]);
+
+    const updated = store.updateDraft({ ...remote, origin: Origin.LOCAL }, Origin.LOCAL);
+    expect(updated.origin).toBe(Origin.REMOTE);
+    expect(store.getDraft('remote')?.origin).toBe(Origin.REMOTE);
+    expect(store.promoteDraft('remote')).not.toHaveProperty('origin');
+  });
+
   it('generates missing annotation and draft IDs', () => {
     const randomUUID = vi.fn()
       .mockReturnValueOnce('generated-annotation-id')

@@ -1,4 +1,5 @@
 import type { User } from './user';
+import type { Origin } from '../state/annotation-store-observer';
 
 /**
  * Core annotation type of the public API
@@ -52,6 +53,9 @@ export interface RuntimeAnnotation<S = unknown, U extends User = User> extends A
  * Normalized form of a {@link DraftAnnotation} at runtime
  */
 export interface RuntimeDraftAnnotation<S = unknown, U extends User = User> extends DraftAnnotation<S, U> {
+
+  /** Origin of the draft in this store, independent of subsequent update events. */
+  origin: Origin;
 
   target: RuntimeDraftAnnotationTarget<S, U>;
 

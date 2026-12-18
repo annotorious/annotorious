@@ -7,6 +7,9 @@ const setup = (drawingMode: DrawingMode, imageScale = 1) => {
   const listeners = new Map<string, EventListener>();
 
   const onCreate = vi.fn();
+  const onStart = vi.fn();
+  const onUpdate = vi.fn();
+  const onCancel = vi.fn();
 
   const dispose = createRoot(dispose => {
     RectangleTool({
@@ -16,6 +19,7 @@ const setup = (drawingMode: DrawingMode, imageScale = 1) => {
         toImageCoordinates: evt => [evt.offsetX * imageScale, evt.offsetY * imageScale]
       },
       addEventListener: (type, listener) => { listeners.set(type, listener); },
+      onStart, onUpdate, onCancel,
       onCreate
     });
     return dispose;
@@ -29,10 +33,30 @@ const setup = (drawingMode: DrawingMode, imageScale = 1) => {
     flush();
   }
 
-  return { send, onCreate, dispose };
+  return { send, onStart, onUpdate, onCancel, onCreate, dispose };
 }
 
 describe('rectangle drawing', () => {
+  it('reports the live geometry and cancels rejected or interrupted draws', () => {
+    const { send, onStart, onUpdate, onCancel, onCreate, dispose } = setup('drag');
+    send('pointerdown', 30, 30);
+    expect(onStart.mock.calls[0]![0].geometry).toMatchObject({ x: 30, y: 30, w: 1, h: 1 });
+    send('pointermove', 10, 20);
+    expect(onUpdate.mock.calls.at(-1)![0].geometry).toMatchObject({
+      x: 10, y: 20, w: 20, h: 10,
+      bounds: { minX: 10, minY: 20, maxX: 30, maxY: 30 }
+    });
+    send('pointercancel', 10, 20);
+    expect(onCancel).toHaveBeenCalledOnce();
+    send('pointerup', 10, 20);
+    expect(onCreate).not.toHaveBeenCalled();
+
+    send('pointerdown', 10, 10);
+    send('pointerup', 12, 12);
+    expect(onCancel).toHaveBeenCalledTimes(2);
+    dispose();
+  });
+
   it('does not start a click-drawn rectangle when the pointer is dragged', () => {
     const { send, onCreate, dispose } = setup('click');
 
@@ -49,6 +73,15 @@ describe('rectangle drawing', () => {
     send('pointerup', 60, 60);
 
     expect(onCreate).toHaveBeenCalledOnce();
+    dispose();
+  });
+
+  it('does not start a click-drawn rectangle after pointer cancellation', () => {
+    const { send, onStart, dispose } = setup('click');
+    send('pointerdown', 10, 10);
+    send('pointercancel', 10, 10);
+    send('pointerup', 10, 10);
+    expect(onStart).not.toHaveBeenCalled();
     dispose();
   });
 

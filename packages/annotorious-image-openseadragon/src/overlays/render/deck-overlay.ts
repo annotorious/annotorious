@@ -1,12 +1,12 @@
 import type OpenSeadragon from 'openseadragon';
 import { Deck, OrthographicView } from '@deck.gl/core';
-import { evalStyle } from '@annotorious/core';
+import { evalStyle, Origin } from '@annotorious/core';
 import { getEditor, isImageAnnotationTarget } from '@annotorious/core-image';
 import type { AnnotationIndexes, ImageRegistry } from '../../state';
 import { getImageToViewportTransform } from '../../utils';
 import { buildDeckLayers } from './build-deck-layers';
 import { createOverlayRows } from './deck-overlay-rows';
-import { createAnnotationRows, resolveRenderStyle } from './deck-overlay-utils';
+import { createAnnotationRows, createDraftRows, resolveRenderStyle } from './deck-overlay-utils';
 import type { AnnotationRows, RenderStyle } from './deck-overlay-utils';
 import type {
   AnnotationFilter,
@@ -111,6 +111,10 @@ export const createDeckOverlay = <E>(
 
   const writeDraft = (draft: RuntimeDraftAnnotation) => {
     const id = `draft:${draft.draftId}`;
+    if (draft.origin !== Origin.REMOTE) {
+      rowManager.remove(id);
+      return;
+    }
     if (!isImageAnnotationTarget(draft.target)) {
       rowManager.remove(id);
       return;
@@ -123,7 +127,7 @@ export const createDeckOverlay = <E>(
     }
 
     const selector = draft.target.selector;
-    rowManager.write(id, source, () => createAnnotationRows(
+    rowManager.write(id, source, () => createDraftRows(
       id,
       selector,
       resolveRenderStyle(undefined)
@@ -150,9 +154,10 @@ export const createDeckOverlay = <E>(
     });
 
     store.getDrafts().forEach(draft => {
-      if (!isImageAnnotationTarget(draft.target) || registry.resolveSource(draft.target.source) !== source) return;
+      if (draft.origin !== Origin.REMOTE || !isImageAnnotationTarget(draft.target) ||
+        registry.resolveSource(draft.target.source) !== source) return;
       const id = `draft:${draft.draftId}`;
-      const generated = createAnnotationRows(id, draft.target.selector, resolveRenderStyle());
+      const generated = createDraftRows(id, draft.target.selector, resolveRenderStyle());
       rowManager.collect(batch, id, source, generated);
     });
 

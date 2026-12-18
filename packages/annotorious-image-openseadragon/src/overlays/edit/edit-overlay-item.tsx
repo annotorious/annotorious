@@ -52,7 +52,7 @@ interface EditOverlayItemProps<E> {
   state: AnnotationStateStore<RuntimeImageAnnotation, E>;
 
   store: ImageAnnotationStore<RuntimeImageAnnotation, RuntimeDraftAnnotation>;
-  
+
   style?: DrawingStyleExpression<RuntimeImageAnnotation> | undefined;
 
 }
@@ -75,7 +75,7 @@ export const EditOverlayItem = <E,>(props: EditOverlayItemProps<E>) => {
   const activeTool = createMemo(() => {
     const tool = props.drawing.enabled() ? getTool(props.drawing.tool()) : undefined;
     // A new key remounts the tool when drawing is cancelled.
-    return tool ? { tool, version: props.drawing.cancelVersion() } : undefined;
+    return tool ? { tool, mode: props.drawing.mode(), version: props.drawing.cancelVersion() } : undefined;
   });
 
   const pointerTransform = {
@@ -97,22 +97,45 @@ export const EditOverlayItem = <E,>(props: EditOverlayItemProps<E>) => {
     props.drawing.currentMode,
     svg);
 
-  const createAnnotation = (shape: Shape) => {
-    const id = crypto.randomUUID();
+  let draftId: string | undefined;
 
-    const annotation: RuntimeImageAnnotation = {
-      id,
-      bodies: [],
+  const cancelDraft = () => {
+    if (draftId === undefined) return;
+    const id = draftId;
+    draftId = undefined;
+    props.store.deleteDraft(id);
+  }
+
+  const startDraft = (shape: Shape) => {
+    cancelDraft();
+    draftId = crypto.randomUUID();
+    props.store.addDraft({
+      draftId,
       target: {
-        annotationId: id,
         ...(props.image.source === undefined ? {} : { source: props.image.source }),
         selector: shape,
         creator: props.currentUser,
         created: new Date().toISOString()
       }
-    };
+    });
+  }
 
-    props.store.addAnnotation(annotation);
+  const updateDraft = (shape: Shape) => {
+    if (draftId === undefined)
+      throw new Error('Cannot update a drawing without an active draft');
+    const draft = props.store.getDraft(draftId);
+    if (!draft)
+      throw new Error(`Cannot update drawing draft ${draftId} - does not exist`);
+    props.store.updateDraft({ ...draft, target: { ...draft.target, selector: shape } });
+  }
+
+  const createAnnotation = (shape: Shape) => {
+    // Custom tools that only implement onCreate still get automatic promotion.
+    if (draftId === undefined) startDraft(shape);
+    else updateDraft(shape);
+    const id = draftId!;
+    draftId = undefined;
+    const annotation = props.store.promoteDraft(id);
     props.state.selection.setSelected(annotation.id);
   }
 
@@ -210,6 +233,9 @@ export const EditOverlayItem = <E,>(props: EditOverlayItemProps<E>) => {
                 transform={pointerTransform}
                 viewportScale={layout().scale || 1}
                 addEventListener={addEventListener}
+                onStart={startDraft}
+                onUpdate={updateDraft}
+                onCancel={cancelDraft}
                 onCreate={createAnnotation} />
             )}
           </Show>

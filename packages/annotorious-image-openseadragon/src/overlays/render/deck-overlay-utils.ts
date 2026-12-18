@@ -131,3 +131,35 @@ export const createAnnotationRows = (
     paths: part ? [{ ...base, id: annotationId, path: part.paths[0]! }] : []
   };
 }
+
+export const createDraftRows = (
+  draftId: string,
+  selector: Shape,
+  style: RenderStyle
+): AnnotationRows => {
+  if (selector.type === 'POLYGON') {
+    const distinct: [number, number][] = [];
+    for (const point of selector.geometry.points) {
+      if (!distinct.some(([x, y]) => x === point[0] && y === point[1]))
+        distinct.push(point);
+      if (distinct.length === 3) break;
+    }
+
+    if (distinct.length === 1) {
+      const [x, y] = distinct[0]!;
+      return createAnnotationRows(draftId, {
+        type: 'POINT',
+        geometry: { x, y, bounds: { minX: x, minY: y, maxX: x, maxY: y } }
+      }, style);
+    }
+
+    if (distinct.length === 2)
+      return {
+        points: [],
+        polygons: [],
+        paths: [{ id: draftId, annotationId: draftId, selector, style, path: distinct }]
+      };
+  }
+
+  return createAnnotationRows(draftId, selector, style);
+}

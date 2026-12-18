@@ -36,6 +36,7 @@ export const PointTool = (props: DrawingToolProps) => {
 
     evt.stopImmediatePropagation();
     
+    props.onStart?.(point);
     props.onCreate(point);
   }
 
