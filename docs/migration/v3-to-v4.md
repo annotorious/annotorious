@@ -19,7 +19,7 @@ Most applications only need to touch a few places. At a glance:
 | [User model](#user-model) | `isGuest` removed, optional `type` added | you use `User.isGuest` |
 | [TypeScript types](#typescript-types) | `Annotation` type is now enforced on all relevant API methods | you use TypeScript and customize your annotation data |
 | [Store observation](#store-observation-and-drafts) | Change events include `drafts`; new `scope` option | you observe the internal store |
-| [Promoting drafts](#promoting-drafts) | Drawn drafts become annotations automatically | nothing to do |
+| [Promoting drafts](#promoting-drafts) | New, opt-in: control when drafts become annotations | nothing to do. Only relevant if you want to manage the draft lifecycle yourself |
 
 ## Upgrading
 
