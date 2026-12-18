@@ -6,6 +6,9 @@ import { type DrawingMode, IdentityTransform } from '../../../src/components';
 const setup = (mode: DrawingMode, scale = 1) => {
   const listeners = new Map<string, EventListener>();
   const onCreate = vi.fn();
+  const onStart = vi.fn();
+  const onUpdate = vi.fn();
+  const onCancel = vi.fn();
 
   const dispose = createRoot(dispose => {
     PolygonTool({
@@ -13,29 +16,54 @@ const setup = (mode: DrawingMode, scale = 1) => {
       viewportScale: scale,
       transform: IdentityTransform,
       addEventListener: (type, listener) => { listeners.set(type, listener); },
+      onStart, onUpdate, onCancel,
       onCreate
     });
     return dispose;
   });
 
-  const send = (type: string, x: number, y: number) => {
+  const send = (type: string, x: number, y: number, detail = 1, pointerType = 'mouse') => {
     const event = Object.assign(new Event(type), {
-      offsetX: x, offsetY: y, clientX: x, clientY: y, pointerType: 'mouse'
+      offsetX: x, offsetY: y, clientX: x, clientY: y, pointerType, pointerId: 1, detail
     });
     listeners.get(type)!(event);
     flush();
   }
 
-  const click = (x: number, y: number) => {
-    send('pointermove', x, y);
-    send('pointerdown', x, y);
-    send('pointerup', x, y);
+  const click = (x: number, y: number, detail = 1, pointerType = 'mouse') => {
+    send('pointermove', x, y, detail, pointerType);
+    send('pointerdown', x, y, detail, pointerType);
+    send('mousedown', x, y, detail);
+    send('pointerup', x, y, detail, pointerType);
   }
 
-  return { send, click, onCreate, dispose };
+  return { send, click, onStart, onUpdate, onCancel, onCreate, dispose };
 }
 
 describe('polygon drawing', () => {
+  it('reports provisional vertices and retains the drawing when a vertex gesture is interrupted', () => {
+    const { send, click, onStart, onUpdate, onCancel, onCreate, dispose } = setup('click');
+    click(10, 10);
+    expect(onStart.mock.calls[0]![0].geometry.points).toEqual([[10, 10]]);
+    send('pointermove', 90, 10);
+    expect(onUpdate.mock.calls.at(-1)![0].geometry).toEqual({
+      points: [[10, 10], [90, 10]],
+      bounds: { minX: 10, minY: 10, maxX: 90, maxY: 10 }
+    });
+    click(90, 10);
+    send('pointermove', 90, 90);
+    expect(onUpdate.mock.calls.at(-1)![0].geometry.points).toEqual([[10, 10], [90, 10], [90, 90]]);
+    send('pointerdown', 90, 90);
+    send('mousedown', 90, 90);
+    send('pointercancel', 90, 90);
+    expect(onCancel).not.toHaveBeenCalled();
+    expect(onCreate).not.toHaveBeenCalled();
+    click(90, 90);
+    click(10, 10);
+    expect(onCreate).toHaveBeenCalledOnce();
+    dispose();
+  });
+
   it('closes a click-drawn polygon at its first point', () => {
     const { click, onCreate, dispose } = setup('click');
 
@@ -56,15 +84,26 @@ describe('polygon drawing', () => {
   });
 
   it('cancels a short initial drag', () => {
-    const { send, click, onCreate, dispose } = setup('drag');
+    const { send, click, onStart, onCancel, onCreate, dispose } = setup('drag');
 
     send('pointerdown', 10, 10);
     send('pointermove', 12, 12);
     send('pointerup', 12, 12);
+    expect(onStart).toHaveBeenCalledOnce();
+    expect(onCancel).toHaveBeenCalledOnce();
 
     click(90, 10);
 
     expect(onCreate).not.toHaveBeenCalled();
+    dispose();
+  });
+
+  it('does not start a click-drawn polygon after pointer cancellation', () => {
+    const { send, onStart, dispose } = setup('click');
+    send('pointerdown', 10, 10);
+    send('pointercancel', 10, 10);
+    send('pointerup', 10, 10);
+    expect(onStart).not.toHaveBeenCalled();
     dispose();
   });
 
@@ -102,6 +141,28 @@ describe('polygon drawing', () => {
     expect(onCreate.mock.calls[0]![0].geometry.points).toEqual([
       [10, 10], [90, 10], [90, 90], [10, 90]
     ]);
+    dispose();
+  });
+
+  it.each([
+    ['click', 'mouse'], ['drag', 'mouse'], ['click', 'pen'], ['drag', 'pen']
+  ] as const)('does not start another %s polygon after a %s double click closes at the first vertex', (mode, pointerType) => {
+    const { click, send, onStart, onCreate, dispose } = setup(mode);
+    if (mode === 'drag') {
+      send('pointerdown', 10, 10, 1, pointerType);
+      send('mousedown', 10, 10);
+      send('pointermove', 90, 10, 1, pointerType);
+      send('pointerup', 90, 10, 1, pointerType);
+    } else {
+      click(10, 10, 1, pointerType);
+      click(90, 10, 1, pointerType);
+    }
+    click(90, 90, 1, pointerType);
+    click(10, 10, 1, pointerType);
+    click(10, 10, 2, pointerType);
+    send('dblclick', 10, 10, 2);
+    expect(onCreate).toHaveBeenCalledOnce();
+    expect(onStart).toHaveBeenCalledOnce();
     dispose();
   });
 

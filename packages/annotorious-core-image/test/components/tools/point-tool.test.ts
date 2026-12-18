@@ -7,6 +7,7 @@ const setup = (drawingMode: DrawingMode) => {
   const listeners = new Map<string, EventListener>();
 
   const onCreate = vi.fn();
+  const onStart = vi.fn();
 
   const dispose = createRoot(dispose => {
     PointTool({
@@ -14,6 +15,7 @@ const setup = (drawingMode: DrawingMode) => {
       viewportScale: 1,
       transform: { toImageCoordinates: evt => [evt.offsetX * 2, evt.offsetY * 3] },
       addEventListener: (type, listener) => { listeners.set(type, listener); },
+      onStart,
       onCreate
     });
     return dispose;
@@ -40,17 +42,19 @@ const setup = (drawingMode: DrawingMode) => {
     return stop;
   };
 
-  return { send, onCreate, dispose };
+  return { send, onStart, onCreate, dispose };
 }
 
 describe('point drawing', () => {
   it('creates a transformed point on click in click mode', () => {
-    const { send, onCreate, dispose } = setup('click');
+    const { send, onStart, onCreate, dispose } = setup('click');
 
     send('pointerdown');
     const stop = send('pointerup', { x: 12, y: 21, time: 100 });
 
     expect(onCreate).toHaveBeenCalledOnce();
+    expect(onStart).toHaveBeenCalledWith(onCreate.mock.calls[0]![0]);
+    expect(onStart.mock.invocationCallOrder[0]).toBeLessThan(onCreate.mock.invocationCallOrder[0]!);
     expect(onCreate).toHaveBeenCalledWith({
       type: 'POINT',
       geometry: { x: 24, y: 63, bounds: { minX: 24, minY: 63, maxX: 24, maxY: 63 } }
@@ -79,7 +83,7 @@ describe('point drawing', () => {
   });
 
   it('ignores drags, long presses and non-primary buttons in click mode', () => {
-    const { send, onCreate, dispose } = setup('click');
+    const { send, onStart, onCreate, dispose } = setup('click');
     send('pointerdown');
 
     const stop = send('pointerup', { x: 26, time: 100 });
@@ -89,6 +93,7 @@ describe('point drawing', () => {
     send('pointerup', { button: 2, time: 100 });
 
     expect(onCreate).not.toHaveBeenCalled();
+    expect(onStart).not.toHaveBeenCalled();
     expect(stop).not.toHaveBeenCalled();
     dispose();
   });

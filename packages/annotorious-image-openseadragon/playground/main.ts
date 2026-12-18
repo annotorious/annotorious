@@ -237,6 +237,8 @@ annotator.on('deleteAnnotation', () => {
 });
 annotator.on('selectionChanged', updateStatus);
 
+annotator.store.observe(evt => console.log(evt), { scope: 'drafts' });
+
 let frames = 0;
 let lastReport = performance.now();
 const countFrames = () => {

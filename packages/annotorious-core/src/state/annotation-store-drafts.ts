@@ -40,6 +40,7 @@ const prepareDraft = <D extends RuntimeDraftAnnotation>(input: DraftInput<D> | D
 
 export const createDraftStore = <D extends RuntimeDraftAnnotation>() => {
   const draftIndex = new Map<string, D>();
+  const completedDraftIds = new Set<string>();
   const getDrafts = (): D[] => [...draftIndex.values()];
 
   const getDraft = (draftId: string): D | undefined => draftIndex.get(draftId);
@@ -63,10 +64,24 @@ export const createDraftStore = <D extends RuntimeDraftAnnotation>() => {
     return updated;
   }
 
+  const completeDraft = (draftId: string): D => {
+    const draft = draftIndex.get(draftId);
+    if (!draft)
+      throw new Error(`Cannot complete draft ${draftId} - does not exist`);
+    if (completedDraftIds.has(draftId))
+      throw new Error(`Cannot complete draft ${draftId} - already completed`);
+    completedDraftIds.add(draftId);
+    return draft;
+  }
+
+  const isDraftCompleted = (draftId: string) => completedDraftIds.has(draftId);
+
   const takeDraft = (draftId: string): D | undefined => {
     const draft = draftIndex.get(draftId);
-    if (draft)
+    if (draft) {
       draftIndex.delete(draftId);
+      completedDraftIds.delete(draftId);
+    }
     return draft;
   }
 
@@ -75,6 +90,7 @@ export const createDraftStore = <D extends RuntimeDraftAnnotation>() => {
   const clearDrafts = (): D[] => {
     const removed = getDrafts();
     draftIndex.clear();
+    completedDraftIds.clear();
     return removed;
   }
 
@@ -82,8 +98,10 @@ export const createDraftStore = <D extends RuntimeDraftAnnotation>() => {
     addDraft,
     getDrafts,
     clearDrafts,
+    completeDraft,
     deleteDraft,
     getDraft,
+    isDraftCompleted,
     takeDraft,
     updateDraft
   };

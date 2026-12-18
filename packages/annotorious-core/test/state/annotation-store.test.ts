@@ -19,6 +19,61 @@ afterEach(() => {
 });
 
 describe('annotation drafts', () => {
+  it('reports completion once, tracks it until removal, and respects origin and draft filters', () => {
+    const store = createAnnotationStore<RuntimeAnnotation>();
+    const local = vi.fn();
+    const remote = vi.fn();
+    store.observe(local, { scope: 'drafts', drafts: 'draft-1', origin: Origin.LOCAL });
+    store.observe(remote, { scope: 'drafts', drafts: 'draft-1', origin: Origin.REMOTE });
+    const draft = store.addDraft(buildDraft('draft-1'));
+    local.mockClear();
+
+    expect(store.completeDraft(draft.draftId, Origin.REMOTE)).toBe(draft);
+    expect(remote).toHaveBeenCalledOnce();
+    expect(remote.mock.lastCall?.[0].changes.drafts.completed).toEqual([draft]);
+    expect(local).not.toHaveBeenCalled();
+    expect(store.isDraftCompleted(draft.draftId)).toBe(true);
+    expect(() => store.completeDraft(draft.draftId)).toThrow('already completed');
+    expect(() => store.completeDraft('missing')).toThrow('does not exist');
+
+    store.deleteDraft(draft.draftId);
+    expect(store.isDraftCompleted(draft.draftId)).toBe(false);
+    store.addDraft(buildDraft('draft-1'));
+    store.completeDraft('draft-1');
+    store.clear();
+    expect(store.isDraftCompleted('draft-1')).toBe(false);
+  });
+
+  it('delivers completion to all observers before a synchronous promotion', () => {
+    const store = createAnnotationStore<RuntimeAnnotation>();
+    const received: string[] = [];
+    store.addDraft(buildDraft('draft-1'));
+    store.observe(event => {
+      if (event.changes.drafts.completed?.length)
+        store.promoteDraft('draft-1');
+    });
+    store.observe(event => {
+      if (event.changes.drafts.completed?.length) received.push('completed');
+      if (event.promotion) received.push('promoted');
+    });
+    store.completeDraft('draft-1');
+    expect(received).toEqual(['completed', 'promoted']);
+    expect(store.isDraftCompleted('draft-1')).toBe(false);
+  });
+
+  it('reports the origin of each draft change without storing it on the draft', () => {
+    const store = createAnnotationStore<RuntimeAnnotation, RuntimeDraftAnnotation>();
+    const onChange = vi.fn();
+    store.observe(onChange);
+    const draft = store.addDraft(buildDraft('remote'), Origin.REMOTE);
+    expect(draft).not.toHaveProperty('origin');
+    expect(onChange.mock.lastCall?.[0].origin).toBe(Origin.REMOTE);
+    store.updateDraft(draft);
+    expect(onChange.mock.lastCall?.[0].origin).toBe(Origin.LOCAL);
+    expect(store.getDraft('remote')).not.toHaveProperty('origin');
+    expect(store.promoteDraft('remote')).not.toHaveProperty('origin');
+  });
+
   it('generates missing annotation and draft IDs', () => {
     const randomUUID = vi.fn()
       .mockReturnValueOnce('generated-annotation-id')

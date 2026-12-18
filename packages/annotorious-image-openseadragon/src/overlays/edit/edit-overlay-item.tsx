@@ -52,7 +52,7 @@ interface EditOverlayItemProps<E> {
   state: AnnotationStateStore<RuntimeImageAnnotation, E>;
 
   store: ImageAnnotationStore<RuntimeImageAnnotation, RuntimeDraftAnnotation>;
-  
+
   style?: DrawingStyleExpression<RuntimeImageAnnotation> | undefined;
 
 }
@@ -74,8 +74,8 @@ export const EditOverlayItem = <E,>(props: EditOverlayItemProps<E>) => {
 
   const activeTool = createMemo(() => {
     const tool = props.drawing.enabled() ? getTool(props.drawing.tool()) : undefined;
-    // A new key remounts the tool when drawing is cancelled.
-    return tool ? { tool, version: props.drawing.cancelVersion() } : undefined;
+    // A new key remounts the tool when drawing is cancelled or its mode changes.
+    return tool ? { tool, mode: props.drawing.mode(), version: props.drawing.cancelVersion() } : undefined;
   });
 
   const pointerTransform = {
@@ -97,23 +97,12 @@ export const EditOverlayItem = <E,>(props: EditOverlayItemProps<E>) => {
     props.drawing.currentMode,
     svg);
 
-  const createAnnotation = (shape: Shape) => {
-    const id = crypto.randomUUID();
-
-    const annotation: RuntimeImageAnnotation = {
-      id,
-      bodies: [],
-      target: {
-        annotationId: id,
-        ...(props.image.source === undefined ? {} : { source: props.image.source }),
-        selector: shape,
-        creator: props.currentUser,
-        created: new Date().toISOString()
-      }
-    };
-
-    props.store.addAnnotation(annotation);
-    props.state.selection.setSelected(annotation.id);
+  const createAnnotation = (draftId: string) => {
+    props.store.completeDraft(draftId);
+    if (props.drawing.draftPromotion() === 'auto' && props.store.isDraftCompleted(draftId)) {
+      const annotation = props.store.promoteDraft(draftId);
+      props.state.selection.setSelected(annotation.id);
+    }
   }
 
   let editStart: {
@@ -206,11 +195,14 @@ export const EditOverlayItem = <E,>(props: EditOverlayItemProps<E>) => {
               <ToolMount
                 svg={svg()!}
                 tool={active.tool}
-                drawingMode={props.drawing.mode()}
+                drawingMode={active.mode}
                 transform={pointerTransform}
                 viewportScale={layout().scale || 1}
                 addEventListener={addEventListener}
-                onCreate={createAnnotation} />
+                store={props.store}
+                source={props.image.source}
+                currentUser={props.currentUser}
+                onComplete={createAnnotation} />
             )}
           </Show>
         }>

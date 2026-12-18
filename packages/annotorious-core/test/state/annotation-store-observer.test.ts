@@ -82,6 +82,16 @@ describe('shouldNotify', () => {
     expect(shouldNotify(buildObserver({ annotations: 'annotation-1', drafts: 'draft-1' }), event)).toBe(true);
   });
 
+  it('filters completed drafts by scope, ID and origin', () => {
+    const event = buildEvent({}, Origin.REMOTE, {
+      completed: [{ draftId: 'draft-1', target: { selector: {}, draftId: 'draft-1' }, bodies: [] }]
+    });
+    expect(shouldNotify(buildObserver({ scope: 'drafts', drafts: 'draft-1', origin: Origin.REMOTE }), event)).toBe(true);
+    expect(shouldNotify(buildObserver({ scope: 'annotations' }), event)).toBe(false);
+    expect(shouldNotify(buildObserver({ scope: 'drafts', drafts: 'other' }), event)).toBe(false);
+    expect(shouldNotify(buildObserver({ scope: 'drafts', origin: Origin.LOCAL }), event)).toBe(false);
+  });
+
   it('matches promotion events against the persistent annotation id', () => {
     const annotation = buildAnnotation({ id: 'server-id' });
     const event = buildEvent({ created: [annotation] }, Origin.LOCAL, {
@@ -159,6 +169,16 @@ describe('mergeChanges', () => {
     draftId,
     target: { draftId, selector: { value } },
     bodies: []
+  });
+
+  it('retains completion snapshots when merging draft changes', () => {
+    const completed = draft('draft-1', 'finished');
+    const merged = mergeChanges(
+      { drafts: { completed: [completed] } },
+      { drafts: { deleted: [completed] } }
+    );
+    expect(merged.drafts.completed).toEqual([completed]);
+    expect(merged.drafts.deleted).toEqual([completed]);
   });
 
   it('combines sequential updates using the first old value and final new value', () => {

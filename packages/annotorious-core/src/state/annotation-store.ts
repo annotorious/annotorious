@@ -11,6 +11,7 @@ import {
   shouldNotify,
   type AnnotationPromotion,
   type ChangeSet,
+  type DraftChangeSet,
   type StoreChangeEvent,
   type StoreObserver,
   type StoreObserveOptions,
@@ -32,6 +33,8 @@ export const createAnnotationStore = <
 
   const observers: StoreObserver<T, D>[] = [];
   const draftStore = createDraftStore<D>();
+  const pendingEvents: StoreChangeEvent<T, D>[] = [];
+  let dispatchingCompletion = false;
 
   const observe = (
     onChange: { (event: StoreChangeEvent<T, D>): void },
@@ -46,13 +49,44 @@ export const createAnnotationStore = <
       observers.splice(idx, 1);
   }
 
+  const dispatch = (event: StoreChangeEvent<T, D>) => {
+    if (dispatchingCompletion) {
+      pendingEvents.push(event);
+      return;
+    }
+
+    const notify = () => (event.changes.drafts.completed?.length ? observers.slice() : observers).forEach(observer => {
+      if (shouldNotify(observer, event))
+        observer.onChange(event);
+    });
+
+    if (!event.changes.drafts.completed?.length) {
+      notify();
+      return;
+    }
+
+    // Deliver completion before notifications of re-entrant store changes.
+    dispatchingCompletion = true;
+    try {
+      notify();
+    } catch (error) {
+      pendingEvents.length = 0;
+      throw error;
+    } finally {
+      dispatchingCompletion = false;
+    }
+
+    while (pendingEvents.length)
+      dispatch(pendingEvents.shift()!);
+  }
+
   const emit = (
     origin: Origin,
     annotationChanges: ChangeSet<T, Update<T>> = {},
-    draftChanges: ChangeSet<D> = {},
+    draftChanges: DraftChangeSet<D> = {},
     promotion?: AnnotationPromotion<T>
   ) => {
-    const event: StoreChangeEvent<T, D> = {
+    dispatch({
       origin,
       changes: {
         created: annotationChanges.created || [],
@@ -61,15 +95,11 @@ export const createAnnotationStore = <
         drafts: {
           created: draftChanges.created || [],
           updated: draftChanges.updated || [],
-          deleted: draftChanges.deleted || []
+          deleted: draftChanges.deleted || [],
+          ...(draftChanges.completed ? { completed: draftChanges.completed } : {})
         }
       },
       ...(promotion ? { promotion } : {})
-    };
-
-    observers.forEach(observer => {
-      if (shouldNotify(observer, event))
-        observer.onChange(event);
     });
   }
 
@@ -89,6 +119,12 @@ export const createAnnotationStore = <
     return updated;
   }
 
+  const completeDraft = (draftId: string, origin = Origin.LOCAL) => {
+    const draft = draftStore.completeDraft(draftId);
+    emit(origin, {}, { completed: [draft] });
+    return draft;
+  }
+
   const deleteDraft = (draftId: string, origin = Origin.LOCAL) => {
     const deleted = draftStore.deleteDraft(draftId);
     if (deleted)
@@ -103,6 +139,7 @@ export const createAnnotationStore = <
 
   const getDraft = draftStore.getDraft;
   const getDrafts = draftStore.getDrafts;
+  const isDraftCompleted = draftStore.isDraftCompleted;
 
   const insertOneAnnotation = (annotation: T) => {
     annotationIndex.set(annotation.id, annotation);
@@ -494,12 +531,14 @@ export const createAnnotationStore = <
     upsertAnnotations,
     clear,
     clearDrafts,
+    completeDraft,
     deleteAnnotation,
     deleteBody,
     deleteDraft,
     getAnnotation,
     getBody,
     getDraft,
+    isDraftCompleted,
     observe,
     promoteDraft,
     replaceAnnotations,

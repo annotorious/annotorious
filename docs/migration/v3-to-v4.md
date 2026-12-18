@@ -19,7 +19,7 @@ Most applications only need to touch a few places. At a glance:
 | [User model](#user-model) | `isGuest` removed, optional `type` added | you use `User.isGuest` |
 | [TypeScript types](#typescript-types) | `Annotation` type is now enforced on all relevant API methods | you use TypeScript and customize your annotation data |
 | [Store observation](#store-observation-and-drafts) | Change events include `drafts`; new `scope` option | you observe the internal store |
-| [Promoting drafts](#promoting-drafts-opt-in) | New, opt-in: control when drafts become annotations | nothing to do. Only relevant if you want to manage the draft lifecycle yourself |
+| [Promoting drafts](#promoting-drafts) | New, opt-in: control when drafts become annotations | nothing to do. Only relevant if you want to manage the draft lifecycle yourself |
 
 ## Upgrading
 
@@ -225,7 +225,7 @@ store.observe(onChange, { scope: 'annotations' });
 
 <!-- TODO: clarify whether existing observers can now fire for events that contain only draft changes (i.e. with empty `created`/`updated`/`deleted`). If so, say so here. -->
 
-## Promoting drafts (opt-in)
+## Promoting drafts
 
 > [!NOTE]
 > **No action required.** v4 behaves like v3 by default: as soon as the user finishes drawing a shape (e.g. releases the mouse after dragging a rectangle), the draft is turned into an annotation automatically. This section only applies if you want to control that step yourself.
@@ -248,7 +248,7 @@ const anno = createImageAnnotator(image, {
 | --- | --- | --- | --- |
 | `draftPromotion` | `'auto'` \| `'controlled'` | `'auto'` | When `'auto'`, completed drafts are promoted to annotations automatically. When `'controlled'`, drafts stay drafts until your code promotes them with `store.promoteDraft()`. |
 
-A draft that is never promoted is discarded on the next draw.
+A completed draft remains in the store until it is promoted or deleted, even when another drawing is started.
 
 ### Knowing when a draft is ready
 
@@ -261,16 +261,14 @@ store.observe(({ changes }) => {
 }, { scope: 'drafts' });
 ```
 
-In `'auto'` mode, `completed` is reported as well. The draft is then promoted immediately.
-
-<!-- TODO: PROPOSED API. The `completed` list does not exist yet. Confirm the name and shape before release, and update this section accordingly. -->
+In `'auto'` mode, `completed` is reported as well, immediately before automatic promotion. `store.completeDraft(draftId, origin?)` reports completion once for a draft, and `store.isDraftCompleted(draftId)` checks its current completion state. The event contains a snapshot: another observer may already have promoted or deleted the draft.
 
 ### `store.promoteDraft()`
 
 ```ts
 promoteDraft(
   draftId: string,
-  annotation?: Partial<T>
+  annotation?: Omit<T, 'id'> & { id?: T['id'] }
 )
 ```
 
@@ -282,39 +280,29 @@ promoteDraft(
 store.promoteDraft(draftId);
 ```
 
-**Promote with overrides.** Pass a partial annotation as the second argument. Its fields are merged onto the draft, so you only need to specify what you want to change, such as a custom `id` (for example one assigned by your server), a `bodies` payload, or custom properties. If you leave out `id`, a new UUID is generated.
-
-```ts
-store.promoteDraft(draftId, {
-  id: serverAssignedId,
-  bodies: [{ /* your body payload */ }]
-});
-```
-
-<!-- TODO: confirm the merge semantics: shallow (top-level fields such as `bodies` or `target` replace the draft's) or deep? Document the answer here. -->
+**Promote with a replacement.** Pass a complete annotation as the second argument, including its target and bodies. It replaces the draft contents rather than being merged with them. If you leave out `id`, a new UUID is generated.
 
 ### Rejecting a draft
 
-To reject a draft, don't promote it. Delete it instead. This is reported as a `deleted` change in the `drafts` field, the same as when a user cancels drawing (for example by pressing Escape), or when your application deletes a draft programmatically.
-
-<!-- TODO: add the name of the method that deletes a draft. -->
+To reject a draft, call `store.deleteDraft(draftId)`. This is reported as a `deleted` change in the `drafts` field, the same as when a drawing is cancelled.
 
 ### Putting it together
 
-A typical controlled workflow: wait for a completed draft, check it, save it to your backend, and promote it with the server-assigned ID.
+A typical controlled workflow: wait for a completed draft, check it, and promote or reject it.
 
 ```ts
-store.observe(async ({ changes }) => {
+import { Origin } from '@annotorious/core';
+
+store.observe(({ changes }) => {
   for (const draft of changes.drafts?.completed ?? []) {
     if (!isValid(draft)) {
-      // Reject: delete the draft instead of promoting it
+      store.deleteDraft(draft.draftId);
       continue;
     }
 
-    const { id } = await saveToServer(draft);
-    store.promoteDraft(draft.id, { id });
+    store.promoteDraft(draft.draftId);
   }
-}, { scope: 'drafts' });
+}, { scope: 'drafts', origin: Origin.LOCAL });
 ```
 
 ### Observing promotions
@@ -322,9 +310,9 @@ store.observe(async ({ changes }) => {
 The store change event includes a `promotion` field that links the deleted draft and the created annotation explicitly:
 
 ```ts
-store.observe(({ changes }) => {
-  if (changes.promotion) {
-    const { draftId, annotation } = changes.promotion;
+store.observe(({ promotion }) => {
+  if (promotion) {
+    const { draftId, annotation } = promotion;
     // The draft was deleted and the annotation was created in this same event
   }
 });
@@ -332,7 +320,7 @@ store.observe(({ changes }) => {
 
 Use this to distinguish a promotion from an unrelated delete and create that happen to share the same event.
 
-<!-- TODO: confirm whether `promotion` is also set when drafts are promoted automatically (the default). -->
+`promotion` is set for automatic promotions too.
 
 ## Need help?
 

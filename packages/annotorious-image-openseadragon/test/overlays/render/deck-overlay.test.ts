@@ -1,6 +1,6 @@
 import type OpenSeadragon from 'openseadragon';
 import { Matrix4 } from '@math.gl/core';
-import { createAnnotationStateStore, type AnnotationFilter, type DrawingStyleExpression, type RuntimeDraftAnnotation } from '@annotorious/core';
+import { createAnnotationStateStore, Origin, type AnnotationFilter, type DrawingStyleExpression, type RuntimeDraftAnnotation } from '@annotorious/core';
 import { createImageAnnotationStore, type RuntimeImageAnnotation, type Shape } from '@annotorious/core-image';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createDeckOverlay } from '../../../src/overlays/render/deck-overlay';
@@ -34,6 +34,77 @@ afterEach(() => {
 });
 
 describe('DeckGL selection rendering', () => {
+  it('renders remote drafts while suppressing local drafts, including on rebuild and promotion', () => {
+    vi.stubGlobal('document', { createElement: () => ({ style: {}, remove: vi.fn() }) });
+    const viewer = {
+      canvas: { appendChild: vi.fn() },
+      container: { clientWidth: 100, clientHeight: 100 },
+      viewport: {
+        getBounds: () => ({ width: 100 }),
+        getContainerSize: () => ({ x: 100, y: 100 }),
+        getCenter: () => ({ x: 50, y: 50 })
+      },
+      addHandler: vi.fn(), removeHandler: vi.fn()
+    } as unknown as OpenSeadragon.Viewer;
+    const image = {} as OpenSeadragon.TiledImage;
+    const registry = {
+      get: () => image,
+      all: () => [{ source: 'image', tiledImage: image }],
+      resolveSource: (source: string | undefined) => source ?? 'image'
+    } as ImageRegistry;
+    const store = createImageAnnotationStore<RuntimeImageAnnotation, RuntimeDraftAnnotation>();
+    const state = createAnnotationStateStore<RuntimeImageAnnotation, RuntimeImageAnnotation>(store);
+    const indexes = buildAnnotationIndexes(store, registry.resolveSource);
+    const overlay = createDeckOverlay(viewer, store, state, registry, indexes, {
+      filter: () => undefined, style: () => undefined
+    });
+    const rows = (kind: string): RenderRow[] => {
+      const layers = deck.setProps.mock.calls.at(-1)?.[0].layers;
+      return layers?.find((layer: { id: string }) => layer.id === `a9s-${kind}-image`)?.props.data ?? [];
+    };
+    const shape = (points: [number, number][]): Shape => ({
+      type: 'POLYGON',
+      geometry: { points, bounds: { minX: 10, minY: 10, maxX: 90, maxY: 90 } }
+    });
+    const localShape: Shape = {
+      type: 'POINT',
+      geometry: { x: 20, y: 20, bounds: { minX: 20, minY: 20, maxX: 20, maxY: 20 } }
+    };
+    const local = store.addDraft({ draftId: 'local', target: { selector: localShape } });
+    expect(rows('points')).toHaveLength(0);
+    const draft = store.addDraft({ draftId: 'remote', target: { selector: shape([[10, 10]]) } }, Origin.REMOTE);
+    expect(rows('points').map(row => row.annotationId)).toEqual(['draft:remote']);
+    store.updateDraft(local, Origin.REMOTE);
+    expect(rows('points').map(row => row.annotationId)).toEqual(['draft:remote']);
+    overlay.refresh();
+    expect(rows('points').map(row => row.annotationId)).toEqual(['draft:remote']);
+    overlay.onImageChanged('image');
+    expect(rows('points').map(row => row.annotationId)).toEqual(['draft:remote']);
+
+    store.updateDraft({ ...draft, target: { ...draft.target, selector: shape([[10, 10], [90, 10], [90, 10]]) } });
+    expect(rows('points')).toHaveLength(0);
+    expect(rows('paths')[0]?.path).toEqual([[10, 10], [90, 10]]);
+    expect(rows('polygons')).toHaveLength(0);
+
+    store.updateDraft({ ...draft, target: { ...draft.target, selector: shape([[10, 10], [90, 10], [90, 90]]) } });
+    expect(rows('polygons')).toHaveLength(1);
+    store.deleteDraft('remote');
+    expect(rows('polygons')).toHaveLength(0);
+    store.completeDraft('local');
+    expect(rows('points').map(row => row.annotationId)).toEqual(['draft:local']);
+    overlay.refresh();
+    expect(rows('points').map(row => row.annotationId)).toEqual(['draft:local']);
+    const promoted = store.promoteDraft('local');
+    expect(rows('points').map(row => row.annotationId)).toEqual([promoted.id]);
+    store.addDraft({ draftId: 'local', target: { selector: localShape } }, Origin.REMOTE);
+    expect(rows('points').map(row => row.annotationId)).toEqual([promoted.id, 'draft:local']);
+    overlay.refresh();
+    expect(rows('points').map(row => row.annotationId)).toEqual([promoted.id, 'draft:local']);
+    overlay.destroy();
+    indexes.destroy();
+    state.destroy();
+  });
+
   it.each(['image', undefined])('renders and selects annotations with source %s', source => {
     vi.stubGlobal('document', {
       createElement: () => ({ style: {}, remove: vi.fn() })

@@ -11,6 +11,8 @@ import type {
   UserSelectActionExpression 
 } from '@annotorious/core';
 
+export type DraftPromotion = 'auto' | 'controlled';
+
 export interface AnnotoriousImageOpts<I extends Annotation = ImageAnnotation, E extends unknown = I> {
 
   adapter?: FormatAdapter<RuntimeAnnotation<SelectorOf<I>, UserOf<I>>, E> | undefined;
@@ -29,6 +31,9 @@ export interface AnnotoriousImageOpts<I extends Annotation = ImageAnnotation, E 
    * @default 'drag'
    */
   drawingMode?: DrawingMode;
+
+  /** @default 'auto' */
+  draftPromotion?: DraftPromotion;
 
   initialHistory?: History<RuntimeAnnotation<SelectorOf<I>, UserOf<I>>>;
 
@@ -61,7 +66,7 @@ export interface AnnotoriousImageOpts<I extends Annotation = ImageAnnotation, E 
 
 }
 
-type DefaultedKeys = 'drawingEnabled' | 'drawingMode' | 'undoRedoKeys' | 'userSelectAction';
+type DefaultedKeys = 'drawingEnabled' | 'drawingMode' | 'draftPromotion' | 'undoRedoKeys' | 'userSelectAction';
 
 export const fillDefaults = <I extends Annotation = ImageAnnotation, E extends unknown = I> (
   opts: AnnotoriousImageOpts<I, E>,
@@ -71,5 +76,6 @@ export const fillDefaults = <I extends Annotation = ImageAnnotation, E extends u
   undoRedoKeys: opts.undoRedoKeys === undefined ? defaults.undoRedoKeys : opts.undoRedoKeys,
   drawingEnabled: opts.drawingEnabled === undefined ? defaults.drawingEnabled : opts.drawingEnabled,
   drawingMode: opts.drawingMode || defaults.drawingMode,
+  draftPromotion: opts.draftPromotion ?? defaults.draftPromotion,
   userSelectAction: opts.userSelectAction || defaults.userSelectAction
 });
