@@ -15,7 +15,13 @@ const point = (x: number): Shape => ({
 
 const setup = () => {
   const store = createImageAnnotationStore();
-  const onCreate = vi.fn();
+  const onCreateDraft = vi.fn((shape: Shape, draftId: string) => {
+    store.addDraft({
+      draftId,
+      target: { selector: shape, creator: { id: 'user' }, source: 'image' }
+    });
+  });
+  const onCreate = vi.fn((draftId: string) => { store.promoteDraft(draftId); });
   const onCancel = vi.fn();
   let tool!: DrawingToolProps;
   const container = document.createElement('div');
@@ -28,13 +34,12 @@ const setup = () => {
       viewportScale={1}
       addEventListener={() => {}}
       store={store}
-      creator={{ id: 'user' }}
-      source="image"
+      onCreateDraft={onCreateDraft}
       onCreate={onCreate}
       onCancel={onCancel} />
   ), container);
   flush();
-  return { store, tool, onCreate, onCancel, dispose };
+  return { store, tool, onCreateDraft, onCreate, onCancel, dispose };
 };
 
 describe('tool mount draft lifecycle', () => {
@@ -48,7 +53,7 @@ describe('tool mount draft lifecycle', () => {
     tool.onCreate(point(3));
     expect(store.getDrafts()).toEqual([]);
     expect(store.getAnnotations()[0]?.target.selector).toEqual(point(3));
-    expect(onCreate).toHaveBeenCalledWith(store.getAnnotations()[0]);
+    expect(onCreate).toHaveBeenCalledWith(draft.draftId);
     dispose();
     expect(onCancel).not.toHaveBeenCalled();
   });
@@ -79,7 +84,8 @@ describe('tool mount draft lifecycle', () => {
     const { store, tool, onCreate, onCancel, dispose } = setup();
     tool.onCreate(point(1));
     expect(store.getDrafts()).toEqual([]);
-    expect(onCreate).toHaveBeenCalledWith(store.getAnnotations()[0]);
+    expect(onCreate).toHaveBeenCalledOnce();
+    expect(store.getAnnotations()[0]?.target.selector).toEqual(point(1));
     dispose();
     expect(onCancel).not.toHaveBeenCalled();
   });

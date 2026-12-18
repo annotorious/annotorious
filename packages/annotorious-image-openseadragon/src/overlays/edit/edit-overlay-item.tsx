@@ -74,7 +74,7 @@ export const EditOverlayItem = <E,>(props: EditOverlayItemProps<E>) => {
 
   const activeTool = createMemo(() => {
     const tool = props.drawing.enabled() ? getTool(props.drawing.tool()) : undefined;
-    // A new key remounts the tool when drawing is cancelled.
+    // A new key remounts the tool when drawing is cancelled or its mode changes.
     return tool ? { tool, mode: props.drawing.mode(), version: props.drawing.cancelVersion() } : undefined;
   });
 
@@ -96,6 +96,23 @@ export const EditOverlayItem = <E,>(props: EditOverlayItemProps<E>) => {
     props.registry, 
     props.drawing.currentMode,
     svg);
+
+  const createDraft = (shape: Shape, draftId: string) => {
+    props.store.addDraft({
+      draftId,
+      target: {
+        ...(props.image.source === undefined ? {} : { source: props.image.source }),
+        selector: shape,
+        creator: props.currentUser,
+        created: new Date().toISOString()
+      }
+    });
+  }
+
+  const createAnnotation = (draftId: string) => {
+    const annotation = props.store.promoteDraft(draftId);
+    props.state.selection.setSelected(annotation.id);
+  }
 
   let editStart: {
     annotationId: string;
@@ -187,14 +204,13 @@ export const EditOverlayItem = <E,>(props: EditOverlayItemProps<E>) => {
               <ToolMount
                 svg={svg()!}
                 tool={active.tool}
-                drawingMode={props.drawing.mode()}
+                drawingMode={active.mode}
                 transform={pointerTransform}
                 viewportScale={layout().scale || 1}
                 addEventListener={addEventListener}
                 store={props.store}
-                creator={props.currentUser}
-                {...(props.image.source === undefined ? {} : { source: props.image.source })}
-                onCreate={annotation => props.state.selection.setSelected(annotation.id)} />
+                onCreateDraft={createDraft}
+                onCreate={createAnnotation} />
             )}
           </Show>
         }>

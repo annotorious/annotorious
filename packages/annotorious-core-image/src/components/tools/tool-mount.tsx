@@ -1,5 +1,5 @@
 import { omit, onCleanup, Show, type Component } from 'solid-js';
-import type { RuntimeDraftAnnotation, User } from '@annotorious/core';
+import type { RuntimeDraftAnnotation } from '@annotorious/core';
 import type { ImageAnnotationStore } from '../../state';
 import type { RuntimeImageAnnotation, Shape } from '../../model';
 import type { DrawingToolProps } from './drawing-tool';
@@ -15,11 +15,9 @@ interface ToolMountProps extends Omit<DrawingToolProps, 'onStart' | 'onUpdate' |
 
   store: ImageAnnotationStore<RuntimeImageAnnotation, RuntimeDraftAnnotation>;
 
-  creator: User;
+  onCreateDraft(shape: Shape, draftId: string): void;
 
-  source?: string;
-
-  onCreate(annotation: RuntimeImageAnnotation): void;
+  onCreate(draftId: string): void;
 
 }
 
@@ -35,7 +33,7 @@ export const ToolMount = (props: ToolMountProps) => {
 }
 
 const ToolComponent = (props: Omit<ToolMountProps, 'tool' | 'svg'> & { component: Component<DrawingToolProps> }) => {
-  const toolProps = omit(props, 'component', 'store', 'creator', 'source', 'onCreate', 'onCancel');
+  const toolProps = omit(props, 'component', 'store', 'onCreateDraft', 'onCreate', 'onCancel');
 
   let draftId: string | undefined;
 
@@ -54,15 +52,7 @@ const ToolComponent = (props: Omit<ToolMountProps, 'tool' | 'svg'> & { component
     if (props.store.getDraft(id))
       throw new Error(`Cannot add draft ${id} - exists already`);
     draftId = id;
-    props.store.addDraft({
-      draftId,
-      target: {
-        ...(props.source === undefined ? {} : { source: props.source }),
-        selector: shape,
-        creator: props.creator,
-        created: new Date().toISOString()
-      }
-    });
+    props.onCreateDraft(shape, id);
   }
 
   const update = (shape: Shape) => {
@@ -81,14 +71,12 @@ const ToolComponent = (props: Omit<ToolMountProps, 'tool' | 'svg'> & { component
       throw new Error('Cannot complete a drawing without an active draft');
     const id = draftId;
     draftId = undefined;
-    let annotation: RuntimeImageAnnotation;
     try {
-      annotation = props.store.promoteDraft(id);
+      props.onCreate(id);
     } catch (error) {
       if (props.store.getDraft(id)) draftId = id;
       throw error;
     }
-    props.onCreate(annotation);
   }
 
   onCleanup(cancel);
