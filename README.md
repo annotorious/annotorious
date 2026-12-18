@@ -13,7 +13,7 @@ Annotorious takes care of the complicated parts: drawing tools, rendering, state
 
 Visit the [project website](https://annotorious.dev) for documentation and live demos.
 
-> [!WARNING]
+> [!CAUTION]
 > **Annotorious 4 is a work in progress.** Some packages listed below are not published yet, and details may
 > change before the official release. Upgrading from version 3? See the [migration guide](docs/migrations/v3-to-v4.md).
 
