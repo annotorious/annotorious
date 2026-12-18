@@ -1,5 +1,5 @@
 import { omit, onCleanup, Show, type Component } from 'solid-js';
-import type { RuntimeDraftAnnotation } from '@annotorious/core';
+import type { RuntimeDraftAnnotation, User } from '@annotorious/core';
 import type { ImageAnnotationStore } from '../../state';
 import type { RuntimeImageAnnotation, Shape } from '../../model';
 import type { DrawingToolProps } from './drawing-tool';
@@ -15,9 +15,11 @@ interface ToolMountProps extends Omit<DrawingToolProps, 'onStart' | 'onUpdate' |
 
   store: ImageAnnotationStore<RuntimeImageAnnotation, RuntimeDraftAnnotation>;
 
-  onCreateDraft(shape: Shape, draftId: string): void;
+  source?: string | undefined;
 
-  onCreate(draftId: string): void;
+  currentUser: User;
+
+  onComplete(draftId: string): void;
 
 }
 
@@ -33,7 +35,7 @@ export const ToolMount = (props: ToolMountProps) => {
 }
 
 const ToolComponent = (props: Omit<ToolMountProps, 'tool' | 'svg'> & { component: Component<DrawingToolProps> }) => {
-  const toolProps = omit(props, 'component', 'store', 'onCreateDraft', 'onCreate', 'onCancel');
+  const toolProps = omit(props, 'component', 'store', 'source', 'currentUser', 'onComplete', 'onCancel');
 
   let draftId: string | undefined;
 
@@ -52,7 +54,15 @@ const ToolComponent = (props: Omit<ToolMountProps, 'tool' | 'svg'> & { component
     if (props.store.getDraft(id))
       throw new Error(`Cannot add draft ${id} - exists already`);
     draftId = id;
-    props.onCreateDraft(shape, id);
+    props.store.addDraft({
+      draftId: id,
+      target: {
+        ...(props.source === undefined ? {} : { source: props.source }),
+        selector: shape,
+        creator: props.currentUser,
+        created: new Date().toISOString()
+      }
+    });
   }
 
   const update = (shape: Shape) => {
@@ -72,9 +82,9 @@ const ToolComponent = (props: Omit<ToolMountProps, 'tool' | 'svg'> & { component
     const id = draftId;
     draftId = undefined;
     try {
-      props.onCreate(id);
+      props.onComplete(id);
     } catch (error) {
-      if (props.store.getDraft(id)) draftId = id;
+      if (props.store.getDraft(id) && !props.store.isDraftCompleted(id)) draftId = id;
       throw error;
     }
   }

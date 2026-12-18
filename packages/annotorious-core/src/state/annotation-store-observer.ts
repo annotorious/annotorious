@@ -51,10 +51,14 @@ export interface AnnotationPromotion<T extends Annotation> {
 
 }
 
+export type DraftChangeSet<D extends RuntimeDraftAnnotation> = ChangeSet<D> & {
+  completed?: D[];
+};
+
 export type StoreChangeSet<
   T extends Annotation,
   D extends RuntimeDraftAnnotation = RuntimeDraftAnnotation
-> = ChangeSet<T, Update<T>> & { drafts: ChangeSet<D> };
+> = ChangeSet<T, Update<T>> & { drafts: DraftChangeSet<D> };
 
 export interface StoreChangeEvent<
   T extends Annotation,
@@ -140,7 +144,7 @@ export const shouldNotify = <
   let hasAnnotationChanges =
     has(annotations.created) || has(annotations.deleted) || has(annotations.updated);
   const hasDraftChanges =
-    has(drafts.created) || has(drafts.deleted) || has(drafts.updated);
+    has(drafts.created) || has(drafts.deleted) || has(drafts.updated) || has(drafts.completed);
 
   if (scope === 'all' && !hasAnnotationChanges && !hasDraftChanges && !annotationFilter && !draftFilter)
     return true;
@@ -178,7 +182,8 @@ export const shouldNotify = <
   const affectedDrafts = new Set([
     ...(drafts.created || []).map(draft => draft.draftId),
     ...(drafts.deleted || []).map(draft => draft.draftId),
-    ...(drafts.updated || []).map(({ oldValue }) => oldValue.draftId)
+    ...(drafts.updated || []).map(({ oldValue }) => oldValue.draftId),
+    ...(drafts.completed || []).map(draft => draft.draftId)
   ]);
 
   const matches = (filter: string | string[] | undefined, affected: Set<string>) => {
@@ -253,14 +258,14 @@ export function mergeChanges<T extends Annotation, D extends RuntimeDraftAnnotat
 ): StoreChangeSet<T, D>;
 
 export function mergeChanges<T extends Annotation, D extends RuntimeDraftAnnotation = RuntimeDraftAnnotation>(
-  changes: ChangeSet<T, Update<T>> & { drafts?: ChangeSet<D> },
-  toMerge: ChangeSet<T, Update<T>> & { drafts?: ChangeSet<D> }
-): ChangeSet<T, Update<T>> & { drafts?: ChangeSet<D> };
+  changes: ChangeSet<T, Update<T>> & { drafts?: DraftChangeSet<D> },
+  toMerge: ChangeSet<T, Update<T>> & { drafts?: DraftChangeSet<D> }
+): ChangeSet<T, Update<T>> & { drafts?: DraftChangeSet<D> };
 
 export function mergeChanges<T extends Annotation, D extends RuntimeDraftAnnotation>(
-  changes: ChangeSet<T, Update<T>> & { drafts?: ChangeSet<D> },
-  toMerge: ChangeSet<T, Update<T>> & { drafts?: ChangeSet<D> }
-): ChangeSet<T, Update<T>> & { drafts?: ChangeSet<D> } {
+  changes: ChangeSet<T, Update<T>> & { drafts?: DraftChangeSet<D> },
+  toMerge: ChangeSet<T, Update<T>> & { drafts?: DraftChangeSet<D> }
+): ChangeSet<T, Update<T>> & { drafts?: DraftChangeSet<D> } {
   const annotations = mergeById<T, Update<T>>(changes, toMerge, annotation => annotation.id, diffAnnotations);
 
   if (!changes.drafts && !toMerge.drafts)
@@ -273,5 +278,6 @@ export function mergeChanges<T extends Annotation, D extends RuntimeDraftAnnotat
     (oldValue, newValue) => ({ oldValue, newValue })
   );
 
-  return { ...annotations, drafts };
+  const completed = [...(changes.drafts?.completed || []), ...(toMerge.drafts?.completed || [])];
+  return { ...annotations, drafts: { ...drafts, ...(completed.length ? { completed } : {}) } };
 }

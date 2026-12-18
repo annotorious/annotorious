@@ -268,6 +268,10 @@ export const createDeckOverlay = <E>(
       writeDraft(draft);
     });
     (drafts.updated || []).forEach(({ newValue }) => writeDraft(newValue));
+    (drafts.completed || []).forEach(draft => {
+      localDraftIds.delete(draft.draftId);
+      writeDraft(draft);
+    });
     (drafts.deleted || []).forEach(draft => {
       localDraftIds.delete(draft.draftId);
       removeDraft(draft);

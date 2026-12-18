@@ -90,6 +90,10 @@ describe('DeckGL selection rendering', () => {
     expect(rows('polygons')).toHaveLength(1);
     store.deleteDraft('remote');
     expect(rows('polygons')).toHaveLength(0);
+    store.completeDraft('local');
+    expect(rows('points').map(row => row.annotationId)).toEqual(['draft:local']);
+    overlay.refresh();
+    expect(rows('points').map(row => row.annotationId)).toEqual(['draft:local']);
     const promoted = store.promoteDraft('local');
     expect(rows('points').map(row => row.annotationId)).toEqual([promoted.id]);
     store.addDraft({ draftId: 'local', target: { selector: localShape } }, Origin.REMOTE);

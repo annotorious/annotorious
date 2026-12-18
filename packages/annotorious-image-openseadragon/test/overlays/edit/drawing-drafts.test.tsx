@@ -15,7 +15,11 @@ vi.mock('../../../src/utils/viewer-utils', () => ({
 }));
 
 describe('drawing drafts', () => {
-  it('updates, promotes and cancels drafts on the correct image', () => {
+  it.each([
+    { promotion: 'auto', promoteInObserver: false },
+    { promotion: 'auto', promoteInObserver: true },
+    { promotion: 'controlled', promoteInObserver: false }
+  ] as const)('handles $promotion promotion (observer: $promoteInObserver) and cancellation', ({ promotion, promoteInObserver }) => {
     const viewer = {
       addHandler: vi.fn(), removeHandler: vi.fn(), setMouseNavEnabled: vi.fn()
     } as unknown as OpenSeadragon.Viewer;
@@ -32,7 +36,11 @@ describe('drawing drafts', () => {
     const store = createImageAnnotationStore<RuntimeImageAnnotation, RuntimeDraftAnnotation>();
     const state = createAnnotationStateStore<RuntimeImageAnnotation, RuntimeImageAnnotation>(store);
     const events: StoreChangeEvent<RuntimeImageAnnotation, RuntimeDraftAnnotation>[] = [];
-    store.observe(event => events.push(event));
+    store.observe(event => {
+      events.push(event);
+      if (promoteInObserver && event.changes.drafts.completed?.length)
+        store.promoteDraft(event.changes.drafts.completed[0]!.draftId);
+    });
     const [version, setVersion] = createSignal(0);
     const [mode, setMode] = createSignal<DrawingMode>('click');
     const container = document.createElement('div');
@@ -46,6 +54,7 @@ describe('drawing drafts', () => {
         drawing={{
           enabled: () => true,
           mode,
+          draftPromotion: () => promotion,
           currentMode: mode,
           tool: () => 'rectangle',
           cancelVersion: version
@@ -79,13 +88,23 @@ describe('drawing drafts', () => {
       type: 'RECTANGLE', geometry: { x: 10, y: 10, w: 50, h: 30 }
     });
     click(60, 40);
-    expect(store.getDrafts()).toHaveLength(0);
+    if (promotion === 'controlled') {
+      expect(store.getAnnotations()).toHaveLength(0);
+      expect(store.isDraftCompleted(draft.draftId)).toBe(true);
+      expect(events.at(-1)?.changes.drafts.completed?.[0]?.draftId).toBe(draft.draftId);
+      click(20, 20);
+      expect(store.getDraft(draft.draftId)).toBeDefined();
+      store.promoteDraft(draft.draftId);
+    }
+    expect(store.getDrafts()).toHaveLength(promotion === 'controlled' ? 1 : 0);
     expect(store.getAnnotations()).toHaveLength(1);
     expect(events.at(-1)?.promotion).toEqual({ draftId: draft.draftId, annotation: store.getAnnotations()[0] });
+    expect(events.some(event => event.changes.drafts.completed?.[0]?.draftId === draft.draftId)).toBe(true);
     expect(events.at(-1)?.changes.drafts.deleted?.[0]?.draftId).toBe(draft.draftId);
-    expect(state.selection.selected[0]?.id).toBe(store.getAnnotations()[0]?.id);
+    if (promotion === 'auto' && !promoteInObserver)
+      expect(state.selection.selected[0]?.id).toBe(store.getAnnotations()[0]?.id);
 
-    click(20, 20);
+    if (promotion === 'auto') click(20, 20);
     const cancelled = store.getDrafts()[0]!;
     store.addDraft({
       draftId: 'remote',

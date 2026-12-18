@@ -92,6 +92,7 @@ export const createOpenSeadragonAnnotator = <
   const opts = fillDefaults<I, E>(options, {
     drawingEnabled: true,
     drawingMode: 'drag',
+    draftPromotion: 'auto',
     undoRedoKeys: true,
     userSelectAction: UserSelectAction.EDIT
   });
@@ -99,6 +100,7 @@ export const createOpenSeadragonAnnotator = <
   const settings = buildAnnotatorSettings({
     drawingEnabled: opts.drawingEnabled,
     drawingMode: opts.drawingMode,
+    draftPromotion: opts.draftPromotion,
     multiSelect: opts.multiSelect,
     style: opts.style as DrawingStyleExpression<RuntimeImageAnnotation> | undefined
   });

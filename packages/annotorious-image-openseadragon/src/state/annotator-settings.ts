@@ -4,6 +4,7 @@ import type { AnnotationFilter, DrawingStyleExpression, User } from '@annotoriou
 import type {
   DrawingMode,
   DrawingTool,
+  DraftPromotion,
   RuntimeImageAnnotation,
   Shape
 } from '@annotorious/core-image';
@@ -13,6 +14,8 @@ interface AnnotatorSettingsOptions {
   drawingEnabled: boolean;
 
   drawingMode: DrawingMode;
+
+  draftPromotion?: DraftPromotion;
 
   multiSelect?: boolean | undefined;
 
@@ -27,6 +30,8 @@ export interface AnnotatorSettings {
     enabled: boolean;
 
     mode: DrawingMode;
+
+    draftPromotion: DraftPromotion;
 
     tool: DrawingTool;
 
@@ -49,6 +54,7 @@ export type AnnotatorSettingsStore = ReturnType<typeof buildAnnotatorSettings>;
 export const buildAnnotatorSettings = ({
   drawingEnabled,
   drawingMode: initialDrawingMode,
+  draftPromotion = 'auto',
   multiSelect = false,
   style: initialStyle
 }: AnnotatorSettingsOptions) => {
@@ -56,6 +62,7 @@ export const buildAnnotatorSettings = ({
     drawing: {
       enabled: drawingEnabled,
       mode: initialDrawingMode,
+      draftPromotion,
       tool: 'rectangle',
       cancelVersion: 0
     },

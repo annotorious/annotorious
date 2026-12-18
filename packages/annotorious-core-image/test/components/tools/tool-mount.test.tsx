@@ -15,13 +15,7 @@ const point = (x: number): Shape => ({
 
 const setup = () => {
   const store = createImageAnnotationStore();
-  const onCreateDraft = vi.fn((shape: Shape, draftId: string) => {
-    store.addDraft({
-      draftId,
-      target: { selector: shape, creator: { id: 'user' }, source: 'image' }
-    });
-  });
-  const onCreate = vi.fn((draftId: string) => { store.promoteDraft(draftId); });
+  const onComplete = vi.fn((draftId: string) => { store.promoteDraft(draftId); });
   const onCancel = vi.fn();
   let tool!: DrawingToolProps;
   const container = document.createElement('div');
@@ -34,17 +28,18 @@ const setup = () => {
       viewportScale={1}
       addEventListener={() => {}}
       store={store}
-      onCreateDraft={onCreateDraft}
-      onCreate={onCreate}
+      source="image"
+      currentUser={{ id: 'user' }}
+      onComplete={onComplete}
       onCancel={onCancel} />
   ), container);
   flush();
-  return { store, tool, onCreateDraft, onCreate, onCancel, dispose };
+  return { store, tool, onComplete, onCancel, dispose };
 };
 
 describe('tool mount draft lifecycle', () => {
   it('promotes the final shape and does not cancel it on unmount', () => {
-    const { store, tool, onCreate, onCancel, dispose } = setup();
+    const { store, tool, onComplete, onCancel, dispose } = setup();
     tool.onStart!(point(1));
     const draft = store.getDrafts()[0]!;
     expect(draft.target).toMatchObject({ creator: { id: 'user' }, source: 'image', selector: point(1) });
@@ -53,13 +48,13 @@ describe('tool mount draft lifecycle', () => {
     tool.onCreate(point(3));
     expect(store.getDrafts()).toEqual([]);
     expect(store.getAnnotations()[0]?.target.selector).toEqual(point(3));
-    expect(onCreate).toHaveBeenCalledWith(draft.draftId);
+    expect(onComplete).toHaveBeenCalledWith(draft.draftId);
     dispose();
     expect(onCancel).not.toHaveBeenCalled();
   });
 
   it('cancels an active draft once, including on unmount', () => {
-    const { store, tool, onCreate, onCancel, dispose } = setup();
+    const { store, tool, onComplete, onCancel, dispose } = setup();
     tool.onStart!(point(1));
     tool.onCancel!();
     expect(store.getDrafts()).toEqual([]);
@@ -68,7 +63,7 @@ describe('tool mount draft lifecycle', () => {
     dispose();
     expect(store.getDrafts()).toEqual([]);
     expect(onCancel).toHaveBeenCalledTimes(2);
-    expect(onCreate).not.toHaveBeenCalled();
+    expect(onComplete).not.toHaveBeenCalled();
   });
 
   it('does not cancel when promotion synchronously unmounts the tool', () => {
@@ -81,10 +76,10 @@ describe('tool mount draft lifecycle', () => {
   });
 
   it('continues to support tools that only report a completed shape', () => {
-    const { store, tool, onCreate, onCancel, dispose } = setup();
+    const { store, tool, onComplete, onCancel, dispose } = setup();
     tool.onCreate(point(1));
     expect(store.getDrafts()).toEqual([]);
-    expect(onCreate).toHaveBeenCalledOnce();
+    expect(onComplete).toHaveBeenCalledOnce();
     expect(store.getAnnotations()[0]?.target.selector).toEqual(point(1));
     dispose();
     expect(onCancel).not.toHaveBeenCalled();
@@ -99,5 +94,31 @@ describe('tool mount draft lifecycle', () => {
     dispose();
     expect(store.getDrafts()).toEqual([]);
     expect(onCancel).toHaveBeenCalledOnce();
+  });
+
+  it('does not cancel a completed draft when the tool unmounts', () => {
+    const { store, tool, onComplete, onCancel, dispose } = setup();
+    onComplete.mockImplementation(id => { store.completeDraft(id); });
+    tool.onStart!(point(1));
+    tool.onCreate(point(2));
+    const draft = store.getDrafts()[0]!;
+    dispose();
+    expect(store.getDraft(draft.draftId)).toEqual(draft);
+    expect(store.isDraftCompleted(draft.draftId)).toBe(true);
+    expect(onCancel).not.toHaveBeenCalled();
+  });
+
+  it('retains a completed draft if the completion handler throws', () => {
+    const { store, tool, onComplete, onCancel, dispose } = setup();
+    onComplete.mockImplementation(id => {
+      store.completeDraft(id);
+      throw new Error('completion failed');
+    });
+    tool.onStart!(point(1));
+    expect(() => tool.onCreate(point(2))).toThrow('completion failed');
+    const draftId = store.getDrafts()[0]!.draftId;
+    dispose();
+    expect(store.getDraft(draftId)).toBeDefined();
+    expect(onCancel).not.toHaveBeenCalled();
   });
 });

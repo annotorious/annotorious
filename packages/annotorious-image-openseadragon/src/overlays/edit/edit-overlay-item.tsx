@@ -97,21 +97,12 @@ export const EditOverlayItem = <E,>(props: EditOverlayItemProps<E>) => {
     props.drawing.currentMode,
     svg);
 
-  const createDraft = (shape: Shape, draftId: string) => {
-    props.store.addDraft({
-      draftId,
-      target: {
-        ...(props.image.source === undefined ? {} : { source: props.image.source }),
-        selector: shape,
-        creator: props.currentUser,
-        created: new Date().toISOString()
-      }
-    });
-  }
-
   const createAnnotation = (draftId: string) => {
-    const annotation = props.store.promoteDraft(draftId);
-    props.state.selection.setSelected(annotation.id);
+    props.store.completeDraft(draftId);
+    if (props.drawing.draftPromotion() === 'auto' && props.store.isDraftCompleted(draftId)) {
+      const annotation = props.store.promoteDraft(draftId);
+      props.state.selection.setSelected(annotation.id);
+    }
   }
 
   let editStart: {
@@ -209,8 +200,9 @@ export const EditOverlayItem = <E,>(props: EditOverlayItemProps<E>) => {
                 viewportScale={layout().scale || 1}
                 addEventListener={addEventListener}
                 store={props.store}
-                onCreateDraft={createDraft}
-                onCreate={createAnnotation} />
+                source={props.image.source}
+                currentUser={props.currentUser}
+                onComplete={createAnnotation} />
             )}
           </Show>
         }>
