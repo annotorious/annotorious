@@ -1,6 +1,6 @@
 import type OpenSeadragon from 'openseadragon';
 import { Deck, OrthographicView } from '@deck.gl/core';
-import { evalStyle } from '@annotorious/core';
+import { evalStyle, Origin } from '@annotorious/core';
 import { getEditor, isImageAnnotationTarget } from '@annotorious/core-image';
 import type { AnnotationIndexes, ImageRegistry } from '../../state';
 import { getImageToViewportTransform } from '../../utils';
@@ -64,6 +64,7 @@ export const createDeckOverlay = <E>(
 
   const rowManager = createOverlayRows();
 
+  const localDraftIds = new Set<string>();
   let selectedIds = new Set<string>();
   let editableIds = new Set<string>();
 
@@ -111,6 +112,10 @@ export const createDeckOverlay = <E>(
 
   const writeDraft = (draft: RuntimeDraftAnnotation) => {
     const id = `draft:${draft.draftId}`;
+    if (localDraftIds.has(draft.draftId)) {
+      rowManager.remove(id);
+      return;
+    }
     if (!isImageAnnotationTarget(draft.target)) {
       rowManager.remove(id);
       return;
@@ -150,7 +155,8 @@ export const createDeckOverlay = <E>(
     });
 
     store.getDrafts().forEach(draft => {
-      if (!isImageAnnotationTarget(draft.target) || registry.resolveSource(draft.target.source) !== source) return;
+      if (localDraftIds.has(draft.draftId) || !isImageAnnotationTarget(draft.target) ||
+        registry.resolveSource(draft.target.source) !== source) return;
       const id = `draft:${draft.draftId}`;
       const generated = createDraftRows(id, draft.target.selector, resolveRenderStyle());
       rowManager.collect(batch, id, source, generated);
@@ -257,13 +263,26 @@ export const createDeckOverlay = <E>(
     (annotations.updated || []).forEach(({ newValue }) => writeAnnotation(newValue));
     (annotations.deleted || []).forEach(annotation => rowManager.remove(annotation.id));
 
-    (drafts.created || []).forEach(writeDraft);
+    (drafts.created || []).forEach(draft => {
+      if (event.origin === Origin.REMOTE) localDraftIds.delete(draft.draftId);
+      writeDraft(draft);
+    });
     (drafts.updated || []).forEach(({ newValue }) => writeDraft(newValue));
-    (drafts.deleted || []).forEach(removeDraft);
+    (drafts.deleted || []).forEach(draft => {
+      localDraftIds.delete(draft.draftId);
+      removeDraft(draft);
+    });
 
     submitLayers();
   }
 
+  const onLocalDraftChange = (
+    event: StoreChangeEvent<RuntimeImageAnnotation, RuntimeDraftAnnotation>
+  ) => {
+    (event.changes.drafts.created || []).forEach(draft => localDraftIds.add(draft.draftId));
+  }
+
+  store.observe(onLocalDraftChange, { scope: 'drafts', origin: Origin.LOCAL });
   store.observe(onStoreChange);
 
   const onViewportChanged = () => {
@@ -327,6 +346,7 @@ export const createDeckOverlay = <E>(
     destroyed = true;
     unsubscribeSelection();
     unsubscribeHover();
+    store.unobserve(onLocalDraftChange);
     store.unobserve(onStoreChange);
     viewer.removeHandler('update-viewport', onViewportChanged);
     viewer.removeHandler('open', onOpen);
@@ -334,6 +354,7 @@ export const createDeckOverlay = <E>(
     deck.finalize();
     canvas.remove();
     rowManager.clear();
+    localDraftIds.clear();
   }
 
   rebuildAll();

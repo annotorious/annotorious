@@ -34,7 +34,7 @@ afterEach(() => {
 });
 
 describe('DeckGL selection rendering', () => {
-  it('renders draft progress and rebuilds it from the store', () => {
+  it('renders remote drafts while suppressing local drafts, including on rebuild and promotion', () => {
     vi.stubGlobal('document', { createElement: () => ({ style: {}, remove: vi.fn() }) });
     const viewer = {
       canvas: { appendChild: vi.fn() },
@@ -66,9 +66,19 @@ describe('DeckGL selection rendering', () => {
       type: 'POLYGON',
       geometry: { points, bounds: { minX: 10, minY: 10, maxX: 90, maxY: 90 } }
     });
+    const localShape: Shape = {
+      type: 'POINT',
+      geometry: { x: 20, y: 20, bounds: { minX: 20, minY: 20, maxX: 20, maxY: 20 } }
+    };
+    const local = store.addDraft({ draftId: 'local', target: { selector: localShape } });
+    expect(rows('points')).toHaveLength(0);
     const draft = store.addDraft({ draftId: 'remote', target: { selector: shape([[10, 10]]) } }, Origin.REMOTE);
     expect(rows('points').map(row => row.annotationId)).toEqual(['draft:remote']);
+    store.updateDraft(local, Origin.REMOTE);
+    expect(rows('points').map(row => row.annotationId)).toEqual(['draft:remote']);
     overlay.refresh();
+    expect(rows('points').map(row => row.annotationId)).toEqual(['draft:remote']);
+    overlay.onImageChanged('image');
     expect(rows('points').map(row => row.annotationId)).toEqual(['draft:remote']);
 
     store.updateDraft({ ...draft, target: { ...draft.target, selector: shape([[10, 10], [90, 10], [90, 10]]) } });
@@ -80,6 +90,12 @@ describe('DeckGL selection rendering', () => {
     expect(rows('polygons')).toHaveLength(1);
     store.deleteDraft('remote');
     expect(rows('polygons')).toHaveLength(0);
+    const promoted = store.promoteDraft('local');
+    expect(rows('points').map(row => row.annotationId)).toEqual([promoted.id]);
+    store.addDraft({ draftId: 'local', target: { selector: localShape } }, Origin.REMOTE);
+    expect(rows('points').map(row => row.annotationId)).toEqual([promoted.id, 'draft:local']);
+    overlay.refresh();
+    expect(rows('points').map(row => row.annotationId)).toEqual([promoted.id, 'draft:local']);
     overlay.destroy();
     indexes.destroy();
     state.destroy();
