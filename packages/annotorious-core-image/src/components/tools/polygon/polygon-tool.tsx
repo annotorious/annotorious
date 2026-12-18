@@ -7,8 +7,11 @@ export const PolygonTool = (props: DrawingToolProps) => {
   const [cursor, setCursor] = createSignal<[number, number]>();
   const [isClosable, setIsClosable] = createSignal(false);
 
-  let lastPointerDown: { timeStamp: number, x: number, y: number } | undefined;
+  let lastPointerDown: { pointerId: number, timeStamp: number, x: number, y: number } | undefined;
   let touchPauseTimer: ReturnType<typeof setTimeout> | undefined;
+  let pendingMouseStart: [number, number] | undefined;
+  let recentlyCompleted = false;
+  let ignorePointerUp = false;
 
   const maskId = `polygon-mask-${createUniqueId()}`;
   
@@ -36,6 +39,7 @@ export const PolygonTool = (props: DrawingToolProps) => {
 
   const createPolygon = (vertices: [number, number][]) => {
     reset();
+    recentlyCompleted = true;
     props.onCreate(polygon(vertices));
   }
 
@@ -50,13 +54,31 @@ export const PolygonTool = (props: DrawingToolProps) => {
   const onPointerDown = (event: Event) => {
     const evt = event as PointerEvent;
 
-    lastPointerDown = { timeStamp: evt.timeStamp, x: evt.clientX, y: evt.clientY };
+    lastPointerDown = { pointerId: evt.pointerId, timeStamp: evt.timeStamp, x: evt.clientX, y: evt.clientY };
     
     if (props.drawingMode === 'drag' && points().length === 0) {
       const point = props.transform.toImageCoordinates(evt);
       setPoints([point]);
       setCursor(point);
-      props.onStart?.(polygon([point]));
+      // Mouse and pen click counts arrive on mousedown, not pointerdown.
+      if (evt.pointerType === 'mouse' || evt.pointerType === 'pen')
+        pendingMouseStart = point;
+      else
+        props.onStart?.(polygon([point]));
+    }
+  }
+
+  const onMouseDown = (event: Event) => {
+    if (!lastPointerDown) return;
+    const evt = event as MouseEvent;
+    ignorePointerUp = recentlyCompleted && evt.detail > 1;
+    recentlyCompleted = false;
+    if (ignorePointerUp) {
+      pendingMouseStart = undefined;
+      reset();
+    } else if (pendingMouseStart) {
+      props.onStart?.(polygon([pendingMouseStart]));
+      pendingMouseStart = undefined;
     }
   }
 
@@ -67,6 +89,10 @@ export const PolygonTool = (props: DrawingToolProps) => {
 
     const vertices = points();
     if (!vertices.length) return;
+    if (pendingMouseStart) {
+      props.onStart?.(polygon([pendingMouseStart]));
+      pendingMouseStart = undefined;
+    }
     
     const point = props.transform.toImageCoordinates(evt);
     const closable = vertices.length > 2 && distance(point, vertices[0]!) * props.viewportScale < 20;
@@ -84,12 +110,20 @@ export const PolygonTool = (props: DrawingToolProps) => {
 
     if (touchPauseTimer) clearTimeout(touchPauseTimer);
 
+    if (ignorePointerUp) {
+      ignorePointerUp = false;
+      lastPointerDown = undefined;
+      return;
+    }
+
+    if (!lastPointerDown || lastPointerDown.pointerId !== evt.pointerId) return;
+    const down = lastPointerDown;
+    lastPointerDown = undefined;
     const current = cursor();
 
     if (props.drawingMode === 'click') {
-      if (!lastPointerDown ||
-        evt.timeStamp - lastPointerDown.timeStamp > 300 ||
-        distance([lastPointerDown.x, lastPointerDown.y], [evt.clientX, evt.clientY]) >= 5)
+      if (evt.timeStamp - down.timeStamp > 300 ||
+        distance([down.x, down.y], [evt.clientX, evt.clientY]) >= 5)
         return;
       if (isClosable()) {
         createPolygon([...points()]);
@@ -106,11 +140,17 @@ export const PolygonTool = (props: DrawingToolProps) => {
     } else {
       if (!current) return;
 
-      if (points().length === 1 && (!lastPointerDown ||
-        distance([lastPointerDown.x, lastPointerDown.y], [evt.clientX, evt.clientY]) < 5)) {
-        props.onCancel?.();
+      if (points().length === 1 &&
+        distance([down.x, down.y], [evt.clientX, evt.clientY]) < 5) {
+        if (!pendingMouseStart) props.onCancel?.();
+        pendingMouseStart = undefined;
         reset();
         return;
+      }
+
+      if (pendingMouseStart) {
+        props.onStart?.(polygon([pendingMouseStart]));
+        pendingMouseStart = undefined;
       }
 
       evt.stopImmediatePropagation();
@@ -127,13 +167,19 @@ export const PolygonTool = (props: DrawingToolProps) => {
 
   untrack(() => {
     props.addEventListener('pointerdown', onPointerDown, true);
+    props.addEventListener('mousedown', onMouseDown, true);
     props.addEventListener('pointermove', onPointerMove);
     props.addEventListener('pointerup', onPointerUp, true);
-    props.addEventListener('pointercancel', () => {
+    props.addEventListener('pointercancel', event => {
+      const evt = event as PointerEvent;
+      if (!lastPointerDown || lastPointerDown.pointerId !== evt.pointerId) return;
       if (touchPauseTimer) clearTimeout(touchPauseTimer);
       lastPointerDown = undefined;
-      if (points().length) props.onCancel?.();
-      reset();
+      if (props.drawingMode === 'drag' && points().length === 1) {
+        if (!pendingMouseStart) props.onCancel?.();
+        pendingMouseStart = undefined;
+        reset();
+      }
     }, true);
     props.addEventListener('dblclick', onDblClick, true);
   });

@@ -3,7 +3,7 @@ import type { DrawingToolProps } from '../drawing-tool';
 import type { Rectangle } from '../../../model';
 
 export const RectangleTool = (props: DrawingToolProps) => {
-  let lastPointerDown: { time: number; x: number; y: number } | undefined;
+  let lastPointerDown: { pointerId: number; time: number; x: number; y: number } | undefined;
 
   const [origin, setOrigin] = createSignal<[number, number] | undefined>();
   const [anchor, setAnchor] = createSignal<[number, number] | undefined>();
@@ -49,7 +49,7 @@ export const RectangleTool = (props: DrawingToolProps) => {
 
   const onPointerDown = (event: Event) => {
     const evt = event as PointerEvent;
-    lastPointerDown = { time: performance.now(), x: evt.clientX, y: evt.clientY };
+    lastPointerDown = { pointerId: evt.pointerId, time: performance.now(), x: evt.clientX, y: evt.clientY };
 
     if (props.drawingMode === 'drag') {
       const pt = props.transform.toImageCoordinates(evt);
@@ -80,7 +80,7 @@ export const RectangleTool = (props: DrawingToolProps) => {
 
   const onPointerUp = (event: Event) => {
     const evt = event as PointerEvent;
-    if (!lastPointerDown) return;
+    if (!lastPointerDown || lastPointerDown.pointerId !== evt.pointerId) return;
 
     const timeDifference = performance.now() - lastPointerDown.time;
     const moved = Math.hypot(evt.clientX - lastPointerDown.x, evt.clientY - lastPointerDown.y);
@@ -106,11 +106,18 @@ export const RectangleTool = (props: DrawingToolProps) => {
     }
   }
 
+  const onPointerCancel = (event: Event) => {
+    const evt = event as PointerEvent;
+    if (!lastPointerDown || lastPointerDown.pointerId !== evt.pointerId) return;
+    lastPointerDown = undefined;
+    if (props.drawingMode === 'drag') cancelDrawing();
+  }
+
   untrack(() => {
     props.addEventListener('pointerdown', onPointerDown);
     props.addEventListener('pointermove', onPointerMove);
     props.addEventListener('pointerup', onPointerUp, true);
-    props.addEventListener('pointercancel', cancelDrawing, true);
+    props.addEventListener('pointercancel', onPointerCancel, true);
   });
 
   return (

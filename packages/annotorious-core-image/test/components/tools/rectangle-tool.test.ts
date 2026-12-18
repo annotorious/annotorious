@@ -25,9 +25,9 @@ const setup = (drawingMode: DrawingMode, imageScale = 1) => {
     return dispose;
   });
 
-  const send = (type: string, x: number, y: number) => {
+  const send = (type: string, x: number, y: number, pointerId = 1) => {
     const event = Object.assign(new Event(type), {
-      clientX: x, clientY: y, offsetX: x, offsetY: y
+      clientX: x, clientY: y, offsetX: x, offsetY: y, pointerId
     });
     listeners.get(type)!(event);
     flush();
@@ -82,6 +82,23 @@ describe('rectangle drawing', () => {
     send('pointercancel', 10, 10);
     send('pointerup', 10, 10);
     expect(onStart).not.toHaveBeenCalled();
+    dispose();
+  });
+
+  it('keeps a click-drawn rectangle when a later click is interrupted', () => {
+    const { send, onStart, onCancel, onCreate, dispose } = setup('click');
+    send('pointerdown', 10, 10);
+    send('pointerup', 10, 10);
+    send('pointermove', 60, 60);
+    send('pointerdown', 60, 60);
+    send('pointercancel', 60, 60, 2);
+    expect(onCancel).not.toHaveBeenCalled();
+    send('pointercancel', 60, 60);
+    expect(onCancel).not.toHaveBeenCalled();
+    send('pointerdown', 60, 60);
+    send('pointerup', 60, 60);
+    expect(onStart).toHaveBeenCalledOnce();
+    expect(onCreate).toHaveBeenCalledOnce();
     dispose();
   });
 

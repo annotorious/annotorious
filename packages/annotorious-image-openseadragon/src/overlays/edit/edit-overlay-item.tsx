@@ -97,48 +97,6 @@ export const EditOverlayItem = <E,>(props: EditOverlayItemProps<E>) => {
     props.drawing.currentMode,
     svg);
 
-  let draftId: string | undefined;
-
-  const cancelDraft = () => {
-    if (draftId === undefined) return;
-    const id = draftId;
-    draftId = undefined;
-    props.store.deleteDraft(id);
-  }
-
-  const startDraft = (shape: Shape) => {
-    cancelDraft();
-    draftId = crypto.randomUUID();
-    props.store.addDraft({
-      draftId,
-      target: {
-        ...(props.image.source === undefined ? {} : { source: props.image.source }),
-        selector: shape,
-        creator: props.currentUser,
-        created: new Date().toISOString()
-      }
-    });
-  }
-
-  const updateDraft = (shape: Shape) => {
-    if (draftId === undefined)
-      throw new Error('Cannot update a drawing without an active draft');
-    const draft = props.store.getDraft(draftId);
-    if (!draft)
-      throw new Error(`Cannot update drawing draft ${draftId} - does not exist`);
-    props.store.updateDraft({ ...draft, target: { ...draft.target, selector: shape } });
-  }
-
-  const createAnnotation = (shape: Shape) => {
-    // Custom tools that only implement onCreate still get automatic promotion.
-    if (draftId === undefined) startDraft(shape);
-    else updateDraft(shape);
-    const id = draftId!;
-    draftId = undefined;
-    const annotation = props.store.promoteDraft(id);
-    props.state.selection.setSelected(annotation.id);
-  }
-
   let editStart: {
     annotationId: string;
     selector: Shape;
@@ -233,10 +191,10 @@ export const EditOverlayItem = <E,>(props: EditOverlayItemProps<E>) => {
                 transform={pointerTransform}
                 viewportScale={layout().scale || 1}
                 addEventListener={addEventListener}
-                onStart={startDraft}
-                onUpdate={updateDraft}
-                onCancel={cancelDraft}
-                onCreate={createAnnotation} />
+                store={props.store}
+                creator={props.currentUser}
+                {...(props.image.source === undefined ? {} : { source: props.image.source })}
+                onCreate={annotation => props.state.selection.setSelected(annotation.id)} />
             )}
           </Show>
         }>
