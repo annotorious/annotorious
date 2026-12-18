@@ -121,7 +121,7 @@
     }
 
     // Calculate new bounds
-    const bounds = boundsFromPoints(rotatedCorners);
+    const bounds = boundsFromPoints(getRotatedCorners(x, y, w, h, rot));
 
     return {
       ...rectangle,
