@@ -16,13 +16,6 @@ export interface AnnotoriousImageOpts<I extends Annotation = ImageAnnotation, E 
   adapter?: FormatAdapter<RuntimeAnnotation<SelectorOf<I>, UserOf<I>>, E> | undefined;
 
   /**
-   * Enable undo/redo keyboard shortcuts.
-   * 
-   * @default true
-   */
-  undoRedoKeys?: boolean;
-
-  /**
    * @default false
    */
   drawingEnabled?: boolean;
@@ -55,9 +48,16 @@ export interface AnnotoriousImageOpts<I extends Annotation = ImageAnnotation, E 
    */
   multiSelect?: boolean;
 
-  userSelectAction?: UserSelectActionExpression<E>;
-
   style?: DrawingStyleExpression<I>;
+
+  /**
+   * Enable undo/redo keyboard shortcuts.
+   * 
+   * @default true
+   */
+  undoRedoKeys?: boolean;
+
+  userSelectAction?: UserSelectActionExpression<E>;
 
 }
 
