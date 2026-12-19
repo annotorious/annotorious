@@ -1,6 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { DraftAnnotation, RuntimeAnnotation, RuntimeDraftAnnotation } from '../../src/model';
-import { createAnnotationStore, Origin } from '../../src/state';
+import {
+  createAnnotationStore,
+  Origin,
+  type AnnotationChanges,
+  type DraftChanges
+} from '../../src/state';
 
 const buildAnnotation = (id: string): RuntimeAnnotation => ({
   id,
@@ -12,6 +17,20 @@ const buildDraft = (draftId: string): DraftAnnotation => ({
   draftId,
   target: { selector: { x: 1, y: 2 } },
   bodies: [{ id: `${draftId}-body`, value: 'in progress' }]
+});
+
+const emptyDrafts = (): DraftChanges<RuntimeDraftAnnotation> => ({
+  started: [], updated: [], canceled: [], completed: [], promoted: []
+});
+
+/** The full `changes` payload the store is expected to emit, given only the non-empty parts. */
+const expectedChanges = (
+  annotations: Partial<AnnotationChanges<RuntimeAnnotation>> = {},
+  drafts: Partial<DraftChanges<RuntimeDraftAnnotation>> = {}
+) => ({
+  created: [], updated: [], deleted: [],
+  ...annotations,
+  drafts: { ...emptyDrafts(), ...drafts }
 });
 
 afterEach(() => {
@@ -62,15 +81,11 @@ describe('annotation drafts', () => {
     expect(store.getAnnotations()).toEqual([]);
     expect(store.getDrafts()).toEqual([draft]);
     expect(store.getDraft('draft-1')).toBe(draft);
-    expect(onChange.mock.lastCall?.[0]).not.toHaveProperty('promotion');
 
-    expect(onChange).toHaveBeenCalledWith(expect.objectContaining({
+    expect(onChange).toHaveBeenCalledWith({
       origin: Origin.LOCAL,
-      changes: {
-        created: [], updated: [], deleted: [],
-        drafts: { created: [draft], updated: [], deleted: [] }
-      }
-    }));
+      changes: expectedChanges({}, { started: [draft] })
+    });
 
     const updatedDraft: RuntimeDraftAnnotation = {
       ...draft,
@@ -79,24 +94,20 @@ describe('annotation drafts', () => {
     const storedUpdate = store.updateDraft(updatedDraft);
 
     expect(store.getDraft('draft-1')).toBe(storedUpdate);
-    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({
-      changes: {
-        created: [], updated: [], deleted: [],
-        drafts: { created: [], updated: [{ oldValue: draft, newValue: storedUpdate }], deleted: [] }
-      }
-    }));
+    expect(onChange).toHaveBeenLastCalledWith({
+      origin: Origin.LOCAL,
+      changes: expectedChanges({}, { updated: [{ oldValue: draft, newValue: storedUpdate }] })
+    });
 
     store.deleteDraft('draft-1');
     expect(store.getDrafts()).toEqual([]);
-    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({
-      changes: {
-        created: [], updated: [], deleted: [],
-        drafts: { created: [], updated: [], deleted: [storedUpdate] }
-      }
-    }));
+    expect(onChange).toHaveBeenLastCalledWith({
+      origin: Origin.LOCAL,
+      changes: expectedChanges({}, { canceled: [storedUpdate] })
+    });
   });
 
-  it('promotes a draft to a host-assigned ID with an atomic creation and deletion', () => {
+  it('promotes a draft to a host-assigned ID with an atomic creation and promotion', () => {
     const store = createAnnotationStore<RuntimeAnnotation, RuntimeDraftAnnotation>();
     const onChange = vi.fn();
     store.observe(onChange);
@@ -112,11 +123,10 @@ describe('annotation drafts', () => {
     expect(onChange).toHaveBeenCalledTimes(2);
     expect(onChange).toHaveBeenLastCalledWith({
       origin: Origin.LOCAL,
-      changes: {
-        created: [persisted], updated: [], deleted: [],
-        drafts: { created: [], updated: [], deleted: [draft] }
-      },
-      promotion: { draftId: draft.draftId, annotation: persisted }
+      changes: expectedChanges(
+        { created: [persisted] },
+        { promoted: [{ draft, annotationId: 'server-id-1' }] }
+      )
     });
   });
 
@@ -142,12 +152,25 @@ describe('annotation drafts', () => {
     expect(store.getAnnotation(promoted.id)).toEqual(promoted);
     expect(onChange).toHaveBeenLastCalledWith({
       origin: Origin.REMOTE,
-      changes: {
-        created: [promoted], updated: [], deleted: [],
-        drafts: { created: [], updated: [], deleted: [draft] }
-      },
-      promotion: { draftId: draft.draftId, annotation: promoted }
+      changes: expectedChanges(
+        { created: [promoted] },
+        { promoted: [{ draft, annotationId: promoted.id }] }
+      )
     });
+  });
+
+  it('does not report a promoted draft as canceled or completed', () => {
+    const store = createAnnotationStore<RuntimeAnnotation, RuntimeDraftAnnotation>();
+    const onChange = vi.fn();
+    const draft = store.addDraft(buildDraft('draft-1'));
+    store.observe(onChange);
+
+    store.promoteDraft(draft.draftId);
+
+    const { drafts } = onChange.mock.lastCall![0].changes;
+    expect(drafts.canceled).toEqual([]);
+    expect(drafts.completed).toEqual([]);
+    expect(drafts.promoted).toHaveLength(1);
   });
 
   it('leaves the draft intact if a generated promotion ID already exists', () => {
@@ -180,13 +203,26 @@ describe('annotation drafts', () => {
     expect(drafts).toHaveBeenCalledTimes(2);
     expect(annotations).toHaveBeenLastCalledWith({
       origin: Origin.LOCAL,
-      changes: {
-        created: [promoted], updated: [], deleted: [],
-        drafts: { created: [], updated: [], deleted: [draft] }
-      },
-      promotion: { draftId: draft.draftId, annotation: promoted }
+      changes: expectedChanges(
+        { created: [promoted] },
+        { promoted: [{ draft, annotationId: promoted.id }] }
+      )
     });
     expect(drafts.mock.lastCall).toEqual(annotations.mock.lastCall);
+  });
+
+  it('lets a draft-ID filter observe the promotion of that draft', () => {
+    const store = createAnnotationStore<RuntimeAnnotation, RuntimeDraftAnnotation>();
+    const forDraft = vi.fn();
+    const forOtherDraft = vi.fn();
+    const draft = store.addDraft(buildDraft('draft-1'));
+    store.observe(forDraft, { drafts: 'draft-1' });
+    store.observe(forOtherDraft, { drafts: 'draft-2' });
+
+    store.promoteDraft(draft.draftId);
+
+    expect(forDraft).toHaveBeenCalledTimes(1);
+    expect(forOtherDraft).not.toHaveBeenCalled();
   });
 
   it('accepts an optional annotation for a custom annotation type', () => {
@@ -254,16 +290,39 @@ describe('annotation drafts', () => {
     warn.mockRestore();
   });
 
-  it('clears drafts with the store and supports clearing drafts independently', () => {
+  it('emits cancellations when clearing drafts independently', () => {
     const store = createAnnotationStore<RuntimeAnnotation, RuntimeDraftAnnotation>();
-    store.addDraft(buildDraft('draft-1'));
-    store.clearDrafts();
-    expect(store.getDrafts()).toEqual([]);
+    const first = store.addDraft(buildDraft('draft-1'));
+    const second = store.addDraft(buildDraft('draft-2'));
 
+    const onChange = vi.fn();
+    store.observe(onChange);
+    store.clearDrafts();
+
+    expect(store.getDrafts()).toEqual([]);
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(onChange).toHaveBeenCalledWith({
+      origin: Origin.LOCAL,
+      changes: expectedChanges({}, { canceled: [first, second] })
+    });
+  });
+
+  it('does not notify when there are no drafts to clear', () => {
+    const store = createAnnotationStore<RuntimeAnnotation, RuntimeDraftAnnotation>();
+    const onChange = vi.fn();
+    store.observe(onChange);
+
+    store.clearDrafts();
+
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('clears drafts together with annotations in a single event', () => {
+    const store = createAnnotationStore<RuntimeAnnotation, RuntimeDraftAnnotation>();
     const draft = store.addDraft(buildDraft('draft-2'));
     const annotation = buildAnnotation('annotation-1');
     store.addAnnotation(annotation);
-    
+
     const onChange = vi.fn();
     store.observe(onChange);
     store.clear();
@@ -271,11 +330,9 @@ describe('annotation drafts', () => {
     expect(store.getDrafts()).toEqual([]);
     expect(store.getAnnotations()).toEqual([]);
     expect(onChange).toHaveBeenCalledTimes(1);
-    expect(onChange).toHaveBeenCalledWith(expect.objectContaining({
-      changes: {
-        created: [], updated: [], deleted: [annotation],
-        drafts: { created: [], updated: [], deleted: [draft] }
-      }
-    }));
+    expect(onChange).toHaveBeenCalledWith({
+      origin: Origin.LOCAL,
+      changes: expectedChanges({ deleted: [annotation] }, { canceled: [draft] })
+    });
   });
 });
