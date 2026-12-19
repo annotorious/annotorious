@@ -76,10 +76,11 @@ describe('lifecycle observer', () => {
     const annotation = makeAnnotation('promoted');
     lifecycle.on('createAnnotation', onCreate);
 
-    const draft = store.addDraft({
+    const draft = store.startDraft({
       target: { selector: { x: 1 } },
       bodies: []
     });
+    store.completeDraft(draft.draftId);
     store.promoteDraft(draft.draftId, annotation);
     await vi.advanceTimersByTimeAsync(1);
 

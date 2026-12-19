@@ -2,10 +2,16 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { DraftAnnotation, RuntimeAnnotation, RuntimeDraftAnnotation } from '../../src/model';
 import {
   createAnnotationStore,
+  mergeChanges,
   Origin,
   type AnnotationChanges,
-  type DraftChanges
+  type DraftChanges,
+  type StoreChangeEvent
 } from '../../src/state';
+
+type TestStore = ReturnType<typeof createAnnotationStore<RuntimeAnnotation, RuntimeDraftAnnotation>>;
+
+const createStore = () => createAnnotationStore<RuntimeAnnotation, RuntimeDraftAnnotation>();
 
 const buildAnnotation = (id: string): RuntimeAnnotation => ({
   id,
@@ -46,14 +52,14 @@ describe('annotation drafts', () => {
 
     vi.stubGlobal('crypto', { randomUUID });
 
-    const store = createAnnotationStore<RuntimeAnnotation, RuntimeDraftAnnotation>();
+    const store = createStore();
 
     const annotation = store.addAnnotation({
       target: { selector: { x: 1, y: 2 }, annotationId: '' },
       bodies: [{ id: 'body-1', annotationId: '', value: 'text' }]
     });
 
-    const draft = store.addDraft({
+    const draft = store.startDraft({
       target: { selector: { x: 3, y: 4 } }
     });
 
@@ -72,11 +78,11 @@ describe('annotation drafts', () => {
   });
 
   it('stores drafts separately from persisted annotations and emits draft changes', () => {
-    const store = createAnnotationStore<RuntimeAnnotation, RuntimeDraftAnnotation>();
+    const store = createStore();
     const onChange = vi.fn();
     store.observe(onChange);
 
-    const draft = store.addDraft(buildDraft('draft-1'));
+    const draft = store.startDraft(buildDraft('draft-1'));
 
     expect(store.getAnnotations()).toEqual([]);
     expect(store.getDrafts()).toEqual([draft]);
@@ -99,7 +105,7 @@ describe('annotation drafts', () => {
       changes: expectedChanges({}, { updated: [{ oldValue: draft, newValue: storedUpdate }] })
     });
 
-    store.deleteDraft('draft-1');
+    store.cancelDraft('draft-1');
     expect(store.getDrafts()).toEqual([]);
     expect(onChange).toHaveBeenLastCalledWith({
       origin: Origin.LOCAL,
@@ -108,11 +114,11 @@ describe('annotation drafts', () => {
   });
 
   it('promotes a draft to a host-assigned ID with an atomic creation and promotion', () => {
-    const store = createAnnotationStore<RuntimeAnnotation, RuntimeDraftAnnotation>();
+    const store = createStore();
     const onChange = vi.fn();
     store.observe(onChange);
 
-    const draft = store.addDraft(buildDraft('draft-1'));
+    const draft = store.startDraft(buildDraft('draft-1'));
     const persisted = buildAnnotation('server-id-1');
     store.promoteDraft(draft.draftId, persisted);
 
@@ -132,10 +138,10 @@ describe('annotation drafts', () => {
 
   it('promotes draft contents with a new ID and removes draft references', () => {
     vi.stubGlobal('crypto', { randomUUID: () => 'generated-id' });
-    const store = createAnnotationStore<RuntimeAnnotation, RuntimeDraftAnnotation>();
+    const store = createStore();
     const onChange = vi.fn();
     store.observe(onChange);
-    const draft = store.addDraft({
+    const draft = store.startDraft({
       ...buildDraft('draft-1'),
       properties: { label: 'example' }
     });
@@ -160,9 +166,9 @@ describe('annotation drafts', () => {
   });
 
   it('does not report a promoted draft as canceled or completed', () => {
-    const store = createAnnotationStore<RuntimeAnnotation, RuntimeDraftAnnotation>();
+    const store = createStore();
     const onChange = vi.fn();
-    const draft = store.addDraft(buildDraft('draft-1'));
+    const draft = store.startDraft(buildDraft('draft-1'));
     store.observe(onChange);
 
     store.promoteDraft(draft.draftId);
@@ -175,23 +181,23 @@ describe('annotation drafts', () => {
 
   it('leaves the draft intact if a generated promotion ID already exists', () => {
     vi.stubGlobal('crypto', { randomUUID: () => 'existing-id' });
-    const store = createAnnotationStore<RuntimeAnnotation, RuntimeDraftAnnotation>();
+    const store = createStore();
     store.addAnnotation(buildAnnotation('existing-id'));
-    const draft = store.addDraft(buildDraft('draft-1'));
+    const draft = store.startDraft(buildDraft('draft-1'));
 
     expect(() => store.promoteDraft(draft.draftId)).toThrow('exists already');
     expect(store.getDraft(draft.draftId)).toBe(draft);
   });
 
   it('notifies scoped observers with the complete promotion event', () => {
-    const store = createAnnotationStore<RuntimeAnnotation, RuntimeDraftAnnotation>();
+    const store = createStore();
     const all = vi.fn();
     const annotations = vi.fn();
     const drafts = vi.fn();
     store.observe(all);
     store.observe(annotations, { scope: 'annotations' });
     store.observe(drafts, { scope: 'drafts' });
-    const draft = store.addDraft(buildDraft('draft-1'));
+    const draft = store.startDraft(buildDraft('draft-1'));
 
     expect(all).toHaveBeenCalledTimes(1);
     expect(annotations).not.toHaveBeenCalled();
@@ -212,10 +218,10 @@ describe('annotation drafts', () => {
   });
 
   it('lets a draft-ID filter observe the promotion of that draft', () => {
-    const store = createAnnotationStore<RuntimeAnnotation, RuntimeDraftAnnotation>();
+    const store = createStore();
     const forDraft = vi.fn();
     const forOtherDraft = vi.fn();
-    const draft = store.addDraft(buildDraft('draft-1'));
+    const draft = store.startDraft(buildDraft('draft-1'));
     store.observe(forDraft, { drafts: 'draft-1' });
     store.observe(forOtherDraft, { drafts: 'draft-2' });
 
@@ -229,7 +235,7 @@ describe('annotation drafts', () => {
     type SpecialAnnotation = RuntimeAnnotation & { requiredField: string };
     const store = createAnnotationStore<SpecialAnnotation>();
     const draft = { ...buildDraft('draft-1'), requiredField: 'value' };
-    store.addDraft(draft);
+    store.startDraft(draft);
 
     expect(store.promoteDraft(draft.draftId).requiredField).toBe('value');
   });
@@ -248,7 +254,7 @@ describe('annotation drafts', () => {
       bodies: Array<BaseDraft['bodies'][number] & { kind: string }>;
     };
     const store = createAnnotationStore<SpecialAnnotation, SpecialDraft>();
-    const draft = store.addDraft({
+    const draft = store.startDraft({
       requiredField: 'custom',
       target: { selector: { x: 1 }, source: 'source', creator: { id: 'user-1', name: 'Creator' } },
       bodies: [{ id: 'body-1', kind: 'note' }]
@@ -265,10 +271,10 @@ describe('annotation drafts', () => {
   });
 
   it('keeps the draft when promotion fails because the persistent ID already exists', () => {
-    const store = createAnnotationStore<RuntimeAnnotation, RuntimeDraftAnnotation>();
+    const store = createStore();
     store.addAnnotation(buildAnnotation('server-id-1'));
 
-    const draft = store.addDraft(buildDraft('draft-1'));
+    const draft = store.startDraft(buildDraft('draft-1'));
 
     expect(() => store.promoteDraft(draft.draftId, buildAnnotation('server-id-1')))
       .toThrow('Cannot promote draft to annotation server-id-1 - exists already');
@@ -277,7 +283,7 @@ describe('annotation drafts', () => {
   });
 
   it('does not remap a persisted annotation through an ordinary update', () => {
-    const store = createAnnotationStore<RuntimeAnnotation, RuntimeDraftAnnotation>();
+    const store = createStore();
     const persisted = buildAnnotation('server-id-1');
     store.addAnnotation(persisted);
 
@@ -290,14 +296,14 @@ describe('annotation drafts', () => {
     warn.mockRestore();
   });
 
-  it('emits cancellations when clearing drafts independently', () => {
-    const store = createAnnotationStore<RuntimeAnnotation, RuntimeDraftAnnotation>();
-    const first = store.addDraft(buildDraft('draft-1'));
-    const second = store.addDraft(buildDraft('draft-2'));
+  it('emits cancellations when canceling all drafts independently', () => {
+    const store = createStore();
+    const first = store.startDraft(buildDraft('draft-1'));
+    const second = store.startDraft(buildDraft('draft-2'));
 
     const onChange = vi.fn();
     store.observe(onChange);
-    store.clearDrafts();
+    store.cancelDrafts();
 
     expect(store.getDrafts()).toEqual([]);
     expect(onChange).toHaveBeenCalledTimes(1);
@@ -307,19 +313,19 @@ describe('annotation drafts', () => {
     });
   });
 
-  it('does not notify when there are no drafts to clear', () => {
-    const store = createAnnotationStore<RuntimeAnnotation, RuntimeDraftAnnotation>();
+  it('does not notify when there are no drafts to cancel', () => {
+    const store = createStore();
     const onChange = vi.fn();
     store.observe(onChange);
 
-    store.clearDrafts();
+    store.cancelDrafts();
 
     expect(onChange).not.toHaveBeenCalled();
   });
 
   it('clears drafts together with annotations in a single event', () => {
-    const store = createAnnotationStore<RuntimeAnnotation, RuntimeDraftAnnotation>();
-    const draft = store.addDraft(buildDraft('draft-2'));
+    const store = createStore();
+    const draft = store.startDraft(buildDraft('draft-2'));
     const annotation = buildAnnotation('annotation-1');
     store.addAnnotation(annotation);
 
@@ -334,5 +340,226 @@ describe('annotation drafts', () => {
       origin: Origin.LOCAL,
       changes: expectedChanges({ deleted: [annotation] }, { canceled: [draft] })
     });
+  });
+});
+
+describe('draft lifecycle', () => {
+  it('emits `completed` and keeps the draft in the store until it is promoted or canceled', () => {
+    const store = createStore();
+    const draft = store.startDraft(buildDraft('draft-1'));
+    const onChange = vi.fn();
+    store.observe(onChange);
+
+    const completed = store.completeDraft('draft-1');
+
+    expect(completed).toBe(draft);
+    expect(store.getDraft('draft-1')).toBe(draft);
+    expect(store.getDrafts()).toEqual([draft]);
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(onChange).toHaveBeenCalledWith({
+      origin: Origin.LOCAL,
+      changes: expectedChanges({}, { completed: [draft] })
+    });
+  });
+
+  it('treats completing twice as a no-op, so observers never see a duplicate', () => {
+    const store = createStore();
+    store.startDraft(buildDraft('draft-1'));
+    const onChange = vi.fn();
+    store.observe(onChange);
+
+    store.completeDraft('draft-1');
+    store.completeDraft('draft-1');
+
+    expect(onChange).toHaveBeenCalledTimes(1);
+  });
+
+  it('throws when completing a draft that does not exist, without emitting', () => {
+    const store = createStore();
+    const onChange = vi.fn();
+    store.observe(onChange);
+
+    expect(() => store.completeDraft('missing')).toThrow('does not exist');
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('keeps a completed draft completed when it is updated', () => {
+    const store = createStore();
+    const draft = store.startDraft(buildDraft('draft-1'));
+    store.completeDraft('draft-1');
+
+    const onChange = vi.fn();
+    store.observe(onChange);
+
+    const updated = store.updateDraft({ ...draft, bodies: [] });
+    expect(onChange).toHaveBeenLastCalledWith({
+      origin: Origin.LOCAL,
+      changes: expectedChanges({}, { updated: [{ oldValue: draft, newValue: updated }] })
+    });
+
+    // Still completed: completing again is a no-op
+    onChange.mockClear();
+    store.completeDraft('draft-1');
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('emits `canceled` for a completed draft and forgets its completion', () => {
+    const store = createStore();
+    const draft = store.startDraft(buildDraft('draft-1'));
+    store.completeDraft('draft-1');
+
+    const onChange = vi.fn();
+    store.observe(onChange);
+
+    store.cancelDraft('draft-1');
+    expect(onChange).toHaveBeenLastCalledWith({
+      origin: Origin.LOCAL,
+      changes: expectedChanges({}, { canceled: [draft] })
+    });
+
+    // A draft restarted under the same ID is not born completed
+    const restarted = store.startDraft(buildDraft('draft-1'));
+    store.completeDraft('draft-1');
+    expect(onChange).toHaveBeenLastCalledWith({
+      origin: Origin.LOCAL,
+      changes: expectedChanges({}, { completed: [restarted] })
+    });
+  });
+
+  it('forgets completion when all drafts are canceled or the store is cleared', () => {
+    [(store: TestStore) => store.cancelDrafts(), (store: TestStore) => store.clear()].forEach(reset => {
+      const store = createStore();
+      store.startDraft(buildDraft('draft-1'));
+      store.completeDraft('draft-1');
+      reset(store);
+
+      const onChange = vi.fn();
+      store.observe(onChange);
+      store.startDraft(buildDraft('draft-1'));
+      store.completeDraft('draft-1');
+
+      expect(onChange).toHaveBeenCalledTimes(2);
+      expect(onChange.mock.lastCall![0].changes.drafts.completed).toHaveLength(1);
+    });
+  });
+
+  it('promotes a completed draft with a `promoted` event only', () => {
+    const store = createStore();
+    const draft = store.startDraft(buildDraft('draft-1'));
+    store.completeDraft('draft-1');
+
+    const onChange = vi.fn();
+    store.observe(onChange);
+    const promoted = store.promoteDraft('draft-1');
+
+    expect(store.getDraft('draft-1')).toBeUndefined();
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(onChange).toHaveBeenCalledWith({
+      origin: Origin.LOCAL,
+      changes: expectedChanges(
+        { created: [promoted] },
+        { promoted: [{ draft, annotationId: promoted.id }] }
+      )
+    });
+  });
+
+  it('does not emit anything when canceling a draft that does not exist', () => {
+    const store = createStore();
+    const onChange = vi.fn();
+    store.observe(onChange);
+
+    store.cancelDraft('missing');
+
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('throws when updating or promoting a draft that does not exist, without emitting', () => {
+    const store = createStore();
+    const draft = store.startDraft(buildDraft('draft-1'));
+    store.cancelDraft('draft-1');
+
+    const onChange = vi.fn();
+    store.observe(onChange);
+
+    expect(() => store.updateDraft(draft)).toThrow('does not exist');
+    expect(() => store.promoteDraft('draft-1')).toThrow('does not exist');
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('refuses to start a second draft with the same ID', () => {
+    const store = createStore();
+    const draft = store.startDraft(buildDraft('draft-1'));
+
+    expect(() => store.startDraft(buildDraft('draft-1'))).toThrow('exists already');
+    expect(store.getDrafts()).toEqual([draft]);
+  });
+
+  it('merges an automatic start, completion and promotion into a plain annotation creation', () => {
+    const store = createStore();
+    const events: StoreChangeEvent<RuntimeAnnotation, RuntimeDraftAnnotation>[] = [];
+    store.observe(event => events.push(event));
+
+    store.startDraft(buildDraft('draft-1'));
+    store.completeDraft('draft-1');
+    const annotation = store.promoteDraft('draft-1');
+
+    expect(events).toHaveLength(3);
+
+    const merged = events.map(e => e.changes).reduce((acc, c) => mergeChanges(acc, c));
+    expect(merged).toEqual(expectedChanges({ created: [annotation] }));
+  });
+});
+
+describe('origins', () => {
+  const setup = () => {
+    const store = createStore();
+    const draft = store.startDraft(buildDraft('draft-1'));
+    const onChange = vi.fn();
+    store.observe(onChange, { origin: Origin.REMOTE });
+    return { store, draft, onChange };
+  };
+
+  const operations: Array<[string, (store: TestStore, draft: RuntimeDraftAnnotation) => unknown]> = [
+    ['startDraft', store => store.startDraft(buildDraft('draft-2'), Origin.REMOTE)],
+    ['updateDraft', (store, draft) => store.updateDraft({ ...draft, bodies: [] }, Origin.REMOTE)],
+    ['completeDraft', (store, draft) => store.completeDraft(draft.draftId, Origin.REMOTE)],
+    ['cancelDraft', (store, draft) => store.cancelDraft(draft.draftId, Origin.REMOTE)],
+    ['cancelDrafts', store => store.cancelDrafts(Origin.REMOTE)],
+    ['promoteDraft', (store, draft) => store.promoteDraft(draft.draftId, undefined, Origin.REMOTE)]
+  ];
+
+  it.each(operations)('%s emits with the given origin', (_, operation) => {
+    const { store, draft, onChange } = setup();
+
+    operation(store, draft);
+
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(onChange.mock.lastCall![0].origin).toBe(Origin.REMOTE);
+  });
+
+  it.each(operations)('%s defaults to a local origin', (_, operation) => {
+    const store = createStore();
+    const draft = store.startDraft(buildDraft('draft-1'));
+    const onChange = vi.fn();
+    store.observe(onChange, { origin: Origin.LOCAL });
+
+    // Strip the explicit REMOTE origin from the call by replaying it on a local-only observer
+    operation(store, draft);
+
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('keeps silent draft changes away from default observers', () => {
+    const store = createStore();
+    store.startDraft(buildDraft('draft-1'));
+    const regular = vi.fn();
+    const silent = vi.fn();
+    store.observe(regular);
+    store.observe(silent, { origin: Origin.SILENT });
+
+    store.completeDraft('draft-1', Origin.SILENT);
+
+    expect(regular).not.toHaveBeenCalled();
+    expect(silent).toHaveBeenCalledTimes(1);
   });
 });

@@ -1,7 +1,7 @@
 import { createNanoEvents, type Unsubscribe } from 'nanoevents';
 import type { RuntimeAnnotation, RuntimeDraftAnnotation } from '../model';
 import type { AnnotationStore } from './annotation-store';
-import { mergeAnnotationChanges, mergeChanges, Origin } from './annotation-store-observer';
+import { mergeAnnotationChanges, Origin } from './annotation-store-observer';
 import type { AnnotationChanges, StoreChangeEvent, Update } from './annotation-store-observer';
 
 // Duration with fast successive changes get merged 

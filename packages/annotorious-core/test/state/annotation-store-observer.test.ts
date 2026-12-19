@@ -462,7 +462,7 @@ describe('mergeChanges', () => {
       const events: Array<StoreChangeEvent<RuntimeAnnotation, RuntimeDraftAnnotation>> = [];
       store.observe(event => events.push(event));
 
-      const draft = store.addDraft({ draftId: 'draft-1', target: { selector: {} } });
+      const draft = store.startDraft({ draftId: 'draft-1', target: { selector: {} } });
       const annotation = store.promoteDraft(draft.draftId);
 
       const merged = mergeChanges(events[0]!.changes, events[1]!.changes);
