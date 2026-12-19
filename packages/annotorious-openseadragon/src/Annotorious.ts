@@ -132,6 +132,7 @@ export const createOSDAnnotator = <I extends Annotation = ImageAnnotation, E ext
   const drawingLayer = new SVGDrawingLayer({
     target: viewer.element.querySelector('.openseadragon-canvas')!,
     props: { 
+      disableRectangleRotation: opts.disableRectangleRotation,
       drawingEnabled: Boolean(drawingEnabled),
       filter: undefined,
       multiSelect: opts.multiSelect,

@@ -92,6 +92,7 @@ export const createImageAnnotator = <I extends Annotation = ImageAnnotation, E e
   const annotationLayer = new SVGAnnotationLayer({
     target: container,
     props: { 
+      disableRectangleRotation: opts.disableRectangleRotation,
       drawingEnabled: Boolean(opts.drawingEnabled), 
       image: img, 
       preferredDrawingMode: opts.drawingMode!,

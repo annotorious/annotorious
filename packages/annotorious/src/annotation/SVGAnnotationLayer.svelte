@@ -15,6 +15,7 @@
   import type { DrawingMode } from 'src/AnnotoriousOpts';
 
   /** Props **/
+  export let disableRectangleRotation = false;
   export let drawingEnabled: boolean;
   export let image: HTMLImageElement | HTMLCanvasElement;
   export let preferredDrawingMode: DrawingMode;
@@ -241,6 +242,7 @@
             <EditorMount
               target={drawingEl}
               editor={editable.editor}
+              disableRectangleRotation={disableRectangleRotation}
               annotation={editable.annotation}
               style={style}
               transform={transform}
