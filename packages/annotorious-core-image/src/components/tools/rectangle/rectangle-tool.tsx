@@ -3,7 +3,7 @@ import type { DrawingToolProps } from '../drawing-tool';
 import type { Rectangle } from '../../../model';
 
 export const RectangleTool = (props: DrawingToolProps) => {
-  let lastPointerDown: { pointerId: number; time: number; x: number; y: number } | undefined;
+  let lastPointerDown: { pointerId: number; timeStamp: number; x: number; y: number } | undefined;
 
   const [origin, setOrigin] = createSignal<[number, number] | undefined>();
   const [anchor, setAnchor] = createSignal<[number, number] | undefined>();
@@ -35,25 +35,31 @@ export const RectangleTool = (props: DrawingToolProps) => {
   const buffer = () => 2 / (props.viewportScale ?? 1);
 
   const startDrawing = (pt: [number, number]) => {
+    props.onStart(shape(pt, pt));
     setOrigin(pt);
     setAnchor(pt);
-    props.onStart(shape(pt, pt));
   }
 
-  const cancelDrawing = () => {
-    lastPointerDown = undefined;
-    if (origin()) props.onCancel();
+  const resetState = () => {
     setOrigin(undefined);
     setAnchor(undefined);
   }
 
-  const stopDrawing = () => {
-    const { w, h } = bounds();
+  const cancelDrawing = () => {
+    lastPointerDown = undefined;
+    const wasDrawing = Boolean(origin());
+    resetState();
+    if (wasDrawing) props.onCancel();
+  }
+
+  const stopDrawing = (end: [number, number]) => {
+    const o = origin();
+    const { w, h } = bounds(o, end);
 
     if (w * h > 15) {
-      props.onComplete(shape());
-      setOrigin(undefined);
-      setAnchor(undefined);
+      const final = shape(o, end);
+      resetState(); // before onComplete, which may throw or trigger observers
+      props.onComplete(final);
     } else {
       cancelDrawing();
     }
@@ -61,12 +67,19 @@ export const RectangleTool = (props: DrawingToolProps) => {
 
   const onPointerDown = (event: Event) => {
     const evt = event as PointerEvent;
-    lastPointerDown = { pointerId: evt.pointerId, time: performance.now(), x: evt.clientX, y: evt.clientY };
 
-    if (props.drawingMode === 'drag') {
-      const pt = props.transform.toImageCoordinates(evt);
-      startDrawing(pt);
-    }
+    // Drag mode: a second pointer must not restart or hijack a drawing
+    if (props.drawingMode === 'drag' && origin()) return;
+
+    lastPointerDown = {
+      pointerId: evt.pointerId,
+      timeStamp: evt.timeStamp,
+      x: evt.clientX,
+      y: evt.clientY
+    };
+
+    if (props.drawingMode === 'drag')
+      startDrawing(props.transform.toImageCoordinates(evt));
   }
 
   const onPointerMove = (event: Event) => {
@@ -82,26 +95,26 @@ export const RectangleTool = (props: DrawingToolProps) => {
 
   const onPointerUp = (event: Event) => {
     const evt = event as PointerEvent;
-    if (!lastPointerDown) return;
+    if (!lastPointerDown || lastPointerDown.pointerId !== evt.pointerId) return;
 
-    const timeDifference = performance.now() - lastPointerDown.time;
+    const timeDifference = evt.timeStamp - lastPointerDown.timeStamp;
     const moved = Math.hypot(evt.clientX - lastPointerDown.x, evt.clientY - lastPointerDown.y);
-    
+
     lastPointerDown = undefined;
+
+    const pt = props.transform.toImageCoordinates(evt);
 
     if (props.drawingMode === 'click') {
       if (timeDifference > 300 || moved >= 5) return;
 
-      if (origin()) {
-        stopDrawing();
-      } else {
-        const pt = props.transform.toImageCoordinates(evt);
+      if (origin())
+        stopDrawing(pt);
+      else
         startDrawing(pt);
-      }
     } else if (origin()) {
       if (moved >= 5) {
         evt.stopPropagation();
-        stopDrawing();
+        stopDrawing(pt);
       } else {
         cancelDrawing();
       }

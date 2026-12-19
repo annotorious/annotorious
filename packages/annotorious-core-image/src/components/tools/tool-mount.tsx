@@ -1,5 +1,7 @@
-import { omit, Show, type Component } from 'solid-js';
-import type { RuntimeDraftAnnotation, User } from '@annotorious/core';
+import { omit, onCleanup, Show, type Component } from 'solid-js';
+import { dequal } from 'dequal/lite';
+import type { AnnotationStateStore, RuntimeDraftAnnotation, User } from '@annotorious/core';
+import type { DraftPromotion } from '../../annotorious-image-opts';
 import type { RuntimeImageAnnotation, Shape } from '../../model';
 import type { ImageAnnotationStore } from '../../state';
 import type { DrawingToolProps } from './drawing-tool';
@@ -7,9 +9,16 @@ import type { RegisteredTool } from './tool-registry';
 
 import './tool-mount.css';
 
-interface ToolComponentProps extends DrawingToolProps {
+
+type Lifecycle = 'onStart' | 'onUpdate' | 'onCancel' | 'onComplete';
+
+interface ToolComponentProps extends Omit<DrawingToolProps, Lifecycle> {
 
   component: Component<DrawingToolProps>;
+
+  draftPromotion: DraftPromotion;
+
+  selection: { setSelected(id: string): void };
   
   store: ImageAnnotationStore<RuntimeImageAnnotation, RuntimeDraftAnnotation>;
 
@@ -19,7 +28,9 @@ interface ToolComponentProps extends DrawingToolProps {
 
 }
 
-export const ToolMount = (props: ToolComponentProps & { tool: RegisteredTool }) => {
+export const ToolMount = (
+  props: Omit<ToolComponentProps, 'component' | 'opts'> & { tool: RegisteredTool }
+) => {
   const toolProps = omit(props, 'tool');
 
   return (
@@ -31,26 +42,24 @@ export const ToolMount = (props: ToolComponentProps & { tool: RegisteredTool }) 
 }
 
 const ToolComponent = (props: ToolComponentProps) => {
-  const toolProps = omit(props, 
-    'component', 
-    'store', 
-    'source', 
-    'user', 
-    'onStart',
-    'onUpdate',
-    'onCancel',
-    'onComplete');
+  const toolProps = omit(props,
+    'component', 'draftPromotion', 'selection', 'store', 'source', 'user');
 
   let draftId: string | undefined;
 
+  const getActiveDraft = () => {
+    if (draftId === undefined) return undefined;
+
+    const draft = props.store.getDraft(draftId);
+    if (!draft) draftId = undefined;
+    return draft;
+  }
+
   const start = (shape: Shape) => {
-    if (draftId !== undefined)
+    if (getActiveDraft())
       throw new Error('Cannot start a drawing while a draft is active');
 
-    draftId = crypto.randomUUID();
-
-    props.store.startDraft({
-      draftId,
+    const draft = props.store.startDraft({
       target: {
         ...(props.source === undefined ? {} : { source: props.source }),
         selector: shape,
@@ -58,15 +67,13 @@ const ToolComponent = (props: ToolComponentProps) => {
         created: new Date().toISOString()
       }
     });
+
+    draftId = draft.draftId;
   }
 
   const update = (shape: Shape) => {
-    if (draftId === undefined)
-      throw new Error('Cannot update a drawing without an active draft');
-
-    const draft = props.store.getDraft(draftId);
-    if (!draft)
-      throw new Error(`Cannot update missing drawing draft ${draftId}`);
+    const draft = getActiveDraft();
+    if (!draft) return;
 
     props.store.updateDraft({ ...draft, target: { ...draft.target, selector: shape } });
   }
@@ -76,29 +83,36 @@ const ToolComponent = (props: ToolComponentProps) => {
 
     const id = draftId;
     draftId = undefined;
-
     props.store.cancelDraft(id);
   }
 
   const complete = (shape: Shape) => {
-    if (draftId === undefined)
-      throw new Error(`Cannot complete missing draft ${draftId}`);
+    const draft = getActiveDraft();
+    if (!draft) return;
 
-    update(shape);
-
-    const id = draftId;
+    // Forget the draft before emitting, so a host observer that reacts
+    // synchronously to `completed` never sees this tool holding a stale ID
     draftId = undefined;
 
-    props.store.completeDraft(id);
+    if (!dequal(draft.target.selector, shape))
+      props.store.updateDraft({ ...draft, target: { ...draft.target, selector: shape } });
+
+    props.store.completeDraft(draft.draftId);
+
+    if (props.draftPromotion === 'auto') {
+      const annotation = props.store.promoteDraft(draft.draftId);
+      props.selection.setSelected(annotation.id);
+    }
   }
 
+  onCleanup(cancel);
+
   return (
-    <props.component 
-      {...toolProps} 
-      onStart={start} 
-      onUpdate={update} 
+    <props.component
+      {...toolProps}
+      onStart={start}
+      onUpdate={update}
       onCancel={cancel}
       onComplete={complete} />
   )
-
 }

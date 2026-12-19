@@ -15,6 +15,9 @@ export interface AnnotoriousImageOpts<I extends Annotation = ImageAnnotation, E 
 
   adapter?: FormatAdapter<RuntimeAnnotation<SelectorOf<I>, UserOf<I>>, E> | undefined;
 
+  /** @default 'auto' */
+  draftPromotion?: DraftPromotion;
+
   /**
    * @default false
    */
@@ -60,6 +63,8 @@ export interface AnnotoriousImageOpts<I extends Annotation = ImageAnnotation, E 
   userSelectAction?: UserSelectActionExpression<E>;
 
 }
+
+export type DraftPromotion = 'auto' | 'controlled';
 
 type DefaultedKeys = 'drawingEnabled' | 'drawingMode' | 'undoRedoKeys' | 'userSelectAction';
 
