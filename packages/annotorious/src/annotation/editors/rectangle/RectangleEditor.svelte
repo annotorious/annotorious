@@ -1,10 +1,11 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { getContext, onMount } from 'svelte';
   import Handle from '../Handle.svelte';
   import { getMaskDimensions } from '../../utils';
   import { boundsFromPoints, type Rectangle, type RectangleGeometry, type Shape } from '../../../model';
   import type { Transform } from '../../Transform';
   import { Editor } from '..';
+  import { DISABLE_RECTANGLE_ROTATION } from './context';
   import {
     getRotatedCorners,
     getRotationHandlePosition,
@@ -19,6 +20,8 @@
   export let transform: Transform;
   export let viewportScale: number = 1;
   export let svgEl: SVGSVGElement;
+
+  const disableRectangleRotation = getContext<boolean>(DISABLE_RECTANGLE_ROTATION);
 
   let shiftPressed = false;
 
@@ -175,30 +178,32 @@
     </mask>
   </defs>
 
-  <!-- Rotation handle -->
-  <g class="a9s-rotation-handle-group">
-    <line
-      class="a9s-rotation-handle-line-bg"
-      x1={rotatedCorners[0][0] + (rotatedCorners[1][0] - rotatedCorners[0][0]) / 2}
-      y1={rotatedCorners[0][1] + (rotatedCorners[1][1] - rotatedCorners[0][1]) / 2}
-      x2={rotationHandlePos[0]}
-      y2={rotationHandlePos[1]}
-      pointer-events="none" />
+  {#if !disableRectangleRotation}
+    <!-- Rotation handle -->
+    <g class="a9s-rotation-handle-group">
+      <line
+        class="a9s-rotation-handle-line-bg"
+        x1={rotatedCorners[0][0] + (rotatedCorners[1][0] - rotatedCorners[0][0]) / 2}
+        y1={rotatedCorners[0][1] + (rotatedCorners[1][1] - rotatedCorners[0][1]) / 2}
+        x2={rotationHandlePos[0]}
+        y2={rotationHandlePos[1]}
+        pointer-events="none" />
 
-    <line
-      class="a9s-rotation-handle-line-fg"
-      x1={rotatedCorners[0][0] + (rotatedCorners[1][0] - rotatedCorners[0][0]) / 2}
-      y1={rotatedCorners[0][1] + (rotatedCorners[1][1] - rotatedCorners[0][1]) / 2}
-      x2={rotationHandlePos[0]}
-      y2={rotationHandlePos[1]}
-      pointer-events="none" />
+      <line
+        class="a9s-rotation-handle-line-fg"
+        x1={rotatedCorners[0][0] + (rotatedCorners[1][0] - rotatedCorners[0][0]) / 2}
+        y1={rotatedCorners[0][1] + (rotatedCorners[1][1] - rotatedCorners[0][1]) / 2}
+        x2={rotationHandlePos[0]}
+        y2={rotationHandlePos[1]}
+        pointer-events="none" />
 
-    <Handle
-      class="a9s-rotation-handle"
-      on:pointerdown={grab('ROTATION')}
-      x={rotationHandlePos[0]} y={rotationHandlePos[1]}
-      scale={viewportScale} />
-  </g>
+      <Handle
+        class="a9s-rotation-handle"
+        on:pointerdown={grab('ROTATION')}
+        x={rotationHandlePos[0]} y={rotationHandlePos[1]}
+        scale={viewportScale} />
+    </g>
+  {/if}
 
   <!-- Rectangle shape -->
   <g>

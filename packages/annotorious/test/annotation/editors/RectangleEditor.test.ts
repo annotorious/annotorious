@@ -2,6 +2,7 @@ import { tick } from 'svelte';
 import { describe, expect, it, vi } from 'vitest';
 import { IdentityTransform } from '../../../src/annotation/Transform';
 import { RectangleEditor } from '../../../src/annotation/editors/rectangle';
+import { DISABLE_RECTANGLE_ROTATION } from '../../../src/annotation/editors/rectangle/context';
 import { getRotatedCorners } from '../../../src/annotation/editors/rectangle/rotationUtils';
 import { boundsFromPoints, ShapeType, type Rectangle } from '../../../src/model';
 
@@ -54,4 +55,29 @@ describe.each([undefined, 0, Math.PI / 4])('RectangleEditor with rotation %s', r
 
     editor.$destroy();
   });
+});
+
+it('omits the rotation handle without changing the existing angle', () => {
+  const svgEl = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  const rot = Math.PI / 4;
+  const bounds = boundsFromPoints(getRotatedCorners(10, 20, 80, 40, rot));
+  const shape: Rectangle = {
+    type: ShapeType.RECTANGLE,
+    geometry: { x: 10, y: 20, w: 80, h: 40, rot, bounds }
+  };
+
+  const editor = new RectangleEditor({
+    target: svgEl,
+    props: { svgEl, shape, transform: IdentityTransform, computedStyle: undefined },
+    context: new Map([[DISABLE_RECTANGLE_ROTATION, true]])
+  });
+
+  try {
+    expect(svgEl.querySelector('.a9s-rotation-handle-group')).toBeNull();
+    expect(svgEl.querySelector('.a9s-shape-handle')?.getAttribute('points'))
+      .toBe(getRotatedCorners(10, 20, 80, 40, rot).map(p => p.join(',')).join(' '));
+    expect(svgEl.querySelector('.a9s-edge-handle-right')).not.toBeNull();
+  } finally {
+    editor.$destroy();
+  }
 });

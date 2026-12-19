@@ -7,6 +7,9 @@ export interface AnnotoriousOpts<I extends Annotation = ImageAnnotation, E exten
 
   autoSave?: boolean;
 
+  /** Hide the built-in rectangle rotation handle without changing existing rotation. Defaults to false. */
+  disableRectangleRotation?: boolean;
+
   disableUndoRedoKeys?: boolean;
 
   drawingEnabled?: boolean;

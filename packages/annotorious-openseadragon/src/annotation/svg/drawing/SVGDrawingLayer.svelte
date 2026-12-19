@@ -11,6 +11,7 @@
   import OSDToolMount from './OSDToolMount.svelte';
 
   /** Props **/
+  export let disableRectangleRotation = false;
   export let drawingEnabled: boolean;
   export let filter: Filter<I> | undefined;
   export let multiSelect: boolean | undefined;
@@ -255,6 +256,7 @@
               <EditorMount
                 target={drawingEl}
                 editor={getEditor(editable.target.selector)}
+                disableRectangleRotation={disableRectangleRotation}
                 annotation={editable}
                 style={style}
                 transform={{ elementToImage: toolTransform }}
