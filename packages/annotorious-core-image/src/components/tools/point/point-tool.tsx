@@ -36,7 +36,8 @@ export const PointTool = (props: DrawingToolProps) => {
 
     evt.stopImmediatePropagation();
     
-    props.onCreate(point);
+    props.onStart(point);
+    props.onComplete(point);
   }
 
   const onPointerCancel = (event: Event) => {
