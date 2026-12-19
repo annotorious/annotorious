@@ -21,7 +21,7 @@ const setup = () => {
     store, selection, dispose,
     editable: createEditableAnnotations(store, state)
   }));
-};
+}
 
 describe('createEditableAnnotations', () => {
   it('follows selection and updates', () => {
