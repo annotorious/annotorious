@@ -9,12 +9,12 @@ import {
 import {
   Origin,
   shouldNotify,
-  type AnnotationPromotion,
-  type ChangeSet,
   type StoreChangeEvent,
   type StoreObserver,
   type StoreObserveOptions,
-  type Update
+  type Update,
+  type AnnotationChanges,
+  type DraftChanges
 } from './annotation-store-observer';
 
 type AnnotationBodyIdentifier = { id: string, annotationId: string };
@@ -48,9 +48,8 @@ export const createAnnotationStore = <
 
   const emit = (
     origin: Origin,
-    annotationChanges: ChangeSet<T, Update<T>> = {},
-    draftChanges: ChangeSet<D> = {},
-    promotion?: AnnotationPromotion<T>
+    annotationChanges: Partial<AnnotationChanges<T>> = {},
+    draftChanges: Partial<DraftChanges<D>> = {}
   ) => {
     const event: StoreChangeEvent<T, D> = {
       origin,
@@ -59,12 +58,13 @@ export const createAnnotationStore = <
         updated: annotationChanges.updated || [],
         deleted: annotationChanges.deleted || [],
         drafts: {
-          created: draftChanges.created || [],
+          started: draftChanges.started || [],
           updated: draftChanges.updated || [],
-          deleted: draftChanges.deleted || []
+          canceled: draftChanges.canceled || [],
+          completed: draftChanges.completed || [],
+          promoted: draftChanges.promoted || []
         }
-      },
-      ...(promotion ? { promotion } : {})
+      }
     };
 
     observers.forEach(observer => {
@@ -75,7 +75,7 @@ export const createAnnotationStore = <
 
   const addDraft = (input: Parameters<typeof draftStore.addDraft>[0], origin = Origin.LOCAL) => {
     const draft = draftStore.addDraft(input);
-    emit(origin, {}, { created: [draft] });
+    emit(origin, {}, { started: [draft] });
     return draft;
   }
 
@@ -92,13 +92,13 @@ export const createAnnotationStore = <
   const deleteDraft = (draftId: string, origin = Origin.LOCAL) => {
     const deleted = draftStore.deleteDraft(draftId);
     if (deleted)
-      emit(origin, {}, { deleted: [deleted] });
+      emit(origin, {}, { canceled: [deleted] });
   }
 
   const clearDrafts = (origin = Origin.LOCAL) => {
     const deleted = draftStore.clearDrafts();
     if (deleted.length > 0)
-      emit(origin, {}, { deleted });
+      emit(origin, {}, { canceled: deleted });
   }
 
   const getDraft = draftStore.getDraft;
@@ -255,7 +255,12 @@ export const createAnnotationStore = <
 
     insertOneAnnotation(promoted);
 
-    emit(origin, { created: [promoted] }, { deleted: [consumedDraft] }, { draftId, annotation: promoted });
+    emit(
+      origin, 
+      { created: [promoted] }, 
+      { promoted: [{ draft: consumedDraft, annotationId: promoted.id }] }
+    );
+
     return promoted;
   }
 
@@ -268,7 +273,7 @@ export const createAnnotationStore = <
     const deletedDrafts = draftStore.clearDrafts();
 
     if (deletedAnnotations.length > 0 || deletedDrafts.length > 0)
-      emit(origin, { deleted: deletedAnnotations }, { deleted: deletedDrafts });
+      emit(origin, { deleted: deletedAnnotations }, { canceled: deletedDrafts });
   }
 
   /**

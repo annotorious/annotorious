@@ -18,7 +18,7 @@ Most applications only need to touch a few places. At a glance:
 | [Timestamps](#timestamps) | `created`/`modified` are ISO 8601 strings, not `Date` objects | you read, write or persist these fields |
 | [User model](#user-model) | `isGuest` removed, optional `type` added | you use `User.isGuest` |
 | [TypeScript types](#typescript-types) | `Annotation` type is now enforced on all relevant API methods | you use TypeScript and customize your annotation data |
-| [Store observation](#store-observation-and-drafts) | Change events include `drafts`; new `scope` option | you observe the internal store |
+| [Store observation](#store-observation-and-drafts) | Change events include `drafts`; new `scope` option; `state` was removed | you observe the internal store |
 | [Promoting drafts](#promoting-drafts-opt-in) | New, opt-in: control when drafts become annotations | nothing to do. Only relevant if you want to manage the draft lifecycle yourself |
 
 ## Upgrading
@@ -223,7 +223,9 @@ store.observe(onChange, { scope: 'annotations' });
 
 **How to migrate:** The default is `'all'`, so observers now also receive draft changes. If your observer should only react to completed annotations, set `scope: 'annotations'` explicitly.
 
-<!-- TODO: clarify whether existing observers can now fire for events that contain only draft changes (i.e. with empty `created`/`updated`/`deleted`). If so, say so here. -->
+#### New `state` option
+
+Removed - TODO
 
 ## Promoting drafts (opt-in)
 

@@ -251,15 +251,15 @@ export const createDeckOverlay = <E>(
     event: StoreChangeEvent<RuntimeImageAnnotation, RuntimeDraftAnnotation>
   ) => {
     const { drafts, ...annotations } = event.changes;
-    const created = annotations.created || [];
+    const { created } = annotations;
 
     writeAnnotationsBulk(created);
-    (annotations.updated || []).forEach(({ newValue }) => writeAnnotation(newValue));
-    (annotations.deleted || []).forEach(annotation => rowManager.remove(annotation.id));
+    annotations.updated.forEach(({ newValue }) => writeAnnotation(newValue));
+    annotations.deleted.forEach(annotation => rowManager.remove(annotation.id));
 
-    (drafts.created || []).forEach(writeDraft);
-    (drafts.updated || []).forEach(({ newValue }) => writeDraft(newValue));
-    (drafts.deleted || []).forEach(removeDraft);
+    drafts.started.forEach(writeDraft);
+    drafts.updated.forEach(({ newValue }) => writeDraft(newValue));
+    ([...drafts.canceled, ...drafts.promoted.map(d => d.draft)]).forEach(removeDraft);
 
     submitLayers();
   }
