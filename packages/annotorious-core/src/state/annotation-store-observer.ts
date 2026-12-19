@@ -301,6 +301,7 @@ const mergeDraftChanges = <D extends RuntimeDraftAnnotation>(
 
     const priorUpdate = updated.get(id);
     updated.delete(id);
+    completed.delete(id); // a completion that was canceled before anyone acted on it is void
     canceled.set(id, priorUpdate ? priorUpdate.oldValue : draft);
   });
 
