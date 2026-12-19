@@ -2,16 +2,44 @@ import { dequal } from 'dequal/lite';
 import type { Annotation, RuntimeDraftAnnotation } from '../model/annotation';
 import { diffAnnotations } from '../utils/annotation-utils';
 
-export interface ChangeSet<
-  T,
-  U extends { oldValue: T, newValue: T } = { oldValue: T, newValue: T }
+/** Interface for listening to changes in the annotation store **/
+export interface StoreObserver<
+  T extends Annotation,
+  D extends RuntimeDraftAnnotation = RuntimeDraftAnnotation
 > {
 
-  created?: T[];
+  onChange: { (event: StoreChangeEvent<T, D>): void };
 
-  deleted?: T[];
+  options: StoreObserveOptions;
 
-  updated?: U[];
+}
+
+export interface StoreChangeEvent<
+  T extends Annotation,
+  D extends RuntimeDraftAnnotation = RuntimeDraftAnnotation
+> {
+
+  origin: Origin;
+
+  changes: StoreChanges<T, D>;
+
+  /** Links a promoted draft to the annotation that was created */
+  promotion?: AnnotationPromotion<T>;
+
+}
+
+export interface StoreChanges<
+  T extends Annotation,
+  D extends RuntimeDraftAnnotation = RuntimeDraftAnnotation
+> {
+
+  created: T[];
+
+  updated: Update<T>[];
+
+  deleted: T[];
+
+  drafts: DraftChanges<D>;
 
 }
 
@@ -31,15 +59,16 @@ export interface Update<T extends Annotation> {
 
 }
 
-/** Interface for listening to changes in the annotation store **/
-export interface StoreObserver<
-  T extends Annotation,
-  D extends RuntimeDraftAnnotation = RuntimeDraftAnnotation
-> {
 
-  onChange: { (event: StoreChangeEvent<T, D>): void };
+export interface DraftChanges<D extends RuntimeDraftAnnotation = RuntimeDraftAnnotation> {
 
-  options: StoreObserveOptions;
+  started: D[];
+
+  updated: { oldValue: D, newValue: D }[];
+
+  canceled: D[];
+
+  completed: D[];
 
 }
 
@@ -48,25 +77,6 @@ export interface AnnotationPromotion<T extends Annotation> {
   draftId: string;
 
   annotation: T;
-
-}
-
-export type StoreChangeSet<
-  T extends Annotation,
-  D extends RuntimeDraftAnnotation = RuntimeDraftAnnotation
-> = ChangeSet<T, Update<T>> & { drafts: ChangeSet<D> };
-
-export interface StoreChangeEvent<
-  T extends Annotation,
-  D extends RuntimeDraftAnnotation = RuntimeDraftAnnotation
-> {
-
-  origin: Origin;
-
-  changes: StoreChangeSet<T, D>;
-
-  /** Links a promoted draft to the annotation that was created */
-  promotion?: AnnotationPromotion<T>;
 
 }
 
@@ -137,28 +147,25 @@ export const shouldNotify = <
   if (!isRelevantOrigin) return false;
 
   const has = (arg: unknown[] | undefined) => Boolean(arg?.length);
+
   let hasAnnotationChanges =
-    has(annotations.created) || has(annotations.deleted) || has(annotations.updated);
+    has(annotations.created) || has(annotations.updated) || has(annotations.deleted);
+
   const hasDraftChanges =
-    has(drafts.created) || has(drafts.deleted) || has(drafts.updated);
+    has(drafts.started) || has(drafts.updated) || has(drafts.canceled) || has(drafts.completed);
 
-  if (scope === 'all' && !hasAnnotationChanges && !hasDraftChanges && !annotationFilter && !draftFilter)
-    return true;
+  // Body-only / target-only filtering applies to pure update events only
+  if (ignore && hasAnnotationChanges && !has(annotations.created) && !has(annotations.deleted)) {
+    const hasBodyChanges = annotations.updated.some(u => 
+      has(u.bodiesCreated) || has(u.bodiesDeleted) || has(u.bodiesUpdated));
+  
+    const hasTargetChanges = annotations.updated.some(u => u.targetUpdated);
 
-  if (ignore && hasAnnotationChanges) {
-    if (!has(annotations.created) && !has(annotations.deleted)) {
-      const hasBodyChanges =
-        annotations.updated?.some(u => has(u.bodiesCreated) || has(u.bodiesDeleted) || has(u.bodiesUpdated));
-    
-      const hasTargetChanges = 
-        annotations.updated?.some(u => u.targetUpdated);
+    if (ignore === Ignore.BODY_ONLY && hasBodyChanges && !hasTargetChanges)
+      hasAnnotationChanges = false;
 
-      if (ignore === Ignore.BODY_ONLY && hasBodyChanges && !hasTargetChanges)
-        hasAnnotationChanges = false;
-
-      if (ignore === Ignore.TARGET_ONLY && hasTargetChanges && !hasBodyChanges)
-        hasAnnotationChanges = false;
-    }
+    if (ignore === Ignore.TARGET_ONLY && hasTargetChanges && !hasBodyChanges)
+      hasAnnotationChanges = false;
   }
 
   const includeAnnotations = scope !== 'drafts' && hasAnnotationChanges;
@@ -170,15 +177,16 @@ export const shouldNotify = <
     return true;
 
   const affectedAnnotations = new Set([
-    ...(annotations.created || []).map(a => a.id),
-    ...(annotations.deleted || []).map(a => a.id),
-    ...(annotations.updated || []).map(({ oldValue }) => oldValue.id)
+    ...annotations.created.map(a => a.id),
+    ...annotations.deleted.map(a => a.id),
+    ...annotations.updated.map(({ oldValue }) => oldValue.id)
   ]);
   
   const affectedDrafts = new Set([
-    ...(drafts.created || []).map(draft => draft.draftId),
-    ...(drafts.deleted || []).map(draft => draft.draftId),
-    ...(drafts.updated || []).map(({ oldValue }) => oldValue.draftId)
+    ...drafts.started.map(draft => draft.draftId),
+    ...drafts.updated.map(({ oldValue }) => oldValue.draftId),
+    ...drafts.canceled.map(draft => draft.draftId),
+    ...drafts.completed.map(draft => draft.draftId),
   ]);
 
   const matches = (filter: string | string[] | undefined, affected: Set<string>) => {
@@ -192,51 +200,57 @@ export const shouldNotify = <
     (includeDrafts && matches(draftFilter, affectedDrafts));
 }
 
-const mergeById = <T, U extends { oldValue: T, newValue: T }>(
-  changes: ChangeSet<T, U>,
-  toMerge: ChangeSet<T, U>,
-  getId: (value: T) => string,
-  mergeUpdate: (oldValue: T, newValue: T) => U
-) => {
-  const created = new Map((changes.created || []).map(value => [getId(value), value]));
-  const deleted = new Map((changes.deleted || []).map(value => [getId(value), value]));
-  const updated = new Map((changes.updated || []).map(update => [getId(update.oldValue), update]));
+type AnnotationChanges<T extends Annotation> = Pick<StoreChanges<T>, 'created' | 'updated' | 'deleted'>;
 
-  (toMerge.deleted || []).forEach(value => {
-    const id = getId(value);
+const mergeAnnotationChanges = <T extends Annotation>(
+  changes: AnnotationChanges<T>,
+  toMerge: AnnotationChanges<T>,
+): AnnotationChanges<T> => {
+  const created = new Map(changes.created.map(a => [a.id, a]));
+  const deleted = new Map(changes.deleted.map(a => [a.id, a]));
+  const updated = new Map(changes.updated.map(u => [u.oldValue.id, u]));
+
+  toMerge.deleted.forEach(annotation => {
+    const { id } = annotation;
+
+    // Created and deleted within the same window: cancels out
     if (created.delete(id))
       return;
 
     const priorUpdate = updated.get(id);
     updated.delete(id);
     if (!deleted.has(id))
-      deleted.set(id, priorUpdate ? priorUpdate.oldValue : value);
+      deleted.set(id, priorUpdate ? priorUpdate.oldValue : annotation);
   });
 
-  (toMerge.created || []).forEach(value => {
-    const id = getId(value);
+  toMerge.created.forEach(annotation => {
+    const { id } = annotation;
+
     if (deleted.has(id)) {
+      // Delete followed by re-create (e.g. redo): net effect is an update, if anything
       const oldValue = deleted.get(id)!;
-      if (!dequal(oldValue, value))
-        updated.set(id, mergeUpdate(oldValue, value));
+      if (!dequal(oldValue, annotation))
+        updated.set(id, diffAnnotations(oldValue, annotation));
       deleted.delete(id);
     } else {
-      created.set(id, value);
+      created.set(id, annotation);
     }
   });
 
-  (toMerge.updated || []).forEach(update => {
-    const id = getId(update.oldValue);
+  toMerge.updated.forEach(update => {
+    const { id } = update.oldValue;
+
     if (created.has(id)) {
+      // Still a creation from the outside's point of view, just with the latest value
       created.set(id, update.newValue);
     } else {
       const priorUpdate = updated.get(id);
       const oldValue = priorUpdate ? priorUpdate.oldValue : update.oldValue;
-      if (dequal(oldValue, update.newValue)) {
+
+      if (dequal(oldValue, update.newValue))
         updated.delete(id);
-      } else {
-        updated.set(id, priorUpdate ? mergeUpdate(oldValue, update.newValue) : update);
-      }
+      else
+        updated.set(id, priorUpdate ? diffAnnotations(oldValue, update.newValue) : update);
     }
   });
 
@@ -247,31 +261,76 @@ const mergeById = <T, U extends { oldValue: T, newValue: T }>(
   };
 }
 
-/** Merges annotation and draft changes. */
-export function mergeChanges<T extends Annotation, D extends RuntimeDraftAnnotation>(
-  changes: StoreChangeSet<T, D>, toMerge: StoreChangeSet<T, D>
-): StoreChangeSet<T, D>;
+const mergeDraftChanges = <D extends RuntimeDraftAnnotation>(
+  changes: DraftChanges<D>,
+  toMerge: DraftChanges<D>
+): DraftChanges<D> => {
+  const started = new Map(changes.started.map(d => [d.draftId, d]));
+  const updated = new Map(changes.updated.map(u => [u.oldValue.draftId, u]));
+  const canceled = new Map(changes.canceled.map(d => [d.draftId, d]));
+  const completed = new Map(changes.completed.map(d => [d.draftId, d]));
 
-export function mergeChanges<T extends Annotation, D extends RuntimeDraftAnnotation = RuntimeDraftAnnotation>(
-  changes: ChangeSet<T, Update<T>> & { drafts?: ChangeSet<D> },
-  toMerge: ChangeSet<T, Update<T>> & { drafts?: ChangeSet<D> }
-): ChangeSet<T, Update<T>> & { drafts?: ChangeSet<D> };
+  toMerge.started.forEach(draft => started.set(draft.draftId, draft));
 
-export function mergeChanges<T extends Annotation, D extends RuntimeDraftAnnotation>(
-  changes: ChangeSet<T, Update<T>> & { drafts?: ChangeSet<D> },
-  toMerge: ChangeSet<T, Update<T>> & { drafts?: ChangeSet<D> }
-): ChangeSet<T, Update<T>> & { drafts?: ChangeSet<D> } {
-  const annotations = mergeById<T, Update<T>>(changes, toMerge, annotation => annotation.id, diffAnnotations);
+  toMerge.updated.forEach(update => {
+    const id = update.oldValue.draftId;
 
-  if (!changes.drafts && !toMerge.drafts)
-    return annotations;
+    if (started.has(id)) {
+      // Still a start from the outside's point of view, just with the latest value
+      started.set(id, update.newValue);
+    } else if (completed.has(id)) {
+      // Same for a completed draft that was modified before promotion
+      completed.set(id, update.newValue);
+    } else {
+      const priorUpdate = updated.get(id);
+      const oldValue = priorUpdate ? priorUpdate.oldValue : update.oldValue;
 
-  const drafts = mergeById<D, { oldValue: D, newValue: D }>(
-    changes.drafts || {},
-    toMerge.drafts || {},
-    draft => draft.draftId,
-    (oldValue, newValue) => ({ oldValue, newValue })
-  );
+      if (dequal(oldValue, update.newValue))
+        updated.delete(id);
+      else
+        updated.set(id, { oldValue, newValue: update.newValue });
+    }
+  });
 
-  return { ...annotations, drafts };
+  toMerge.canceled.forEach(draft => {
+    const id = draft.draftId;
+
+    // Started and canceled within the same window: never visible outside
+    if (started.delete(id))
+      return;
+
+    const priorUpdate = updated.get(id);
+    updated.delete(id);
+    canceled.set(id, priorUpdate ? priorUpdate.oldValue : draft);
+  });
+
+  toMerge.completed.forEach(draft => {
+    const id = draft.draftId;
+
+    // Whatever happened to the draft earlier in the window, the outside world
+    // sees a completion carrying the final state. This is never swallowed, because
+    // the draft may stay completed until the host app promotes it.
+    started.delete(id);
+    updated.delete(id);
+    completed.set(id, draft);
+  });
+
+  return {
+    started: [...started.values()],
+    updated: [...updated.values()],
+    canceled: [...canceled.values()],
+    completed: [...completed.values()]
+  };
 }
+
+/** Merges annotation and draft changes. Note: does not merge `promotion`, which lives on the event. */
+export const mergeChanges = <
+  T extends Annotation,
+  D extends RuntimeDraftAnnotation = RuntimeDraftAnnotation
+>(
+  changes: StoreChanges<T, D>,
+  toMerge: StoreChanges<T, D>
+): StoreChanges<T, D> => ({
+  ...mergeAnnotationChanges(changes, toMerge),
+  drafts: mergeDraftChanges(changes.drafts, toMerge.drafts)
+});
