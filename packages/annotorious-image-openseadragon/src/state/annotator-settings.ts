@@ -2,6 +2,7 @@ import { atom } from 'nanostores';
 import { createAnonymousGuest } from '@annotorious/core';
 import type { AnnotationFilter, DrawingStyleExpression, User } from '@annotorious/core';
 import type {
+  DraftPromotion,
   DrawingMode,
   DrawingTool,
   RuntimeImageAnnotation,
@@ -9,6 +10,8 @@ import type {
 } from '@annotorious/core-image';
 
 interface AnnotatorSettingsOptions {
+
+  draftPromotion: DraftPromotion;
 
   drawingEnabled: boolean;
 
@@ -21,6 +24,8 @@ interface AnnotatorSettingsOptions {
 }
 
 export interface AnnotatorSettings {
+
+  draftPromotion: DraftPromotion;
 
   drawing: {
 
@@ -47,12 +52,14 @@ export interface AnnotatorSettings {
 export type AnnotatorSettingsStore = ReturnType<typeof buildAnnotatorSettings>;
 
 export const buildAnnotatorSettings = ({
+  draftPromotion,
   drawingEnabled,
   drawingMode: initialDrawingMode,
   multiSelect = false,
   style: initialStyle
 }: AnnotatorSettingsOptions) => {
   const values = atom<AnnotatorSettings>({
+    draftPromotion,
     drawing: {
       enabled: drawingEnabled,
       mode: initialDrawingMode,

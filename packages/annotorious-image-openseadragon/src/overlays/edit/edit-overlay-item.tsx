@@ -94,7 +94,7 @@ export const EditOverlayItem = <E,>(props: EditOverlayItemProps<E>) => {
     props.viewer, 
     props.image, 
     props.registry, 
-    props.drawing.currentMode,
+    props.drawing.mode,
     svg);
 
   let editStart: {
@@ -190,7 +190,7 @@ export const EditOverlayItem = <E,>(props: EditOverlayItemProps<E>) => {
                 transform={pointerTransform}
                 viewportScale={layout().scale || 1}
                 addEventListener={addEventListener}
-                draftPromotion='auto' // TODO
+                draftPromotion={props.drawing.draftPromotion()}
                 store={props.store}
                 selection={props.state.selection}
                 user={props.currentUser}

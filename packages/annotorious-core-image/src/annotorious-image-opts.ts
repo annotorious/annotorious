@@ -66,15 +66,16 @@ export interface AnnotoriousImageOpts<I extends Annotation = ImageAnnotation, E 
 
 export type DraftPromotion = 'auto' | 'controlled';
 
-type DefaultedKeys = 'drawingEnabled' | 'drawingMode' | 'undoRedoKeys' | 'userSelectAction';
+type DefaultedKeys = 'draftPromotion' | 'drawingEnabled' | 'drawingMode' | 'undoRedoKeys' | 'userSelectAction';
 
 export const fillDefaults = <I extends Annotation = ImageAnnotation, E extends unknown = I> (
   opts: AnnotoriousImageOpts<I, E>,
   defaults: Required<Pick<AnnotoriousImageOpts<I, E>, DefaultedKeys>>
 ): AnnotoriousImageOpts<I, E> & Required<Pick<AnnotoriousImageOpts<I, E>, DefaultedKeys>> => ({
   ...opts,
-  undoRedoKeys: opts.undoRedoKeys === undefined ? defaults.undoRedoKeys : opts.undoRedoKeys,
+  draftPromotion: opts.draftPromotion || defaults.draftPromotion,
   drawingEnabled: opts.drawingEnabled === undefined ? defaults.drawingEnabled : opts.drawingEnabled,
   drawingMode: opts.drawingMode || defaults.drawingMode,
+  undoRedoKeys: opts.undoRedoKeys === undefined ? defaults.undoRedoKeys : opts.undoRedoKeys,
   userSelectAction: opts.userSelectAction || defaults.userSelectAction
 });
