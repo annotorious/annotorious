@@ -1,26 +1,41 @@
 export interface DirtyRange {
-
   startRow: number;
-
   endRow: number;
+}
+
+export interface RowStoreOptions<Row> {
+
+  /**
+   * Number of vertices a row contributes to the layer's geometry buffers.
+   * deck.gl partial updates only work if this never changes for a row that
+   * is replaced in place.
+   */
+  layoutKey?: (row: Row) => number;
 
 }
 
-export const createRowStore = <Row>(idOf: (row: Row) => string) => {
+export const createRowStore = <Row>(idOf: (row: Row) => string, opts: RowStoreOptions<Row> = {}) => {
   let rows: Row[] = [];
 
   const indexById = new Map<string, number>();
   const dirty = new Set<number>();
 
+  // True if row count, row order or any row's vertex layout changed since the last read.
+  let structural = false;
+
   const upsert = (id: string, row: Row) => {
     const index = indexById.get(id);
 
     if (index !== undefined) {
+      if (opts.layoutKey && opts.layoutKey(rows[index]!) !== opts.layoutKey(row))
+        structural = true;
+
       rows[index] = row;
       dirty.add(index);
       return;
     }
 
+    structural = true;
     indexById.set(id, rows.length);
     rows = [...rows, row];
     dirty.add(rows.length - 1);
@@ -29,30 +44,40 @@ export const createRowStore = <Row>(idOf: (row: Row) => string) => {
   const upsertMany = (newRows: readonly Row[]) => {
     if (newRows.length === 0) return;
 
-    const start = rows.length;
+    // Single copy of the array for the whole batch (replaces/appends handled inline).
+    const next = rows.slice();
 
-    rows = [...rows, ...newRows];
+    for (const row of newRows) {
+      const id = idOf(row);
+      const index = indexById.get(id);
 
-    newRows.forEach((row, i) => {
-      const index = start + i;
-      indexById.set(idOf(row), index);
-      dirty.add(index);
-    });
+      if (index !== undefined) {
+        if (opts.layoutKey && opts.layoutKey(next[index]!) !== opts.layoutKey(row))
+          structural = true;
+        next[index] = row;
+        dirty.add(index);
+      } else {
+        structural = true;
+        indexById.set(id, next.length);
+        dirty.add(next.length);
+        next.push(row);
+      }
+    }
+
+    rows = next;
   }
 
   const remove = (id: string) => {
     const index = indexById.get(id);
     if (index === undefined) return;
 
+    structural = true;
     indexById.delete(id);
 
     const lastIndex = rows.length - 1;
     if (index === lastIndex) {
       rows = rows.slice(0, lastIndex);
       dirty.delete(index);
-
-      // An empty diff would leave Deck with stale buffers for the removed row
-      if (lastIndex > 0) dirty.add(lastIndex - 1);
       return;
     }
 
@@ -67,12 +92,23 @@ export const createRowStore = <Row>(idOf: (row: Row) => string) => {
   }
 
   const clear = () => {
+    structural = true;
     rows = [];
     indexById.clear();
     dirty.clear();
   }
 
-  const consumeDirty = (): DirtyRange[] => {
+  /**
+   * Returns the ranges for a deck.gl partial update, or `null` if the layer
+   * must do a full update (deck.gl falls back to one when `_dataDiff` is falsy).
+   */
+  const consumeDirty = (): DirtyRange[] | null => {
+    if (structural) {
+      structural = false;
+      dirty.clear();
+      return null;
+    }
+
     if (dirty.size === 0) return [];
 
     const sorted = [...dirty].sort((a, b) => a - b);

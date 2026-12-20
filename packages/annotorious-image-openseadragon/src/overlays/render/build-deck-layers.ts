@@ -6,12 +6,9 @@ import type { DirtyRange } from './row-store';
 
 const alwaysChanged = () => false;
 
-const dataDiffFor = (readDirty: () => DirtyRange[]) => ({
-  _dataDiff: ((newData: readonly unknown[], oldData?: readonly unknown[]) => {
-    if (!oldData || newData !== oldData)
-      return newData.length > 0 ? [{ startRow: 0, endRow: newData.length }] : [];
-    return readDirty();
-  }) as () => DirtyRange[]
+// Returning null (falsy) makes deck.gl fall back to a full update; arrays are partial updates.
+const dataDiffFor = (readDirty: () => DirtyRange[] | null) => ({
+  _dataDiff: (() => readDirty()) as unknown as () => DirtyRange[]
 });
 
 export interface BuildDeckLayersOptions {
@@ -34,11 +31,11 @@ export interface BuildDeckLayersOptions {
 
   hoverStyle?: RenderStyle | undefined;
 
-  polygonDirty: () => DirtyRange[];
+  polygonDirty: () => DirtyRange[] | null;
 
-  pathDirty: () => DirtyRange[];
+  pathDirty: () => DirtyRange[] | null;
 
-  pointDirty: () => DirtyRange[];
+  pointDirty: () => DirtyRange[] | null;
 
 }
 
