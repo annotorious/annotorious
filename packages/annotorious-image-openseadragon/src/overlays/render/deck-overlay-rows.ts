@@ -1,5 +1,5 @@
 import type { AnnotationRows, RenderRow } from './deck-overlay-utils';
-import { createRowStore } from './row-store';
+import { createRowStore, type RowLocation } from './row-store';
 
 interface SourceRows {
 
@@ -23,7 +23,7 @@ interface RowIds {
 
 }
 
-export const createOverlayRows = () => {
+export const createOverlayRows = (chunkSize?: number) => {
   const rowsBySource = new Map<string | undefined, SourceRows>();
   const rowIdsById = new Map<string, RowIds>();
 
@@ -31,11 +31,9 @@ export const createOverlayRows = () => {
     let rows = rowsBySource.get(source);
     if (!rows) {
       rows = {
-        points: createRowStore<RenderRow>(row => row.id, { layoutKey: () => 1 }),
-        polygons: createRowStore<RenderRow>(row => row.id, {
-          layoutKey: row => row.polygon!.reduce((sum, ring) => sum + ring.length, 0)
-        }),
-        paths: createRowStore<RenderRow>(row => row.id, { layoutKey: row => row.path!.length })
+        points: createRowStore<RenderRow>(row => row.id, chunkSize),
+        polygons: createRowStore<RenderRow>(row => row.id, chunkSize),
+        paths: createRowStore<RenderRow>(row => row.id, chunkSize)
       };
       rowsBySource.set(source, rows);
     }
@@ -122,8 +120,8 @@ export const createOverlayRows = () => {
     }
   }
 
-  const firstIndex = (ids: string[] | undefined, rows: SourceRows['points']) =>
-    ids?.map(id => rows.indexOf(id)).find(index => index !== undefined);
+  const firstLocation = (ids: string[] | undefined, rows: SourceRows['points']): RowLocation | null =>
+    ids?.map(id => rows.locate(id)).find(location => location !== undefined) ?? null;
 
   const layerData = (source: string | undefined, hoveredId: string | undefined) => {
     const rows = rowsFor(source);
@@ -131,15 +129,12 @@ export const createOverlayRows = () => {
     const hoverRows = hovered?.source === source ? hovered : undefined;
 
     return {
-      polygonRows: rows.polygons.data(),
-      pathRows: rows.paths.data(),
-      pointRows: rows.points.data(),
-      polygonIndex: firstIndex(hoverRows?.polygons, rows.polygons) ?? null,
-      pathIndex: firstIndex(hoverRows?.paths, rows.paths) ?? null,
-      pointIndex: firstIndex(hoverRows?.points, rows.points) ?? null,
-      polygonDirty: rows.polygons.consumeDirty,
-      pathDirty: rows.paths.consumeDirty,
-      pointDirty: rows.points.consumeDirty
+      polygonChunks: rows.polygons.chunks(),
+      pathChunks: rows.paths.chunks(),
+      pointChunks: rows.points.chunks(),
+      polygonHover: firstLocation(hoverRows?.polygons, rows.polygons),
+      pathHover: firstLocation(hoverRows?.paths, rows.paths),
+      pointHover: firstLocation(hoverRows?.points, rows.points)
     };
   }
 

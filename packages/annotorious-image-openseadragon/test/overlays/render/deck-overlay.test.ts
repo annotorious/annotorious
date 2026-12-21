@@ -85,7 +85,7 @@ describe('DeckGL selection rendering', () => {
 
     const rows = (): RenderRow[] => {
       const layers = deck.setProps.mock.calls.at(-1)?.[0].layers;
-      return layers?.find((layer: { id: string }) => layer.id === 'a9s-points-image')?.props.data ?? [];
+      return layers?.find((layer: { id: string }) => layer.id === 'a9s-points-image-0')?.props.data ?? [];
     };
 
     expect(rows()[0]?.style.fillColor).toEqual([255, 0, 0, 255]);
@@ -107,7 +107,7 @@ describe('DeckGL selection rendering', () => {
       }
     });
     const layers = deck.setProps.mock.calls.at(-1)?.[0].layers;
-    const polygonRows = layers.find((layer: { id: string }) => layer.id === 'a9s-polygons-image').props.data;
+    const polygonRows = layers.find((layer: { id: string }) => layer.id === 'a9s-polygons-image-0').props.data;
     expect(polygonRows[0].style.fillColor).toEqual([255, 0, 0, 255]);
 
     store.updateTarget(annotation.target);
