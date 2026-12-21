@@ -9,106 +9,103 @@ interface Row {
 
 }
 
-const seed = (ids: string[], opts = {}) => {
-  const rows = createRowStore<Row>(row => row.id, opts);
-  rows.upsertMany(ids.map((id, i) => ({ id, value: i + 1 })));
-  rows.consumeDirty();
-  return rows;
-}
+// 5 rows in chunks of 2: [a, b] [c, d] [e]
+const fiveRows = () => {
+  const store = createRowStore<Row>(row => row.id, 2);
+  store.upsertMany(['a', 'b', 'c', 'd', 'e'].map((id, i) => ({ id, value: i })));
+  return store;
+};
+
+const ids = (chunk: readonly Row[] | undefined) => chunk?.map(row => row.id);
 
 describe('row store', () => {
-  it('updates one row in place and reports only its dirty range', () => {
-    const rows = seed(['a', 'b', 'c']);
+  it('splits rows into chunks and keeps their identity while nothing changes', () => {
+    const store = fiveRows();
+    const chunks = store.chunks();
 
-    const data = rows.data();
-    rows.upsert('b', { id: 'b', value: 20 });
+    expect(chunks.map(ids)).toEqual([['a', 'b'], ['c', 'd'], ['e']]);
 
-    expect(rows.data()).toBe(data);
-    expect(rows.consumeDirty()).toEqual([{ startRow: 1, endRow: 2 }]);
+    const again = store.chunks();
+    expect(again[0]).toBe(chunks[0]);
+    expect(again[1]).toBe(chunks[1]);
+    expect(again[2]).toBe(chunks[2]);
   });
 
-  it('merges adjacent dirty rows into ranges', () => {
-    const rows = seed(['a', 'b', 'c', 'd']);
+  it('replaces only the chunk containing an edited row', () => {
+    const store = fiveRows();
+    const before = [...store.chunks()];
 
-    rows.upsert('a', { id: 'a', value: 10 });
-    rows.upsert('b', { id: 'b', value: 20 });
-    rows.upsert('d', { id: 'd', value: 40 });
+    store.upsert('c', { id: 'c', value: 99 });
+    const after = store.chunks();
 
-    expect(rows.consumeDirty()).toEqual([
-      { startRow: 0, endRow: 2 },
-      { startRow: 3, endRow: 4 }
-    ]);
-    expect(rows.consumeDirty()).toEqual([]);
+    expect(after[0]).toBe(before[0]);
+    expect(after[1]).not.toBe(before[1]);
+    expect(after[1]?.[0]).toEqual({ id: 'c', value: 99 });
+    expect(before[1]?.[0]).toEqual({ id: 'c', value: 2 });
+    expect(after[2]).toBe(before[2]);
   });
 
-  it('uses a new array reference, updates the moved row index and forces a full update on removal', () => {
-    const rows = seed(['a', 'b', 'c']);
+  it('swap-removes: replaces the removed row\'s chunk and the last chunk, nothing else', () => {
+    const store = fiveRows();
+    const before = [...store.chunks()];
 
-    const data = rows.data();
-    rows.remove('b');
+    store.remove('a');
+    const after = store.chunks();
 
-    expect(rows.data()).not.toBe(data);
-    expect(rows.data()).toEqual([{ id: 'a', value: 1 }, { id: 'c', value: 3 }]);
-    expect(rows.indexOf('c')).toBe(1);
-    expect(rows.has('b')).toBe(false);
-    expect(rows.consumeDirty()).toBeNull();
-    expect(rows.consumeDirty()).toEqual([]);
+    expect(after.map(ids)).toEqual([['e', 'b'], ['c', 'd']]);
+    expect(after[1]).toBe(before[1]);
+    expect(after[0]).not.toBe(before[0]);
+    expect(store.locate('e')).toEqual({ chunk: 0, index: 0 });
+    expect(store.has('a')).toBe(false);
   });
 
-  it('forces a full update when the last row is removed', () => {
-    const rows = seed(['a', 'b']);
+  it('drops a chunk when its last row is removed', () => {
+    const store = fiveRows();
+    store.chunks();
 
-    rows.remove('b');
+    store.remove('e');
 
-    expect(rows.data()).toEqual([{ id: 'a', value: 1 }]);
-    expect(rows.consumeDirty()).toBeNull();
+    expect(store.chunks().map(ids)).toEqual([['a', 'b'], ['c', 'd']]);
   });
 
-  it('forces a full update when a row is appended', () => {
-    const rows = seed(['a']);
+  it('locates rows by chunk and index within the chunk', () => {
+    const store = fiveRows();
 
-    rows.upsert('b', { id: 'b', value: 2 });
-
-    expect(rows.indexOf('b')).toBe(1);
-    expect(rows.consumeDirty()).toBeNull();
+    expect(store.locate('a')).toEqual({ chunk: 0, index: 0 });
+    expect(store.locate('d')).toEqual({ chunk: 1, index: 1 });
+    expect(store.locate('e')).toEqual({ chunk: 2, index: 0 });
+    expect(store.locate('missing')).toBeUndefined();
   });
 
-  it('replaces existing rows in upsertMany without a structural change', () => {
-    const rows = seed(['a', 'b', 'c']);
+  it('replaces rows with an existing id in upsertMany instead of duplicating them', () => {
+    const store = fiveRows();
 
-    rows.upsertMany([{ id: 'c', value: 30 }, { id: 'a', value: 10 }]);
+    store.upsertMany([{ id: 'b', value: 50 }, { id: 'f', value: 6 }]);
 
-    expect(rows.data()).toEqual([
-      { id: 'a', value: 10 },
-      { id: 'b', value: 2 },
-      { id: 'c', value: 30 }
-    ]);
-    expect(rows.size()).toBe(3);
-    expect(rows.consumeDirty()).toEqual([
-      { startRow: 0, endRow: 1 },
-      { startRow: 2, endRow: 3 }
-    ]);
+    expect(store.size()).toBe(6);
+    expect(store.chunks()[0]?.[1]).toEqual({ id: 'b', value: 50 });
+    expect(store.chunks().map(ids)).toEqual([['a', 'b'], ['c', 'd'], ['e', 'f']]);
   });
 
-  it('forces a full update when an in-place replace changes the vertex layout', () => {
-    const rows = seed(['a', 'b'], { layoutKey: (row: Row) => row.value > 100 ? 2 : 1 });
+  it('starts a new chunk when the last one is full, and clears completely', () => {
+    const store = fiveRows();
+    store.upsert('f', { id: 'f', value: 5 });
+    store.upsert('g', { id: 'g', value: 6 });
 
-    rows.upsert('a', { id: 'a', value: 5 });
-    expect(rows.consumeDirty()).toEqual([{ startRow: 0, endRow: 1 }]);
+    expect(store.chunks().map(ids)).toEqual([['a', 'b'], ['c', 'd'], ['e', 'f'], ['g']]);
 
-    rows.upsert('a', { id: 'a', value: 500 });
-    expect(rows.consumeDirty()).toBeNull();
-
-    rows.upsertMany([{ id: 'b', value: 200 }]);
-    expect(rows.consumeDirty()).toBeNull();
+    store.clear();
+    expect(store.chunks()).toEqual([]);
+    expect(store.size()).toBe(0);
   });
 
-  it('forces a full update on clear', () => {
-    const rows = seed(['a', 'b']);
+  it('ignores removal of an unknown id', () => {
+    const store = fiveRows();
+    const before = [...store.chunks()];
 
-    rows.clear();
+    store.remove('missing');
 
-    expect(rows.size()).toBe(0);
-    expect(rows.consumeDirty()).toBeNull();
+    expect(store.chunks()[0]).toBe(before[0]);
+    expect(store.chunks()[2]).toBe(before[2]);
   });
 });
