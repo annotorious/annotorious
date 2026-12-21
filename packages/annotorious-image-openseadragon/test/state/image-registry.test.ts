@@ -212,7 +212,7 @@ describe('single-image registration', () => {
 
     const annotation = sourceLessAnnotation();
     store.addAnnotation(annotation);
-    store.addDraft({ draftId: 'draft', target: { selector: annotation.target.selector }, bodies: [] });
+    store.startDraft({ draftId: 'draft', target: { selector: annotation.target.selector }, bodies: [] });
 
     remove(first);
     const replacement = image();
@@ -223,7 +223,7 @@ describe('single-image registration', () => {
 
     store.updateTarget({ ...annotation.target, source: 'first' });
     expect(registry.resolveSource(undefined)).toBeNull();
-    store.deleteDraft('draft');
+    store.cancelDraft('draft');
     expect(registry.resolveSource(undefined)).toBe(registry.getSource(replacement));
     registry.destroy();
     warn.mockRestore();

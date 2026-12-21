@@ -30,10 +30,10 @@ describe('createAnnotations', () => {
   it('follows drafts and promotion', () => {
     const { store, drafts, annotations, dispose } = setup();
 
-    store.addDraft(draft('a'));
+    store.startDraft(draft('a'));
     flush();
 
-    store.addDraft(draft('b', 100));
+    store.startDraft(draft('b', 100));
     flush();
 
     expect(draftIds(drafts())).toEqual(['a', 'b']);

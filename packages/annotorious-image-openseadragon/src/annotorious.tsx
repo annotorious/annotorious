@@ -90,6 +90,7 @@ export const createOpenSeadragonAnnotator = <
   type U = UserOf<I>;
 
   const opts = fillDefaults<I, E>(options, {
+    draftPromotion: 'auto',
     drawingEnabled: true,
     drawingMode: 'drag',
     undoRedoKeys: true,
@@ -97,6 +98,7 @@ export const createOpenSeadragonAnnotator = <
   });
 
   const settings = buildAnnotatorSettings({
+    draftPromotion: opts.draftPromotion,
     drawingEnabled: opts.drawingEnabled,
     drawingMode: opts.drawingMode,
     multiSelect: opts.multiSelect,

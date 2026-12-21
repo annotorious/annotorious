@@ -1,6 +1,6 @@
 import type { RuntimeAnnotation, RuntimeDraftAnnotation } from '../model';
 import { diffAnnotations } from '../utils';
-import { createDraftStore } from './annotation-store-drafts';
+import { createDraftStore, type DraftInput } from './annotation-store-drafts';
 import {
   normalizeAnnotation,
   partitionAddUpdate,
@@ -9,12 +9,12 @@ import {
 import {
   Origin,
   shouldNotify,
-  type AnnotationPromotion,
-  type ChangeSet,
   type StoreChangeEvent,
   type StoreObserver,
   type StoreObserveOptions,
-  type Update
+  type Update,
+  type AnnotationChanges,
+  type DraftChanges
 } from './annotation-store-observer';
 
 type AnnotationBodyIdentifier = { id: string, annotationId: string };
@@ -33,6 +33,8 @@ export const createAnnotationStore = <
   const observers: StoreObserver<T, D>[] = [];
   const draftStore = createDraftStore<D>();
 
+  /** Event emission **/
+
   const observe = (
     onChange: { (event: StoreChangeEvent<T, D>): void },
     options: StoreObserveOptions = {}
@@ -48,9 +50,8 @@ export const createAnnotationStore = <
 
   const emit = (
     origin: Origin,
-    annotationChanges: ChangeSet<T, Update<T>> = {},
-    draftChanges: ChangeSet<D> = {},
-    promotion?: AnnotationPromotion<T>
+    annotationChanges: Partial<AnnotationChanges<T>> = {},
+    draftChanges: Partial<DraftChanges<D>> = {}
   ) => {
     const event: StoreChangeEvent<T, D> = {
       origin,
@@ -59,12 +60,13 @@ export const createAnnotationStore = <
         updated: annotationChanges.updated || [],
         deleted: annotationChanges.deleted || [],
         drafts: {
-          created: draftChanges.created || [],
+          started: draftChanges.started || [],
           updated: draftChanges.updated || [],
-          deleted: draftChanges.deleted || []
+          canceled: draftChanges.canceled || [],
+          completed: draftChanges.completed || [],
+          promoted: draftChanges.promoted || []
         }
-      },
-      ...(promotion ? { promotion } : {})
+      }
     };
 
     observers.forEach(observer => {
@@ -73,148 +75,41 @@ export const createAnnotationStore = <
     });
   }
 
-  const addDraft = (input: Parameters<typeof draftStore.addDraft>[0], origin = Origin.LOCAL) => {
+  /** Drafts **/
+
+  const startDraft = (input: DraftInput<D>, origin = Origin.LOCAL) => {
     const draft = draftStore.addDraft(input);
-    emit(origin, {}, { created: [draft] });
+    emit(origin, {}, { started: [draft] });
     return draft;
   }
 
   const updateDraft = (draft: D, origin = Origin.LOCAL) => {
-    const oldValue = draftStore.getDraft(draft.draftId);
-    if (!oldValue)
-      throw new Error(`Cannot update draft ${draft.draftId} - does not exist`);
-
-    const updated = draftStore.updateDraft(draft);
-    emit(origin, {}, { updated: [{ oldValue, newValue: updated }] });
-    return updated;
+    const update = draftStore.updateDraft(draft);
+    emit(origin, {}, { updated: [update] });
+    return update.newValue;
   }
 
-  const deleteDraft = (draftId: string, origin = Origin.LOCAL) => {
-    const deleted = draftStore.deleteDraft(draftId);
-    if (deleted)
-      emit(origin, {}, { deleted: [deleted] });
+  const cancelDraft = (draftId: string, origin = Origin.LOCAL) => {
+    const canceled = draftStore.clearDraft(draftId);
+    if (canceled)
+      emit(origin, {}, { canceled: [canceled] });
   }
 
-  const clearDrafts = (origin = Origin.LOCAL) => {
-    const deleted = draftStore.clearDrafts();
-    if (deleted.length > 0)
-      emit(origin, {}, { deleted });
+  const cancelDrafts = (origin = Origin.LOCAL) => {
+    const canceled = draftStore.clearDrafts();
+    if (canceled.length > 0)
+      emit(origin, {}, { canceled });
+  }
+
+  const completeDraft = (draftId: string, origin = Origin.LOCAL): D => {
+    const { draft, changed } = draftStore.completeDraft(draftId);
+    if (changed)
+      emit(origin, {}, { completed: [draft] });
+    return draft;
   }
 
   const getDraft = draftStore.getDraft;
   const getDrafts = draftStore.getDrafts;
-
-  const insertOneAnnotation = (annotation: T) => {
-    annotationIndex.set(annotation.id, annotation);
-    annotation.bodies.forEach(b => bodyIndex.set(b.id, annotation.id));
-  }
-
-  const addAnnotation = (
-    annotation: Omit<T, 'id'> & { id?: T['id'] | undefined },
-    origin = Origin.LOCAL
-  ): T => {
-    const prepared = normalizeAnnotation(annotation);
-    if (annotationIndex.has(prepared.id)) {
-      throw Error(`Cannot add annotation ${prepared.id} - exists already`);
-    }
-
-    insertOneAnnotation(prepared);
-    emit(origin, { created: [prepared] });
-    return prepared;
-  }
-
-  const updateOneAnnotation = (annotation: T) => {
-    const oldValue = annotationIndex.get(annotation.id);
-    if (oldValue) {
-      const updated = sanitize(annotation);
-      const update: Update<T> = diffAnnotations(oldValue, updated);
-
-      annotationIndex.set(updated.id, updated);
-
-      oldValue.bodies.forEach(b => bodyIndex.delete(b.id));
-      updated.bodies.forEach(b => bodyIndex.set(b.id, updated.id));
-
-      return update;
-    } else {
-      console.warn(`Cannot update annotation ${annotation.id} - does not exist`);
-    }
-  }
-
-  const updateAnnotation = (annotation: T, origin = Origin.LOCAL) => {
-    const update = updateOneAnnotation(annotation);
-    if (update)
-      emit(origin, { updated: [update] })
-  }
-
-  const upsertAnnotation = (annotation: T, origin = Origin.LOCAL): T => {
-    const exists = Boolean(annotationIndex.get(annotation.id));
-    if (exists) {
-      updateAnnotation(annotation, origin);
-      return annotationIndex.get(annotation.id)!;
-    } else {
-      return addAnnotation(annotation, origin);
-    }
-  }
-
-  const updateAnnotations = (annotations: T[], origin = Origin.LOCAL) => {
-    const updated = annotations.reduce((updated, annotation) => {
-      const u = updateOneAnnotation(annotation);
-      return u ? [...updated, u] : updated;
-    }, [] as Update<T>[]);
-
-    if (updated.length > 0)
-      emit(origin, { updated });
-  }
-
-  /**
-   * Merges the given annotations into the store without touching anything else.
-   *
-   * For each input annotation:
-   * - if an annotation with the same id already exists, it is updated in place;
-   * - otherwise, it is inserted as a new annotation.
-   *
-   * Annotations already in the store whose ids are absent from the input are
-   * left untouched. Use this when you have a partial delta to apply on top of
-   * the current state — for example, when redoing a creation or undoing a
-   * deletion in the undo stack.
-   *
-   * Emits a single change event with `created` and `updated` populated.
-   *
-   * @see replaceAnnotations for the "mirror this exact list" variant that also deletes.
-   */
-  const upsertAnnotations = (annotations: T[], origin = Origin.LOCAL): T[] => {
-    const { all, toAdd, toUpdate } = partitionAddUpdate(annotations, annotationIndex);
-
-    const updated = toUpdate.map(a => updateOneAnnotation(a)!).filter(Boolean);
-    toAdd.forEach(insertOneAnnotation);
-
-    emit(origin, { created: toAdd, updated });
-    return all.map(annotation => annotationIndex.get(annotation.id)!);
-  }
-
-  const addBody = (body: T['bodies'][number], origin = Origin.LOCAL) => {
-    const oldValue = annotationIndex.get(body.annotationId);
-    if (oldValue) {
-      const newValue = { 
-        ...oldValue,
-        bodies: [ ...oldValue.bodies, body ]
-      };
-
-      annotationIndex.set(oldValue.id, newValue);
-
-      bodyIndex.set(body.id, newValue.id);
-
-      const update: Update<T> = {
-        oldValue, newValue, bodiesCreated: [ body ]
-      };
-
-      emit(origin, { updated: [update] });
-    } else {
-      console.warn(`Attempt to add body to missing annotation: ${body.annotationId}`);
-    }
-  }
-
-  const getAnnotations = () => [...annotationIndex.values()];
 
   /**
    * Promotes a draft to annotation, assigning a new ID. If an annotation 
@@ -249,14 +144,62 @@ export const createAnnotationStore = <
     if (annotationIndex.has(promoted.id))
       throw new Error(`Cannot promote draft to annotation ${promoted.id} - exists already`);
 
-    const consumedDraft = draftStore.takeDraft(draftId);
+    const consumedDraft = draftStore.clearDraft(draftId);
     if (!consumedDraft)
       throw new Error(`Cannot promote draft ${draftId} - does not exist`);
 
     insertOneAnnotation(promoted);
 
-    emit(origin, { created: [promoted] }, { deleted: [consumedDraft] }, { draftId, annotation: promoted });
+    emit(
+      origin, 
+      { created: [promoted] }, 
+      { promoted: [{ draft: consumedDraft, annotationId: promoted.id }] }
+    );
+
     return promoted;
+  }
+
+  /** Annotations **/
+
+  const insertOneAnnotation = (annotation: T) => {
+    annotationIndex.set(annotation.id, annotation);
+    annotation.bodies.forEach(b => bodyIndex.set(b.id, annotation.id));
+  }
+
+  const addAnnotation = (
+    annotation: Omit<T, 'id'> & { id?: T['id'] | undefined },
+    origin = Origin.LOCAL
+  ): T => {
+    const prepared = normalizeAnnotation(annotation);
+    if (annotationIndex.has(prepared.id)) {
+      throw Error(`Cannot add annotation ${prepared.id} - exists already`);
+    }
+
+    insertOneAnnotation(prepared);
+    emit(origin, { created: [prepared] });
+    return prepared;
+  }
+
+  const addBody = (body: T['bodies'][number], origin = Origin.LOCAL) => {
+    const oldValue = annotationIndex.get(body.annotationId);
+    if (oldValue) {
+      const newValue = { 
+        ...oldValue,
+        bodies: [ ...oldValue.bodies, body ]
+      };
+
+      annotationIndex.set(oldValue.id, newValue);
+
+      bodyIndex.set(body.id, newValue.id);
+
+      const update: Update<T> = {
+        oldValue, newValue, bodiesCreated: [ body ]
+      };
+
+      emit(origin, { updated: [update] });
+    } else {
+      console.warn(`Attempt to add body to missing annotation: ${body.annotationId}`);
+    }
   }
 
   /** Clears both persisted annotations and transient drafts. */
@@ -268,43 +211,7 @@ export const createAnnotationStore = <
     const deletedDrafts = draftStore.clearDrafts();
 
     if (deletedAnnotations.length > 0 || deletedDrafts.length > 0)
-      emit(origin, { deleted: deletedAnnotations }, { deleted: deletedDrafts });
-  }
-
-  /**
-   * Replaces the store's contents with the given annotations, preserving the
-   * identity of any annotation that survives the replacement.
-   *
-   * For each annotation currently in the store:
-   * - if its id is in the input, the existing entry is updated in place — so
-   *   observers (including the selection state) keep their reference;
-   * - if its id is absent from the input, the entry is deleted.
-   *
-   * Annotations in the input that don't yet exist in the store are inserted.
-   *
-   * Use this when you have an authoritative full list of annotations and need
-   * the store to mirror it. Unlike clearing and reinserting the entire list, this
-   * preserves selection and any other state keyed on annotation id for
-   * annotations that survive.
-   *
-   * Emits a single change event with `created`, `updated`, and `deleted` populated.
-   *
-   * @see upsertAnnotations for the "merge in" variant that never deletes.
-   */
-  const replaceAnnotations = (annotations: T[], origin = Origin.LOCAL): T[] => {
-    const { all, toAdd, toUpdate } = partitionAddUpdate(annotations, annotationIndex);
-
-    const incomingIds = new Set([...toAdd, ...toUpdate].map(a => a.id));
-    const deleted = [...annotationIndex.keys()]
-      .filter(id => !incomingIds.has(id))
-      .map(id => deleteOneAnnotation(id)!)
-      .filter(Boolean);
-
-    const updated = toUpdate.map(a => updateOneAnnotation(a)!).filter(Boolean);
-    toAdd.forEach(insertOneAnnotation);
-
-    emit(origin, { created: toAdd, updated, deleted });
-    return all.map(annotation => annotationIndex.get(annotation.id)!);
+      emit(origin, { deleted: deletedAnnotations }, { canceled: deletedDrafts });
   }
 
   const deleteOneAnnotation = (id: string) => {
@@ -383,6 +290,8 @@ export const createAnnotationStore = <
     return a ? {...a} : undefined;
   }
 
+  const getAnnotations = () => [...annotationIndex.values()];
+
   const getBody = (id: string): T['bodies'][number] | undefined => {
     const annotationId = bodyIndex.get(id);
     if (annotationId) {
@@ -396,6 +305,75 @@ export const createAnnotationStore = <
     } else {
       console.warn(`Attempt to retrieve missing body: ${id}`);
     }
+  }
+
+  /**
+   * Replaces the store's contents with the given annotations, preserving the
+   * identity of any annotation that survives the replacement.
+   *
+   * For each annotation currently in the store:
+   * - if its id is in the input, the existing entry is updated in place — so
+   *   observers (including the selection state) keep their reference;
+   * - if its id is absent from the input, the entry is deleted.
+   *
+   * Annotations in the input that don't yet exist in the store are inserted.
+   *
+   * Use this when you have an authoritative full list of annotations and need
+   * the store to mirror it. Unlike clearing and reinserting the entire list, this
+   * preserves selection and any other state keyed on annotation id for
+   * annotations that survive.
+   *
+   * Emits a single change event with `created`, `updated`, and `deleted` populated.
+   *
+   * @see upsertAnnotations for the "merge in" variant that never deletes.
+   */
+  const replaceAnnotations = (annotations: T[], origin = Origin.LOCAL): T[] => {
+    const { all, toAdd, toUpdate } = partitionAddUpdate(annotations, annotationIndex);
+
+    const incomingIds = new Set([...toAdd, ...toUpdate].map(a => a.id));
+    const deleted = [...annotationIndex.keys()]
+      .filter(id => !incomingIds.has(id))
+      .map(id => deleteOneAnnotation(id)!)
+      .filter(Boolean);
+
+    const updated = toUpdate.map(a => updateOneAnnotation(a)!).filter(Boolean);
+    toAdd.forEach(insertOneAnnotation);
+
+    emit(origin, { created: toAdd, updated, deleted });
+    return all.map(annotation => annotationIndex.get(annotation.id)!);
+  }
+
+  const updateOneAnnotation = (annotation: T) => {
+    const oldValue = annotationIndex.get(annotation.id);
+    if (oldValue) {
+      const updated = sanitize(annotation);
+      const update: Update<T> = diffAnnotations(oldValue, updated);
+
+      annotationIndex.set(updated.id, updated);
+
+      oldValue.bodies.forEach(b => bodyIndex.delete(b.id));
+      updated.bodies.forEach(b => bodyIndex.set(b.id, updated.id));
+
+      return update;
+    } else {
+      console.warn(`Cannot update annotation ${annotation.id} - does not exist`);
+    }
+  }
+
+  const updateAnnotation = (annotation: T, origin = Origin.LOCAL) => {
+    const update = updateOneAnnotation(annotation);
+    if (update)
+      emit(origin, { updated: [update] })
+  }
+
+  const updateAnnotations = (annotations: T[], origin = Origin.LOCAL) => {
+    const updated = annotations.reduce((updated, annotation) => {
+      const u = updateOneAnnotation(annotation);
+      return u ? [...updated, u] : updated;
+    }, [] as Update<T>[]);
+
+    if (updated.length > 0)
+      emit(origin, { updated });
   }
 
   const updateOneBody = (oldBodyId: AnnotationBodyIdentifier, newBody: T['bodies'][number]) => {
@@ -480,35 +458,72 @@ export const createAnnotationStore = <
       emit(origin, { updated });
   }
 
+  const upsertAnnotation = (annotation: T, origin = Origin.LOCAL): T => {
+    const exists = Boolean(annotationIndex.get(annotation.id));
+    if (exists) {
+      updateAnnotation(annotation, origin);
+      return annotationIndex.get(annotation.id)!;
+    } else {
+      return addAnnotation(annotation, origin);
+    }
+  }
+
+  /**
+   * Merges the given annotations into the store without touching anything else.
+   *
+   * For each input annotation:
+   * - if an annotation with the same id already exists, it is updated in place;
+   * - otherwise, it is inserted as a new annotation.
+   *
+   * Annotations already in the store whose ids are absent from the input are
+   * left untouched. Use this when you have a partial delta to apply on top of
+   * the current state — for example, when redoing a creation or undoing a
+   * deletion in the undo stack.
+   *
+   * Emits a single change event with `created` and `updated` populated.
+   *
+   * @see replaceAnnotations for the "mirror this exact list" variant that also deletes.
+   */
+  const upsertAnnotations = (annotations: T[], origin = Origin.LOCAL): T[] => {
+    const { all, toAdd, toUpdate } = partitionAddUpdate(annotations, annotationIndex);
+
+    const updated = toUpdate.map(a => updateOneAnnotation(a)!).filter(Boolean);
+    toAdd.forEach(insertOneAnnotation);
+
+    emit(origin, { created: toAdd, updated });
+    return all.map(annotation => annotationIndex.get(annotation.id)!);
+  }
+
 	return {
     addAnnotation,
     addBody,
-    addDraft,
-    getAnnotations,
-    getDrafts,
-    deleteAnnotations,
-    deleteBodies,
-    updateAnnotations,
-    updateBodies,
-    updateTargets,
-    upsertAnnotations,
+    cancelDraft,
+    cancelDrafts,
     clear,
-    clearDrafts,
+    completeDraft,
     deleteAnnotation,
+    deleteAnnotations,
     deleteBody,
-    deleteDraft,
+    deleteBodies,
     getAnnotation,
+    getAnnotations,
     getBody,
     getDraft,
+    getDrafts,
     observe,
     promoteDraft,
     replaceAnnotations,
+    startDraft,
     unobserve,
     updateAnnotation,
+    updateAnnotations,
     updateBody,
+    updateBodies,
     updateDraft,
     updateTarget,
-    upsertAnnotation
+    updateTargets,
+    upsertAnnotation,
+    upsertAnnotations
 	};
 
 }

@@ -34,9 +34,9 @@ export const PointTool = (props: DrawingToolProps) => {
       geometry: { x, y, bounds: { minX: x, minY: y, maxX: x, maxY: y } }
     };
 
+    props.onStart(point);
     evt.stopImmediatePropagation();
-    
-    props.onCreate(point);
+    props.onComplete(point);
   }
 
   const onPointerCancel = (event: Event) => {

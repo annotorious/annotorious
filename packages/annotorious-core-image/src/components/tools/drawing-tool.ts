@@ -21,6 +21,16 @@ export interface DrawingToolProps {
 
   addEventListener(type: string, fn: EventListener, capture?: boolean): void;
 
-  onCreate(shape: Shape): void;
+  /** User started drawing **/
+  onStart(shape: Shape): void;
+
+  /** User updated the shape (during drawing) **/
+  onUpdate(shape: Shape): void;
+
+  /** User canceled drawing **/
+  onCancel(): void;
+
+  /** User completed drawing **/
+  onComplete(shape: Shape): void;
 
 }

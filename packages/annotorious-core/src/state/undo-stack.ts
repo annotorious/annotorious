@@ -1,8 +1,8 @@
 import { createNanoEvents, type Unsubscribe } from 'nanoevents';
 import type { RuntimeAnnotation, RuntimeDraftAnnotation } from '../model';
 import type { AnnotationStore } from './annotation-store';
-import { mergeChanges, Origin } from './annotation-store-observer';
-import type { ChangeSet, StoreChangeEvent, Update } from './annotation-store-observer';
+import { mergeAnnotationChanges, Origin } from './annotation-store-observer';
+import type { AnnotationChanges, StoreChangeEvent, Update } from './annotation-store-observer';
 
 // Duration with fast successive changes get merged 
 // with the last event in the stack, rather than getting stacked
@@ -29,15 +29,15 @@ export interface UndoStack<T extends RuntimeAnnotation> {
 
 export interface UndoStackEvents<T extends RuntimeAnnotation> {
 
-  redo(change: ChangeSet<T>): void;
+  redo(change: AnnotationChanges<T>): void;
 
-  undo(change: ChangeSet<T>): void;
+  undo(change: AnnotationChanges<T>): void;
 
 }
 
 export interface History<T extends RuntimeAnnotation> {
 
-  changes: ChangeSet<T>[];
+  changes: AnnotationChanges<T>[];
   
   pointer: number;
 
@@ -50,7 +50,7 @@ export const createUndoStack = <
 
   const emitter = createNanoEvents<UndoStackEvents<T>>();
 
-  const changeStack: ChangeSet<T>[] = history?.changes || [];
+  const changeStack: AnnotationChanges<T>[] = history?.changes || [];
 
   let pointer = history ? history.pointer : - 1;
 
@@ -63,9 +63,11 @@ export const createUndoStack = <
       return;
 
     // History tracks annotation changes, not draft lifecycle events.
-    const { drafts, ...changes } = event.changes;
-    if (!changes.created?.length && !changes.updated?.length && !changes.deleted?.length)
+    const { created, updated, deleted } = event.changes;
+    if (!created.length && !updated.length && !deleted.length)
       return;
+
+    const changes: AnnotationChanges<T> = { created, updated, deleted };
 
     const now = performance.now();
     const canMerge = lastEvent !== undefined &&
@@ -74,7 +76,7 @@ export const createUndoStack = <
       pointer === changeStack.length - 1;
 
     if (canMerge) {
-      const merged = mergeChanges(changeStack[pointer]!, changes);
+      const merged = mergeAnnotationChanges(changeStack[pointer]!, changes);
 
       const noChange = !merged.created?.length && !merged.updated?.length && !merged.deleted?.length;
       if (noChange) {

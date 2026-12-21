@@ -50,7 +50,7 @@ describe('createImageAnnotationStore', () => {
 
   it('indexes a draft promoted without an annotation payload', () => {
     const store = createImageAnnotationStore();
-    const draft = store.addDraft({
+    const draft = store.startDraft({
       draftId: 'draft-1',
       target: { selector: rectangle('example').target.selector },
       bodies: []

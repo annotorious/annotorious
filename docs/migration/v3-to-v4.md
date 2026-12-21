@@ -18,8 +18,8 @@ Most applications only need to touch a few places. At a glance:
 | [Timestamps](#timestamps) | `created`/`modified` are ISO 8601 strings, not `Date` objects | you read, write or persist these fields |
 | [User model](#user-model) | `isGuest` removed, optional `type` added | you use `User.isGuest` |
 | [TypeScript types](#typescript-types) | `Annotation` type is now enforced on all relevant API methods | you use TypeScript and customize your annotation data |
-| [Store observation](#store-observation-and-drafts) | Change events include `drafts`; new `scope` option | you observe the internal store |
-| [Promoting drafts](#promoting-drafts-opt-in) | New, opt-in: control when drafts become annotations | nothing to do. Only relevant if you want to manage the draft lifecycle yourself |
+| [Store observation](#store-observation-and-drafts) | Change events include `drafts`; new `scope` option; `state` removed | you observe the internal store |
+| [Promoting drafts](#promoting-drafts) | New, opt-in: control when drafts become annotations | nothing to do. Only relevant if you want to manage the draft lifecycle yourself |
 
 ## Upgrading
 
@@ -197,8 +197,6 @@ Annotation<S, U extends User>
 
 The type parameters default to `ImageAnnotation` and `User` respectively, so existing code continues to compile. This will only affect you if you maintained your own, customized, Annotation subtype model.
 
-<!-- TODO: the overview says the type is "now enforced on all relevant API methods", but this section does not show what that means in practice. Add a before/after for custom annotation types. Also check the wording: `S` is described as the selector type, but its default is `ImageAnnotation`. -->
-
 ### Store observation and drafts
 
 These changes are mostly additive, but they can affect code that observes the store or handles draft annotations.
@@ -223,9 +221,13 @@ store.observe(onChange, { scope: 'annotations' });
 
 **How to migrate:** The default is `'all'`, so observers now also receive draft changes. If your observer should only react to completed annotations, set `scope: 'annotations'` explicitly.
 
-<!-- TODO: clarify whether existing observers can now fire for events that contain only draft changes (i.e. with empty `created`/`updated`/`deleted`). If so, say so here. -->
+#### `state` removed
 
-## Promoting drafts (opt-in)
+The `state` field, which returned all annotations in the store at the time, was removed from the `StoreChangeEvent`.
+
+**How to migrate:** if you need to access the current annotations at the time the event handler gets called, use `store.all()` inside the handler.
+
+## Promoting drafts
 
 > [!NOTE]
 > **No action required.** v4 behaves like v3 by default: as soon as the user finishes drawing a shape (e.g. releases the mouse after dragging a rectangle), the draft is turned into an annotation automatically. This section only applies if you want to control that step yourself.
@@ -252,18 +254,14 @@ A draft that is never promoted is discarded on the next draw.
 
 ### Knowing when a draft is ready
 
-A draft is ready to be promoted once the user has finished drawing it. The store reports this through a `completed` list in the `drafts` field of the change event, next to the existing `created`, `updated` and `deleted` lists:
+A draft is ready to be promoted once the user has finished drawing it. The store reports this through a `completed` list in the `drafts` field of the change event, next to the existing `started`, `updated`, `canceled` and `promoted` lists:
 
 ```ts
 store.observe(({ changes }) => {
-  const ready = changes.drafts?.completed ?? [];
+  const { completed } = changes.drafts;
   // Drafts the user has finished drawing. Promote or reject them now.
 }, { scope: 'drafts' });
 ```
-
-In `'auto'` mode, `completed` is reported as well. The draft is then promoted immediately.
-
-<!-- TODO: PROPOSED API. The `completed` list does not exist yet. Confirm the name and shape before release, and update this section accordingly. -->
 
 ### `store.promoteDraft()`
 
@@ -291,13 +289,9 @@ store.promoteDraft(draftId, {
 });
 ```
 
-<!-- TODO: confirm the merge semantics: shallow (top-level fields such as `bodies` or `target` replace the draft's) or deep? Document the answer here. -->
-
 ### Rejecting a draft
 
-To reject a draft, don't promote it. Delete it instead. This is reported as a `deleted` change in the `drafts` field, the same as when a user cancels drawing (for example by pressing Escape), or when your application deletes a draft programmatically.
-
-<!-- TODO: add the name of the method that deletes a draft. -->
+To reject a draft, don't promote it. Cancel it instead. This is reported as a `canceled` change in the `drafts` field, the same as when a user cancels drawing (for example by pressing Escape), or when your application deletes a draft programmatically.
 
 ### Putting it together
 
@@ -305,7 +299,7 @@ A typical controlled workflow: wait for a completed draft, check it, save it to 
 
 ```ts
 store.observe(async ({ changes }) => {
-  for (const draft of changes.drafts?.completed ?? []) {
+  for (const draft of changes.drafts.completed) {
     if (!isValid(draft)) {
       // Reject: delete the draft instead of promoting it
       continue;
@@ -319,20 +313,18 @@ store.observe(async ({ changes }) => {
 
 ### Observing promotions
 
-The store change event includes a `promotion` field that links the deleted draft and the created annotation explicitly:
+The draft changes object includes a `promoted` field that links promoted drafts to the ID of the created annotation:
 
 ```ts
 store.observe(({ changes }) => {
-  if (changes.promotion) {
-    const { draftId, annotation } = changes.promotion;
-    // The draft was deleted and the annotation was created in this same event
+  for (const promotion of changes.drafts.promoted) {
+    const { draft, annotationId } = promotion;
+    // The draft was promoted and the annotation was created in its place
   }
 });
 ```
 
 Use this to distinguish a promotion from an unrelated delete and create that happen to share the same event.
-
-<!-- TODO: confirm whether `promotion` is also set when drafts are promoted automatically (the default). -->
 
 ## Need help?
 

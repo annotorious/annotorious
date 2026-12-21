@@ -197,11 +197,15 @@ export const buildImageRegistry = (
   }
 
   const trackSourceLessAnnotations = ({ changes }: StoreChangeEvent<RuntimeImageAnnotation, RuntimeDraftAnnotation>) => {
-    const removedSourceLess = changes.deleted?.some(annotation => annotation.target.source === undefined) ||
-      changes.updated?.some(({ oldValue, newValue }) =>
+    const { deleted, updated, drafts } = changes;
+
+    const removedSourceLess = 
+      deleted.some(annotation => annotation.target.source === undefined) ||
+      updated.some(({ oldValue, newValue }) =>
         oldValue.target.source === undefined && newValue.target.source !== undefined) ||
-      changes.drafts.deleted?.some(isSourceLessDraft) ||
-      changes.drafts.updated?.some(({ oldValue, newValue }) =>
+      drafts.canceled.some(isSourceLessDraft) ||
+      drafts.promoted.some(({ draft }) => isSourceLessDraft(draft)) ||
+      drafts.updated?.some(({ oldValue, newValue }) =>
         isSourceLessDraft(oldValue) && !isSourceLessDraft(newValue));
     if (!removedSourceLess) return;
 

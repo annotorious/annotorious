@@ -246,14 +246,17 @@ describe('OpenSeadragon pointer handling', () => {
   it('lets a polygon consume vertex clicks over existing annotations', () => {
     setup(true, 'drag', 'polygon');
     const toolHandlers = new Map<string, EventListener>();
-    const onCreate = vi.fn();
+    const onComplete = vi.fn();
     const dispose = createRoot(dispose => {
       PolygonTool({
         drawingMode: 'drag',
         viewportScale: 1,
         transform: { toImageCoordinates: event => [event.clientX, event.clientY] },
         addEventListener: (type, listener) => { toolHandlers.set(type, listener); },
-        onCreate
+        onStart: vi.fn(),
+        onUpdate: vi.fn(),
+        onCancel: vi.fn(),
+        onComplete
       });
       return dispose;
     });
@@ -284,8 +287,8 @@ describe('OpenSeadragon pointer handling', () => {
     send('pointermove', 10, 10);
     send('pointerdown', 10, 10);
     send('pointerup', 10, 10);
-    expect(onCreate).toHaveBeenCalledOnce();
-    expect(onCreate.mock.calls[0]![0].geometry.points).toEqual([
+    expect(onComplete).toHaveBeenCalledOnce();
+    expect(onComplete.mock.calls[0]![0].geometry.points).toEqual([
       [10, 10], [90, 10], [90, 90]
     ]);
     expect(selection.userSelect).not.toHaveBeenCalled();

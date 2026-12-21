@@ -22,7 +22,7 @@ describe('undo stack', () => {
 
     const undoStack = createUndoStack<RuntimeAnnotation>(store);
 
-    store.addDraft({
+    store.startDraft({
       draftId: 'draft-1',
       target: { selector: { x: 3, y: 4 } },
       bodies: []
@@ -53,10 +53,12 @@ describe('undo stack', () => {
 
     const undoStack = createUndoStack(store);
 
-    const draft = store.addDraft({
+    const draft = store.startDraft({
       target: { selector: { x: 1, y: 2 } },
       bodies: []
     });
+
+    store.completeDraft(draft.draftId);
 
     const promoted = buildAnnotation('promoted', 'shape');
 

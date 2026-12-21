@@ -1,8 +1,15 @@
 import { dequal } from 'dequal/lite';
 import type { Annotation, FormatAdapter, RuntimeAnnotation, SelectorOf, UserOf } from '../model';
-import { Origin } from '../state';
-import type { AnnotationStore, AnnotationStateStore, ChangeSet, StoreChangeEvent, UndoStack, ViewportObserver } from '../state';
 import type { LifecycleEvents } from './lifecycle-events';
+import {
+  Origin,
+  type AnnotationStore, 
+  type AnnotationStateStore, 
+  type StoreChangeEvent, 
+  type UndoStack, 
+  type ViewportObserver, 
+  type StoreChanges
+} from '../state';
 
 const UPDATE_DEBOUNCE_MS = 1000;
 
@@ -258,7 +265,7 @@ export function createLifecycleObserver<I extends RuntimeAnnotation, E>(
   store.observe(onLocalStoreChange, { origin: Origin.LOCAL });
   store.observe(onRemoteStoreChange, { origin: Origin.REMOTE });
 
-  const onUndoOrRedo = (changes: ChangeSet<I>) => {
+  const onUndoOrRedo = (changes: StoreChanges<I>) => {
     (changes.updated || []).forEach(({ oldValue }) => {
       const id = oldValue.id;
       if (pending.has(id))

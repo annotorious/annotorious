@@ -94,27 +94,8 @@ export const EditOverlayItem = <E,>(props: EditOverlayItemProps<E>) => {
     props.viewer, 
     props.image, 
     props.registry, 
-    props.drawing.currentMode,
+    props.drawing.mode,
     svg);
-
-  const createAnnotation = (shape: Shape) => {
-    const id = crypto.randomUUID();
-
-    const annotation: RuntimeImageAnnotation = {
-      id,
-      bodies: [],
-      target: {
-        annotationId: id,
-        ...(props.image.source === undefined ? {} : { source: props.image.source }),
-        selector: shape,
-        creator: props.currentUser,
-        created: new Date().toISOString()
-      }
-    };
-
-    props.store.addAnnotation(annotation);
-    props.state.selection.setSelected(annotation.id);
-  }
 
   let editStart: {
     annotationId: string;
@@ -204,13 +185,16 @@ export const EditOverlayItem = <E,>(props: EditOverlayItemProps<E>) => {
           <Show when={activeTool()} keyed>
             {active => (
               <ToolMount
-                svg={svg()!}
                 tool={active.tool}
                 drawingMode={props.drawing.mode()}
                 transform={pointerTransform}
                 viewportScale={layout().scale || 1}
                 addEventListener={addEventListener}
-                onCreate={createAnnotation} />
+                draftPromotion={props.drawing.draftPromotion()}
+                store={props.store}
+                selection={props.state.selection}
+                user={props.currentUser}
+                {...(props.image.source === undefined ? {} : { source: props.image.source })} />
             )}
           </Show>
         }>
