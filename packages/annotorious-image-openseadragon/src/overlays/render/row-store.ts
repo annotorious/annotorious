@@ -1,144 +1,96 @@
-export interface DirtyRange {
-  startRow: number;
-  endRow: number;
-}
+export interface RowLocation {
 
-export interface RowStoreOptions<Row> {
+  chunk: number;
 
-  /**
-   * Number of vertices a row contributes to the layer's geometry buffers.
-   * deck.gl partial updates only work if this never changes for a row that
-   * is replaced in place.
-   */
-  layoutKey?: (row: Row) => number;
+  index: number;
 
 }
 
-export const createRowStore = <Row>(idOf: (row: Row) => string, opts: RowStoreOptions<Row> = {}) => {
-  let rows: Row[] = [];
-
+/**
+ * Rows live in one flat list (O(1) upsert and swap-remove) but are handed to deck.gl in
+ * fixed-size chunks, one layer per chunk. deck.gl compares each layer's `data` by identity,
+ * so a chunk's array stays the same until one of its rows changes and is then replaced by a
+ * fresh copy. Result: hovering and panning re-tessellate nothing, and editing or removing a
+ * row re-tessellates only its chunk, in full. No deck.gl partial-update API is involved, so
+ * it can't go stale whatever the geometry does to the triangulation.
+ */
+export const createRowStore = <Row>(idOf: (row: Row) => string, chunkSize = 5000) => {
+  const rows: Row[] = [];
   const indexById = new Map<string, number>();
-  const dirty = new Set<number>();
 
-  // True if row count, row order or any row's vertex layout changed since the last read.
-  let structural = false;
+  const snapshots: Row[][] = [];
+  const stale = new Set<number>();
+
+  const touch = (rowIndex: number) => stale.add(Math.floor(rowIndex / chunkSize));
 
   const upsert = (id: string, row: Row) => {
-    const index = indexById.get(id);
+    let index = indexById.get(id);
 
-    if (index !== undefined) {
-      if (opts.layoutKey && opts.layoutKey(rows[index]!) !== opts.layoutKey(row))
-        structural = true;
-
+    if (index === undefined) {
+      index = rows.length;
+      indexById.set(id, index);
+      rows.push(row);
+    } else {
       rows[index] = row;
-      dirty.add(index);
-      return;
     }
 
-    structural = true;
-    indexById.set(id, rows.length);
-    rows = [...rows, row];
-    dirty.add(rows.length - 1);
+    touch(index);
   }
 
   const upsertMany = (newRows: readonly Row[]) => {
-    if (newRows.length === 0) return;
-
-    // Single copy of the array for the whole batch (replaces/appends handled inline).
-    const next = rows.slice();
-
-    for (const row of newRows) {
-      const id = idOf(row);
-      const index = indexById.get(id);
-
-      if (index !== undefined) {
-        if (opts.layoutKey && opts.layoutKey(next[index]!) !== opts.layoutKey(row))
-          structural = true;
-        next[index] = row;
-        dirty.add(index);
-      } else {
-        structural = true;
-        indexById.set(id, next.length);
-        dirty.add(next.length);
-        next.push(row);
-      }
-    }
-
-    rows = next;
+    newRows.forEach(row => upsert(idOf(row), row));
   }
 
   const remove = (id: string) => {
     const index = indexById.get(id);
     if (index === undefined) return;
 
-    structural = true;
     indexById.delete(id);
 
+    // Swap-remove: the last row fills the freed slot, so two chunks change.
     const lastIndex = rows.length - 1;
-    if (index === lastIndex) {
-      rows = rows.slice(0, lastIndex);
-      dirty.delete(index);
-      return;
+    const last = rows.pop()!;
+    touch(lastIndex);
+
+    if (index < lastIndex) {
+      rows[index] = last;
+      indexById.set(idOf(last), index);
+      touch(index);
     }
-
-    const moved = rows[lastIndex]!;
-
-    rows = rows.slice(0, lastIndex);
-    rows[index] = moved;
-
-    indexById.set(idOf(moved), index);
-    dirty.add(index);
-    dirty.delete(lastIndex);
   }
 
   const clear = () => {
-    structural = true;
-    rows = [];
+    rows.length = 0;
     indexById.clear();
-    dirty.clear();
+    snapshots.length = 0;
+    stale.clear();
   }
 
-  /**
-   * Returns the ranges for a deck.gl partial update, or `null` if the layer
-   * must do a full update (deck.gl falls back to one when `_dataDiff` is falsy).
-   */
-  const consumeDirty = (): DirtyRange[] | null => {
-    if (structural) {
-      structural = false;
-      dirty.clear();
-      return null;
-    }
+  const chunks = (): readonly (readonly Row[])[] => {
+    const count = Math.ceil(rows.length / chunkSize);
+    snapshots.length = count;
 
-    if (dirty.size === 0) return [];
+    stale.forEach(chunk => {
+      if (chunk < count)
+        snapshots[chunk] = rows.slice(chunk * chunkSize, (chunk + 1) * chunkSize);
+    });
 
-    const sorted = [...dirty].sort((a, b) => a - b);
-    dirty.clear();
+    stale.clear();
+    return snapshots;
+  }
 
-    const ranges: DirtyRange[] = [];
-
-    let start = sorted[0]!;
-    let end = start + 1;
-
-    for (const index of sorted.slice(1)) {
-      if (index === end) {
-        end++;
-      } else {
-        ranges.push({ startRow: start, endRow: end });
-        start = index;
-        end = index + 1;
-      }
-    }
-
-    ranges.push({ startRow: start, endRow: end });
-    return ranges;
+  const locate = (id: string): RowLocation | undefined => {
+    const index = indexById.get(id);
+    return index === undefined
+      ? undefined
+      : { chunk: Math.floor(index / chunkSize), index: index % chunkSize };
   }
 
   return {
+    chunks,
     clear,
-    consumeDirty,
-    data: () => rows,
     has: (id: string) => indexById.has(id),
-    indexOf: (id: string) => indexById.get(id),
+    locate,
     remove,
     size: () => rows.length,
     upsert,
