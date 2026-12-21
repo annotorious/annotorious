@@ -8,7 +8,7 @@ const alwaysChanged = () => false;
 
 // Returning null (falsy) makes deck.gl fall back to a full update; arrays are partial updates.
 const dataDiffFor = (readDirty: () => DirtyRange[] | null) => ({
-  _dataDiff: (() => readDirty()) as unknown as () => DirtyRange[]
+  _dataDiff: (() => readDirty()) as () => DirtyRange[]
 });
 
 export interface BuildDeckLayersOptions {
