@@ -31,9 +31,11 @@ export const createOverlayRows = () => {
     let rows = rowsBySource.get(source);
     if (!rows) {
       rows = {
-        points: createRowStore(row => row.id),
-        polygons: createRowStore(row => row.id),
-        paths: createRowStore(row => row.id)
+        points: createRowStore<RenderRow>(row => row.id, { layoutKey: () => 1 }),
+        polygons: createRowStore<RenderRow>(row => row.id, {
+          layoutKey: row => row.polygon!.reduce((sum, ring) => sum + ring.length, 0)
+        }),
+        paths: createRowStore<RenderRow>(row => row.id, { layoutKey: row => row.path!.length })
       };
       rowsBySource.set(source, rows);
     }
