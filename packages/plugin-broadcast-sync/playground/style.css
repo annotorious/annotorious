@@ -1,0 +1,102 @@
+:root {
+  color: #17262b;
+  background: #e7e8e2;
+  font: 15px/1.5 system-ui, sans-serif;
+}
+
+body {
+  margin: 0;
+}
+
+main {
+  box-sizing: border-box;
+  width: min(1400px, 100%);
+  min-height: 100vh;
+  margin: 0 auto;
+  padding: clamp(1rem, 3vw, 2rem);
+  background: #f7f6f0;
+}
+
+h1 {
+  margin: 0;
+  font: 600 clamp(1.5rem, 3vw, 2rem)/1.2 Georgia, serif;
+}
+
+header p {
+  margin: 0.4rem 0 1.25rem;
+  color: #59635f;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+button,
+select,
+input {
+  min-height: 36px;
+  border: 1px solid #aeb8b2;
+  border-radius: 3px;
+  padding: 0.35rem 0.6rem;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+#annotation-count {
+  width: 8rem;
+}
+
+#status {
+  color: #59635f;
+}
+
+.peer,
+.stats {
+  margin-left: auto;
+  color: #59635f;
+}
+
+.peer b {
+  font-family: ui-monospace, monospace;
+  color: #286f69;
+}
+
+.workspace {
+  display: grid;
+  grid-template-columns: 1fr 300px;
+  gap: 0.75rem;
+  height: calc(100vh - 12rem);
+  min-height: 400px;
+}
+
+#viewer {
+  background: #17262b;
+}
+
+#log {
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  overflow-y: auto;
+  list-style: none;
+  border: 1px solid #d5d8d0;
+  background: #fff;
+  font: 12px/1.6 ui-monospace, monospace;
+}
+
+#log .REMOTE {
+  color: #286f69;
+}

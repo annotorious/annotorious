@@ -16,8 +16,8 @@
   "workspaces": [
     "./packages/annotorious-core",
     "./packages/annotorious-core-image",
-    "./packages/annotorious-image",
-    "./packages/annotorious-image-openseadragon"
+    "./packages/annotorious-image-openseadragon",
+    "./packages/plugin-broadcast-sync"
   ],
   "allowScripts": {
     "fsevents@2.3.3": true

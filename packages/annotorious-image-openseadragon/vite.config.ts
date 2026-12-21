@@ -21,8 +21,8 @@ export default defineConfig({
         '@deck.gl/layers',
         '@math.gl/core',
         'openseadragon',
-        'solid-js',
-        'solid-js/web'
+        /^solid-js/,
+        /^@solidjs\//
       ]
     },
     sourcemap: true
