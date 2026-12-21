@@ -1,6 +1,6 @@
 import { omit, onCleanup, Show, type Component } from 'solid-js';
 import { dequal } from 'dequal/lite';
-import type { AnnotationStateStore, RuntimeDraftAnnotation, User } from '@annotorious/core';
+import type { RuntimeDraftAnnotation, User } from '@annotorious/core';
 import type { DraftPromotion } from '../../annotorious-image-opts';
 import type { RuntimeImageAnnotation, Shape } from '../../model';
 import type { ImageAnnotationStore } from '../../state';
