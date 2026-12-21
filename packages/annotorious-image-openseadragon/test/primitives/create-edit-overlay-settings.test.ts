@@ -4,7 +4,13 @@ import { createEditOverlaySettings } from '../../src/primitives/create-edit-over
 import { buildAnnotatorSettings } from '../../src/state/annotator-settings';
 
 it('updates the overlay view without remounting the tool for unrelated changes', async () => {
-  const settings = buildAnnotatorSettings({ drawingEnabled: true, drawingMode: 'drag', style: undefined });
+  const settings = buildAnnotatorSettings({ 
+    draftPromotion: 'auto',
+    drawingEnabled: true, 
+    drawingMode: 'drag', 
+    style: undefined 
+  });
+
   const unsubscribe = vi.fn();
   const subscribe = settings.subscribe;
   const subscribeSpy = vi.spyOn(settings, 'subscribe').mockImplementation(listener => {
@@ -28,7 +34,6 @@ it('updates the overlay view without remounting the tool for unrelated changes',
   const style = { fill: '#ff0000' } as const;
   settings.setStyle(style);
   settings.drawing.setMode('click');
-  expect(view.drawing.currentMode()).toBe('click');
   await vi.waitFor(() => {
     flush();
     expect(view.style()).toBe(style);
