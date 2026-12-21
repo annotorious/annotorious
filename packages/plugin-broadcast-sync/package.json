@@ -1,0 +1,59 @@
+{
+  "name": "@annotorious/plugin-broadcast-sync",
+  "description": "Real-time multiplayer sync for Annotorious, using the browser's BroadcastChannel",
+  "version": "4.0.0-preview.01",
+  "author": "Rainer Simon",
+  "license": "MIT",
+  "homepage": "https://annotorious.dev",
+  "keywords": [
+    "annotation",
+    "image annotation",
+    "multiplayer",
+    "collaboration",
+    "real-time"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/annotorious/annotorious.git"
+  },
+  "bugs": {
+    "url": "https://github.com/annotorious/annotorious/issues"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.mjs",
+  "types": "./dist/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/types/index.d.ts",
+      "import": "./dist/index.mjs",
+      "require": "./dist/index.cjs",
+      "default": "./dist/index.mjs"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "start": "vite",
+    "build": "vite build && tsc -b --force",
+    "prepack": "npm run build",
+    "test": "tsc --noEmit -p test/tsconfig.json && vitest",
+    "coverage": "vitest run --coverage"
+  },
+  "peerDependencies": {
+    "@annotorious/core": "4.0.0-preview.01"
+  },
+  "dependencies": {
+    "dequal": "^2.0.3"
+  },
+  "devDependencies": {
+    "@annotorious/core": "4.0.0-preview.01",
+    "@annotorious/openseadragon": "4.0.0-preview.01",
+    "openseadragon": "^6.1.1",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2"
+  }
+}

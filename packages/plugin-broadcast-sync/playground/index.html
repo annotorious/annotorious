@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Annotorious Broadcast Sync Playground</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>Broadcast sync playground</h1>
+        <p>Open this page in two or more tabs. Annotations and in-progress drawings sync live between them.</p>
+      </header>
+
+      <section class="toolbar" aria-label="Annotation controls">
+        <label for="tool">Tool</label>
+        <select id="tool">
+          <option value="select">Select / edit</option>
+          <option value="rectangle">Box</option>
+          <option value="polygon">Polygon</option>
+          <option value="point">Point</option>
+        </select>
+
+        <button id="undo" type="button">Undo</button>
+        <button id="redo" type="button">Redo</button>
+        <button id="delete-selected" type="button">Delete selected</button>
+        <button id="clear" type="button">Clear all</button>
+        <button id="toggle-sync" type="button">Disconnect</button>
+
+        <span class="peer">Peer <b id="peer-id">…</b></span>
+      </section>
+
+      <section class="toolbar" aria-label="Performance controls">
+        <label for="annotation-count">Annotations</label>
+        <input id="annotation-count" type="number" min="0" max="500000" step="1000" value="10000" />
+        <button id="generate" type="button" disabled>Generate</button>
+
+        <output id="status" aria-live="polite">Loading image…</output>
+
+        <span class="stats">
+          <span id="annotation-total">0 annotations</span>
+          ·
+          <span id="frame-rate">– fps</span>
+        </span>
+      </section>
+
+      <div class="workspace">
+        <div id="viewer"></div>
+        <ol id="log" aria-label="Store events"></ol>
+      </div>
+    </main>
+
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

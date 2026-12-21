@@ -1,0 +1,14 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "./dist/types",
+    "rootDir": "./src",
+    "tsBuildInfoFile": "../../node_modules/.cache/plugin-broadcast-sync.tsbuildinfo",
+    "emitDeclarationOnly": true,
+    "declarationMap": false
+  },
+  "references": [
+    { "path": "../annotorious-core" }
+  ],
+  "include": ["src"]
+}
