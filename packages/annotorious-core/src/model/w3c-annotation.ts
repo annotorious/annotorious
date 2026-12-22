@@ -60,30 +60,27 @@ export interface W3CAnnotationTarget {
 
 export interface AbstractW3CSelector { }
 
-// https://stackoverflow.com/questions/6122571/simple-non-secure-hash-function-for-javascript
-const hashCode = (obj: object): string => {
-  const str = JSON.stringify(obj);
-
-  let hash = 0;
-
-  for (let i = 0, len = str.length; i < len; i++) {
-    const chr = str.charCodeAt(i);
-    hash = (hash << 5) - hash + chr;
-    hash |= 0; // Convert to 32bit integer
-  }
-
-  return `${hash}`;
-}
-
 /**
- * Crosswalks W3C annotation body/bodies to core AnnotationBody objects
+ * Crosswalks W3C annotation body/bodies to core AnnotationBody objects.
+ *
+ * Bodies without an ID get a generated `temp-` ID (stripped again by
+ * `serializeW3CBodies`). The store indexes bodies globally by ID, so the
+ * generated ID must be unique across annotations, and across bodies with
+ * identical content in the same annotation. It is therefore derived from
+ * the annotation ID and the body's position. Passing the annotation ID keeps
+ * generated IDs stable when the same annotation is parsed again; without it,
+ * a random UUID stands in for it.
  * */
 export const parseW3CBodies = (
-  body: W3CAnnotationBody | W3CAnnotationBody[] = []
-): AnnotationBody[] =>
-  (Array.isArray(body) ? body : [body]).map(b => (
-    { ...b, id: b.id || `temp-${hashCode(b)}` }
+  body: W3CAnnotationBody | W3CAnnotationBody[] = [],
+  annotationId?: string
+): AnnotationBody[] => {
+  const prefix = annotationId ?? crypto.randomUUID();
+
+  return (Array.isArray(body) ? body : [body]).map((b, index) => (
+    { ...b, id: b.id || `temp-${prefix}-${index}` }
   ));
+}
 
 /** Serialization helper to remove core-specific fields from the annotation body. **/
 export const serializeW3CBodies = (
