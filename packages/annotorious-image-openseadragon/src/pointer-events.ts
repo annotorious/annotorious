@@ -9,9 +9,9 @@ import type {
   RuntimeImageAnnotation
 } from '@annotorious/core-image';
 import { 
-  getCanvasEventPoint,
+  canvasEventToScreenPoint,
   getImageScreenLayout, 
-  getViewerElementPoint, 
+  clientToScreenPoint, 
   screenToImagePoint
 } from './utils/viewer-utils';
 
@@ -76,7 +76,7 @@ export const attachPointerEvents = <E>(
 
     lastPointerEvent = event;
 
-    const hit = hitTest(getViewerElementPoint(viewer, event));
+    const hit = hitTest(clientToScreenPoint(viewer, event));
     hover.set(hit?.id || null);
   }
 
@@ -97,7 +97,7 @@ export const attachPointerEvents = <E>(
     // In click drawing mode, clicks never select
     const hit = options.drawingEnabled() && options.drawingMode() === 'click'
       ? undefined
-      : hitTest(getViewerElementPoint(viewer, event), true);
+      : hitTest(clientToScreenPoint(viewer, event), true);
 
     const next = updateSelection(hit?.id, event, selection.selected, options.multiSelect());
 
@@ -134,7 +134,7 @@ export const attachPointerEvents = <E>(
 
   const onCanvasClick = (event: OpenSeadragon.CanvasClickEvent) => {
     if (options.drawingEnabled() && options.drawingMode() === 'click' &&
-      registry.getImageAt(getCanvasEventPoint(viewer, event)))
+      registry.getImageAt(canvasEventToScreenPoint(viewer, event)))
       event.preventDefaultAction = true;
   }
 
@@ -146,7 +146,7 @@ export const attachPointerEvents = <E>(
 
   const onViewportChanged = () => {
     if (lastPointerEvent && !pointerDown && !options.drawingEnabled() && selection.isEmpty()) {
-      const hit = hitTest(getViewerElementPoint(viewer, lastPointerEvent));
+      const hit = hitTest(clientToScreenPoint(viewer, lastPointerEvent));
       hover.set(hit?.id || null);
     }
   }

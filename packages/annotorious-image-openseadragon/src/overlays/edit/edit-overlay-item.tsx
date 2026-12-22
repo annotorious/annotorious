@@ -25,7 +25,7 @@ import type {
 } from '@annotorious/core-image';
 import { 
   convertShapeToImage, 
-  getViewerElementPoint, 
+  clientToScreenPoint, 
   layoutToCSSTransform,
   screenToImagePoint,
   shapeIntersectsRect 
@@ -83,7 +83,7 @@ export const EditOverlayItem = <E,>(props: EditOverlayItemProps<E>) => {
   // Note: the SVG may be rotated or flipped - can't use its bounding client rect.
   const pointerTransform = {
     toImageCoordinates: (event: PointerEvent): [number, number] => {
-      const { x, y } = getViewerElementPoint(props.viewer, event);
+      const { x, y } = clientToScreenPoint(props.viewer, event);
       const local = screenToImagePoint(props.image.tiledImage, x, y);
       return [local.x, local.y];
     }
@@ -133,7 +133,7 @@ export const EditOverlayItem = <E,>(props: EditOverlayItemProps<E>) => {
       return;
 
     const destination = event.type !== 'pointercancel' && start.handle === 'SHAPE'
-      ? props.registry.getImageAt(getViewerElementPoint(props.viewer, event))
+      ? props.registry.getImageAt(clientToScreenPoint(props.viewer, event))
       : undefined;
 
     const image = destination?.tiledImage ?? props.image.tiledImage;

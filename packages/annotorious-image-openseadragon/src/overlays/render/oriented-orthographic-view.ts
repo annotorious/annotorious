@@ -1,14 +1,15 @@
 import { OrthographicView, Viewport } from '@deck.gl/core';
 import type { OrthographicViewport } from '@deck.gl/core';
 import { Matrix4 } from '@math.gl/core';
+import type { OrientationMatrix } from '../../utils';
 
 type OrientedOrthographicViewportOptions = NonNullable<ConstructorParameters<typeof Viewport>[0]> & {
 
   /** Viewport center, in world coordinates */
   target?: [number, number, number];
 
-  /** Row-major 2x2 matrix [m00, m01, m10, m11], applied around the target **/
-  orientation?: [number, number, number, number];
+  /** Viewer rotation & flip, applied around the target **/
+  orientation?: OrientationMatrix;
 
   near?: number;
 
@@ -43,12 +44,12 @@ class OrientedOrthographicViewport extends Viewport {
 
     const scale = Math.pow(2, zoom);
 
-    const [m00, m01, m10, m11] = orientation;
+    // CSS order [a, b, c, d] is column-major, like Matrix4
+    const [a, b, c, d] = orientation;
 
-    // Column-major
     const orientationMatrix = new Matrix4([
-      m00, m10, 0, 0,
-      m01, m11, 0, 0,
+      a, b, 0, 0,
+      c, d, 0, 0,
       0, 0, 1, 0,
       0, 0, 0, 1
     ]);

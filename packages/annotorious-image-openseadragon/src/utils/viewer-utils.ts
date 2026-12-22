@@ -3,6 +3,27 @@ import { Matrix4 } from '@math.gl/core';
 import type { Bounds, Shape } from '@annotorious/core-image';
 import { transformShape } from './shape-utils';
 
+/**
+ * Coordinate spaces used in this module:
+ *
+ * - client: DOM client coordinates (MouseEvent.clientX/Y, getBoundingClientRect),
+ *   in visual pixels. These include CSS transforms on ancestors of the viewer.
+ * - screen: viewer element pixels, in CSS layout pixels, relative to the viewer
+ *   container's top-left. (Not to be confused with DOM screenX/Y!) This is what
+ *   OSD calls "pixel" coordinates (pixelFromPoint/pointFromPixel), with flip 
+ *   applied. Identical to client coordinates, minus the container offset, when 
+ *   no ancestor has a CSS transform.
+ * - viewport: OSD viewport coordinates (world units, unrotated).
+ * - image: image pixel coordinates of a TiledImage.
+ */
+
+/**
+ * A 2x2 matrix that represents viewer rotation and flip, in CSS matrix order 
+ * [a, b, c, d]. I.e. column-major: (a, b) is where the x-axis unit vector goes, 
+ * (c, d) is where the y-axis unit vector goes. Identity is [1, 0, 0, 1].
+ */
+export type OrientationMatrix = [number, number, number, number];
+
 /** Subset of Viewport we need for coordinate conversions **/
 type ViewportLike = Pick<OpenSeadragon.Viewport,
   'getContainerSize' | 'getFlip' | 'pixelFromPoint' | 'pointFromPixel'>;
@@ -33,10 +54,9 @@ type TiledImageLike = {
 /**
  * Screen layout of an image. (left, top) is the screen position of the image 
  * origin, (width, height) the image size at the current scale, before applying
- * orientation. `orientation` is a CSS-style 2x2 matrix [a, b, c, d] that 
- * represents the viewer rotation and flip. Without rotation and flip, the 
- * orientation is [1, 0, 0, 1] and (left, top, width, height) is the screen 
- * bounding box.
+ * orientation. `orientation` represents the viewer rotation and flip. Without 
+ * rotation and flip, the orientation is [1, 0, 0, 1] and (left, top, width, 
+ * height) is the screen bounding box.
  */
 export interface ImageScreenLayout {
 
@@ -50,7 +70,7 @@ export interface ImageScreenLayout {
 
   scale: number;
 
-  orientation: [number, number, number, number];
+  orientation: OrientationMatrix;
 
 }
 
@@ -71,13 +91,13 @@ const applyFlip = (viewport: Pick<ViewportLike, 'getContainerSize' | 'getFlip'>,
     ? new OpenSeadragon.Point(viewport.getContainerSize().x - pixel.x, pixel.y)
     : pixel;
 
-/** OSD viewport coordinates to viewer-element pixels, incl. rotation and flip **/
+/** OSD viewport coordinates to screen coordinates, incl. rotation and flip **/
 export const viewportToScreenPoint = (
   viewport: ViewportLike,
   point: OpenSeadragon.Point
 ): OpenSeadragon.Point => applyFlip(viewport, viewport.pixelFromPoint(point, true));
 
-/** Viewer-element pixels to OSD viewport coordinates, incl. rotation and flip **/
+/** Screen coordinates to OSD viewport coordinates, incl. rotation and flip **/
 export const screenToViewportPoint = (
   viewport: ViewportLike,
   pixel: OpenSeadragon.Point
@@ -167,12 +187,13 @@ export const layoutToCSSTransform = (layout: ImageScreenLayout) => {
 }
 
 /**
- * The viewer's rotation and flip, as a 2x2 matrix [m00, m01, m10, m11] that 
- * maps OSD viewport coordinates into an axis-aligned, scaled copy of screen space.
+ * The viewer's rotation and flip, as applied around the viewport center. Maps 
+ * OSD viewport coordinates (relative to the center) into an axis-aligned, scaled
+ * copy of screen space.
  */
 export const getViewportOrientationMatrix = (
   viewport: Pick<OpenSeadragon.Viewport, 'getFlip' | 'getRotation'>
-): [number, number, number, number] => {
+): OrientationMatrix => {
   const degrees = viewport.getRotation(true);
 
   // Like OSD, use exact values for multiples of 90°
@@ -187,8 +208,9 @@ export const getViewportOrientationMatrix = (
 
   const f = viewport.getFlip() ? -1 : 1;
 
-  // Flip (x -> -x) applied after OSD's rotation (clockwise in y-down screen space)
-  return [f * cos, -f * sin, sin, cos];
+  // OSD's rotation (clockwise in y-down screen space), followed by flip (x -> -x).
+  // As rows: [[f * cos, -f * sin], [sin, cos]]. In CSS (column-major) order:
+  return [f * cos, sin, -f * sin, cos];
 }
 
 export const getImageToViewportTransform = (
@@ -212,11 +234,13 @@ export const getImageToViewportTransform = (
 }
 
 /**
- * Converts client coordinates from a MouseEvent to viewer element 
- * pixels. (Client coordinates differ from layout pixels if an ancestor 
- * of the viewer has a CSS transform.)
+ * Converts client coordinates (e.g. from a PointerEvent) to screen coordinates.
+ * 
+ * Maps proportionally through the container's bounding rect, which is exact for
+ * ancestor CSS scale and translate (but not rotation or skew). Deliberately not
+ * using getScreenCTM(), which ignores ancestor CSS transforms in some engines.
  */
-export const getViewerElementPoint = (
+export const clientToScreenPoint = (
   viewer: OpenSeadragon.Viewer,
   event: Pick<MouseEvent, 'clientX' | 'clientY'>
 ): OpenSeadragon.Point => {
@@ -233,16 +257,18 @@ export const getViewerElementPoint = (
 }
 
 /** 
- * Viewer element point for an OSD canvas event. Prefer this over event.position, 
- * which OSD computes in visual pixels (see getViewerElementPoint).
+ * Screen coordinates of an OSD canvas event. Prefer this over event.position, 
+ * which OSD computes from client coordinates without accounting for ancestor
+ * CSS transforms. Falls back to event.position for events without client 
+ * coordinates.
  */
-export const getCanvasEventPoint = (
+export const canvasEventToScreenPoint = (
   viewer: OpenSeadragon.Viewer,
   event: { originalEvent: Event, position: OpenSeadragon.Point }
 ): OpenSeadragon.Point => {
   const original = event.originalEvent as Partial<MouseEvent>;
   return typeof original.clientX === 'number' && typeof original.clientY === 'number'
-    ? getViewerElementPoint(viewer, original as MouseEvent)
+    ? clientToScreenPoint(viewer, original as MouseEvent)
     : event.position;
 }
 

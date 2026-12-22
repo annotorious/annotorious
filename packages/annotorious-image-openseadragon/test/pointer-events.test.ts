@@ -12,9 +12,9 @@ import type { AnnotationIndexes, ImageRegistry } from '../src/state';
 import { PolygonTool } from '../../annotorious-core-image/src/components/tools/polygon';
 
 vi.mock('../src/utils/viewer-utils', () => ({
-  getViewerElementPoint: (_viewer: OpenSeadragon.Viewer, event: PointerEvent) =>
+  clientToScreenPoint: (_viewer: OpenSeadragon.Viewer, event: PointerEvent) =>
     ({ x: event.clientX, y: event.clientY }),
-  getCanvasEventPoint: (_viewer: OpenSeadragon.Viewer, event: OpenSeadragon.CanvasEvent) => event.position,
+  canvasEventToScreenPoint: (_viewer: OpenSeadragon.Viewer, event: OpenSeadragon.CanvasEvent) => event.position,
   getImageScreenLayout: () => ({ scale: 1 }),
   screenToImagePoint: () => ({ x: 10, y: 20 })
 }));

@@ -4,10 +4,10 @@ import type { Shape } from '@annotorious/core-image';
 import {
   convertShapeToImage,
   fitAnnotationBounds,
-  getCanvasEventPoint,
+  canvasEventToScreenPoint,
   getImageScreenLayout,
   getImageToViewportTransform,
-  getViewerElementPoint,
+  clientToScreenPoint,
   getViewportOrientationMatrix,
   imageToScreenPoint,
   layoutToCSSTransform,
@@ -32,7 +32,7 @@ describe('OpenSeadragon coordinate transforms', () => {
     } as OpenSeadragon.Viewer;
     const event = { clientX: 100, clientY: 120 } as PointerEvent;
 
-    expect(getViewerElementPoint(viewer, event)).toEqual(point(70, 70));
+    expect(clientToScreenPoint(viewer, event)).toEqual(point(70, 70));
   });
 
   it('converts visual pointer coordinates to layout pixels under ancestor CSS transforms', () => {
@@ -45,9 +45,9 @@ describe('OpenSeadragon coordinate transforms', () => {
       }
     } as unknown as OpenSeadragon.Viewer;
 
-    expect(getViewerElementPoint(viewer, { clientX: 330, clientY: 125 })).toEqual(point(200, 150));
-    expect(getViewerElementPoint(viewer, { clientX: 30, clientY: 50 })).toEqual(point(0, 0));
-    expect(getViewerElementPoint(viewer, { clientX: 630, clientY: 200 })).toEqual(point(400, 300));
+    expect(clientToScreenPoint(viewer, { clientX: 330, clientY: 125 })).toEqual(point(200, 150));
+    expect(clientToScreenPoint(viewer, { clientX: 30, clientY: 50 })).toEqual(point(0, 0));
+    expect(clientToScreenPoint(viewer, { clientX: 630, clientY: 200 })).toEqual(point(400, 300));
   });
 
   it('derives canvas event points from client coordinates, not OSD positions', () => {
@@ -61,11 +61,11 @@ describe('OpenSeadragon coordinate transforms', () => {
 
     // OSD's position is in visual pixels (100, 75): layout pixels are (200, 150)
     const event = { originalEvent: { clientX: 100, clientY: 75 } as MouseEvent, position: point(100, 75) };
-    expect(getCanvasEventPoint(viewer, event)).toEqual(point(200, 150));
+    expect(canvasEventToScreenPoint(viewer, event)).toEqual(point(200, 150));
 
     // Falls back to OSD's position for events without client coordinates
     const touch = { originalEvent: {} as Event, position: point(10, 20) };
-    expect(getCanvasEventPoint(viewer, touch)).toEqual(point(10, 20));
+    expect(canvasEventToScreenPoint(viewer, touch)).toEqual(point(10, 20));
   });
 
   it('maps base-image pixels to viewer-element pixels using current OSD transforms', () => {
@@ -154,9 +154,7 @@ describe('OpenSeadragon coordinate transforms', () => {
     expect(layout.height).toBeCloseTo(200);
 
     // Orientation matches the viewport orientation used for Deck rendering
-    // (row-major [m00, m01, m10, m11] vs. CSS column-major [a, b, c, d])
-    const [m00, m01, m10, m11] = getViewportOrientationMatrix(tiledImage.viewer.viewport);
-    [m00, m10, m01, m11].forEach((value, i) =>
+    getViewportOrientationMatrix(tiledImage.viewer.viewport).forEach((value, i) =>
       expect(layout.orientation[i]).toBeCloseTo(value));
 
     // Determinant is -1 when flipped
@@ -187,9 +185,9 @@ describe('OpenSeadragon coordinate transforms', () => {
     const viewport = (rotation: number, flipped = false) =>
       ({ getRotation: () => rotation, getFlip: () => flipped }) as unknown as OpenSeadragon.Viewport;
 
-    expect(getViewportOrientationMatrix(viewport(0))).toEqual([1, -0, 0, 1]);
-    expect(getViewportOrientationMatrix(viewport(90))).toEqual([0, -1, 1, 0]);
-    expect(getViewportOrientationMatrix(viewport(-90))).toEqual([0, 1, -1, 0]);
+    expect(getViewportOrientationMatrix(viewport(0))).toEqual([1, 0, -0, 1]);
+    expect(getViewportOrientationMatrix(viewport(90))).toEqual([0, 1, -1, 0]);
+    expect(getViewportOrientationMatrix(viewport(-90))).toEqual([0, -1, 1, 0]);
     expect(getViewportOrientationMatrix(viewport(450, true))).toEqual([-0, 1, 1, 0]);
   });
 
