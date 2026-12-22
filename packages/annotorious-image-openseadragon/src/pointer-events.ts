@@ -9,6 +9,7 @@ import type {
   RuntimeImageAnnotation
 } from '@annotorious/core-image';
 import { 
+  getCanvasEventPoint,
   getImageScreenLayout, 
   getViewerElementPoint, 
   screenToImagePoint
@@ -133,7 +134,7 @@ export const attachPointerEvents = <E>(
 
   const onCanvasClick = (event: OpenSeadragon.CanvasClickEvent) => {
     if (options.drawingEnabled() && options.drawingMode() === 'click' &&
-      registry.getImageAt(event.position))
+      registry.getImageAt(getCanvasEventPoint(viewer, event)))
       event.preventDefaultAction = true;
   }
 

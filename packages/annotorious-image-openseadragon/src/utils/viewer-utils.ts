@@ -211,12 +211,47 @@ export const getImageToViewportTransform = (
   ]);
 }
 
+/**
+ * Converts client coordinates to viewer element pixels: the CSS layout pixels
+ * that OSD's pixelFromPoint and pointFromPixel work in.
+ *
+ * Client coordinates and bounding rects are in visual pixels. These differ from
+ * layout pixels when an ancestor of the viewer has a CSS transform, e.g. 
+ * `transform: scale(...)` in a pan-zoom wrapper. This maps proportionally 
+ * through the bounding rect: exact for ancestor scale and translate (but not 
+ * rotation or skew), and identical to plain offsets without a transform.
+ *
+ * Note: deliberately not using getScreenCTM(), which ignores ancestor CSS 
+ * transforms in some engines (Firefox, macOS system WebKit).
+ */
 export const getViewerElementPoint = (
   viewer: OpenSeadragon.Viewer,
-  event: PointerEvent
+  event: Pick<MouseEvent, 'clientX' | 'clientY'>
 ): OpenSeadragon.Point => {
-  const rect = viewer.container.getBoundingClientRect();
-  return new OpenSeadragon.Point(event.clientX - rect.left, event.clientY - rect.top);
+  const el = viewer.container;
+  const rect = el.getBoundingClientRect();
+
+  const scaleX = rect.width > 0 && el.offsetWidth > 0 ? el.offsetWidth / rect.width : 1;
+  const scaleY = rect.height > 0 && el.offsetHeight > 0 ? el.offsetHeight / rect.height : 1;
+
+  return new OpenSeadragon.Point(
+    (event.clientX - rect.left) * scaleX, 
+    (event.clientY - rect.top) * scaleY
+  );
+}
+
+/** 
+ * Viewer element point for an OSD canvas event. Prefer this over event.position, 
+ * which OSD computes in visual pixels (see getViewerElementPoint).
+ */
+export const getCanvasEventPoint = (
+  viewer: OpenSeadragon.Viewer,
+  event: { originalEvent: Event, position: OpenSeadragon.Point }
+): OpenSeadragon.Point => {
+  const original = event.originalEvent as Partial<MouseEvent>;
+  return typeof original.clientX === 'number' && typeof original.clientY === 'number'
+    ? getViewerElementPoint(viewer, original as MouseEvent)
+    : event.position;
 }
 
 export const fitAnnotationBounds = (
@@ -236,8 +271,13 @@ export const fitAnnotationBounds = (
   const [top, right, bottom, left] = Array.isArray(padding)
     ? padding : [padding, padding, padding, padding];
     
-  const container = viewer.container.getBoundingClientRect();
-  if (container.width <= 0 || container.height <= 0)
+  // Padding is in viewer layout pixels (not visual pixels)
+  const container = {
+    width: viewer.container.clientWidth,
+    height: viewer.container.clientHeight
+  };
+
+  if (!(container.width > 0 && container.height > 0))
     throw new Error('Cannot fit annotation: viewer has no size');
 
   const rect = image.imageToViewportRectangle(

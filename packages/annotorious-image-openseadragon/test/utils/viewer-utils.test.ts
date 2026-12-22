@@ -4,6 +4,7 @@ import type { Shape } from '@annotorious/core-image';
 import {
   convertShapeToImage,
   fitAnnotationBounds,
+  getCanvasEventPoint,
   getImageScreenLayout,
   getImageToViewportTransform,
   getViewerElementPoint,
@@ -32,6 +33,39 @@ describe('OpenSeadragon coordinate transforms', () => {
     const event = { clientX: 100, clientY: 120 } as PointerEvent;
 
     expect(getViewerElementPoint(viewer, event)).toEqual(point(70, 70));
+  });
+
+  it('converts visual pointer coordinates to layout pixels under ancestor CSS transforms', () => {
+    // Layout size 400 x 300, rendered at scale(1.5, 0.5) by an ancestor transform
+    const viewer = {
+      container: {
+        offsetWidth: 400,
+        offsetHeight: 300,
+        getBoundingClientRect: () => ({ left: 30, top: 50, width: 600, height: 150 })
+      }
+    } as unknown as OpenSeadragon.Viewer;
+
+    expect(getViewerElementPoint(viewer, { clientX: 330, clientY: 125 })).toEqual(point(200, 150));
+    expect(getViewerElementPoint(viewer, { clientX: 30, clientY: 50 })).toEqual(point(0, 0));
+    expect(getViewerElementPoint(viewer, { clientX: 630, clientY: 200 })).toEqual(point(400, 300));
+  });
+
+  it('derives canvas event points from client coordinates, not OSD positions', () => {
+    const viewer = {
+      container: {
+        offsetWidth: 400,
+        offsetHeight: 300,
+        getBoundingClientRect: () => ({ left: 0, top: 0, width: 200, height: 150 })
+      }
+    } as unknown as OpenSeadragon.Viewer;
+
+    // OSD's position is in visual pixels (100, 75): layout pixels are (200, 150)
+    const event = { originalEvent: { clientX: 100, clientY: 75 } as MouseEvent, position: point(100, 75) };
+    expect(getCanvasEventPoint(viewer, event)).toEqual(point(200, 150));
+
+    // Falls back to OSD's position for events without client coordinates
+    const touch = { originalEvent: {} as Event, position: point(10, 20) };
+    expect(getCanvasEventPoint(viewer, touch)).toEqual(point(10, 20));
   });
 
   it('maps base-image pixels to viewer-element pixels using current OSD transforms', () => {
@@ -193,7 +227,7 @@ describe('OpenSeadragon coordinate transforms', () => {
     } as unknown as OpenSeadragon.TiledImage;
     const viewport = { fitBounds: vi.fn(), fitBoundsWithConstraints: vi.fn() };
     const viewer = {
-      container: { getBoundingClientRect: () => ({ width: 200, height: 100 }) },
+      container: { clientWidth: 200, clientHeight: 100 },
       viewport
     } as unknown as OpenSeadragon.Viewer;
     const bounds = { minX: 10, minY: 20, maxX: 110, maxY: 70 };
@@ -219,7 +253,7 @@ describe('OpenSeadragon coordinate transforms', () => {
       applyConstraints: vi.fn()
     };
     const viewer = {
-      container: { getBoundingClientRect: () => ({ width: 200, height: 100 }) },
+      container: { clientWidth: 200, clientHeight: 100 },
       viewport
     } as unknown as OpenSeadragon.Viewer;
 
