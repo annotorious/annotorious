@@ -1,7 +1,7 @@
 import type OpenSeadragon from 'openseadragon';
 import type { DrawingMode } from '@annotorious/core-image';
 import { onCleanup, type Accessor } from 'solid-js';
-import { getViewerElementPoint } from '../../utils';
+import { canvasEventToScreenPoint, clientToScreenPoint } from '../../utils';
 import type { ImageRegistry, RegisteredImage } from '../../state';
 
 /** Creates addEventListener implementation for image-core `ToolMount` **/
@@ -35,7 +35,7 @@ export const buildToolEventListener = (
       if (type === 'pointerdown') {
         const pointer = event as PointerEvent;
 
-        const hit = registry.getImageAt(getViewerElementPoint(viewer, pointer));
+        const hit = registry.getImageAt(clientToScreenPoint(viewer, pointer));
         if (!hit || hit.tiledImage !== image.tiledImage) {
           rejectedPointer = pointer.pointerId;
           return;
@@ -65,7 +65,7 @@ export const buildToolEventListener = (
 
     const forward = (event: OpenSeadragon.CanvasEvent) => {
       if (isRejectedRelease(event.originalEvent)) return;
-      const hit = registry.getImageAt(event.position);
+      const hit = registry.getImageAt(canvasEventToScreenPoint(viewer, event));
       if (!handled.has(event.originalEvent) && hit && hit.tiledImage === image.tiledImage)
         listener(event.originalEvent);
     }

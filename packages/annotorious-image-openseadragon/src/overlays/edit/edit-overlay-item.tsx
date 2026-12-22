@@ -25,7 +25,9 @@ import type {
 } from '@annotorious/core-image';
 import { 
   convertShapeToImage, 
-  getViewerElementPoint, 
+  clientToScreenPoint, 
+  layoutToCSSTransform,
+  screenToImagePoint,
   shapeIntersectsRect 
 } from '../../utils';
 import { 
@@ -80,13 +82,9 @@ export const EditOverlayItem = <E,>(props: EditOverlayItemProps<E>) => {
 
   const pointerTransform = {
     toImageCoordinates: (event: PointerEvent): [number, number] => {
-      const el = svg();
-      if (!el) return [0, 0];
-      const bounds = el.getBoundingClientRect();
-      return [
-        (event.clientX - bounds.left) / (bounds.width || 1) * size.x,
-        (event.clientY - bounds.top) / (bounds.height || 1) * size.y
-      ];
+      const { x, y } = clientToScreenPoint(props.viewer, event);
+      const local = screenToImagePoint(props.image.tiledImage, x, y);
+      return [local.x, local.y];
     }
   }
 
@@ -134,7 +132,7 @@ export const EditOverlayItem = <E,>(props: EditOverlayItemProps<E>) => {
       return;
 
     const destination = event.type !== 'pointercancel' && start.handle === 'SHAPE'
-      ? props.registry.getImageAt(getViewerElementPoint(props.viewer, event))
+      ? props.registry.getImageAt(clientToScreenPoint(props.viewer, event))
       : undefined;
 
     const image = destination?.tiledImage ?? props.image.tiledImage;
@@ -177,6 +175,7 @@ export const EditOverlayItem = <E,>(props: EditOverlayItemProps<E>) => {
         top: `${layout().top}px`,
         width: `${layout().width}px`,
         height: `${layout().height}px`,
+        transform: layoutToCSSTransform(layout()),
         'pointer-events': props.drawing.enabled() ? 'auto' : 'none'
       }}>
       <Show

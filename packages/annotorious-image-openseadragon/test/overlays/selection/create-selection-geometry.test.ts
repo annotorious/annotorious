@@ -21,7 +21,10 @@ describe('multi-selection geometry', () => {
     const viewer = {
       addHandler: (_name: string, handler: () => void) => handlers.add(handler),
       removeHandler: (_name: string, handler: () => void) => handlers.delete(handler),
-      viewport: { pixelFromPoint: ({ x, y }: OpenSeadragon.Point) => ({ x: x + pan, y }) }
+      viewport: {
+        getFlip: () => false,
+        pixelFromPoint: ({ x, y }: OpenSeadragon.Point) => ({ x: x + pan, y })
+      }
     } as unknown as OpenSeadragon.Viewer;
     let imageOffset = 200;
     const image = (offset: () => number, scale: number) => ({

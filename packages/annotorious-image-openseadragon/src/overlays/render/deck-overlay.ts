@@ -1,9 +1,10 @@
 import type OpenSeadragon from 'openseadragon';
-import { Deck, OrthographicView } from '@deck.gl/core';
+import { Deck } from '@deck.gl/core';
 import { evalStyle } from '@annotorious/core';
 import { getEditor, isImageAnnotationTarget } from '@annotorious/core-image';
 import type { AnnotationIndexes, ImageRegistry } from '../../state';
-import { getImageToViewportTransform } from '../../utils';
+import { getImageToViewportTransform, getViewportOrientationMatrix } from '../../utils';
+import { OrientedOrthographicView } from './oriented-orthographic-view';
 import { buildDeckLayers } from './build-deck-layers';
 import { createOverlayRows } from './deck-overlay-rows';
 import { createAnnotationRows, resolveRenderStyle } from './deck-overlay-utils';
@@ -54,9 +55,9 @@ export const createDeckOverlay = <E>(
   let deckWidth = viewer.container.clientWidth;
   let deckHeight = viewer.container.clientHeight;
 
-  const deck = new Deck<OrthographicView>({
+  const deck = new Deck<OrientedOrthographicView>({
     parent: canvas,
-    views: new OrthographicView(),
+    views: new OrientedOrthographicView(),
     controller: false,
     width: deckWidth,
     height: deckHeight
@@ -201,16 +202,20 @@ export const createDeckOverlay = <E>(
     deck.setProps({ width, height });
   }
 
+  // Deck world coordinates are OSD viewport coordinates. Viewer rotation & flip 
+  // are part of the camera (like pan and zoom), so that layers don't need updating.
   const getCameraState = () => {
-    const bounds = viewer.viewport.getBounds(true);
+    const bounds = viewer.viewport.getBoundsNoRotate(true);
     const size = viewer.viewport.getContainerSize();
     if (size.x <= 0 || size.y <= 0 || bounds.width <= 0) return undefined;
 
+    // OSD rotates (and flips) around the viewport center
     const center = viewer.viewport.getCenter(true);
 
     return {
       target: [center.x, center.y, 0] as [number, number, number],
-      zoom: -Math.log2(bounds.width / size.x)
+      zoom: -Math.log2(bounds.width / size.x),
+      orientation: getViewportOrientationMatrix(viewer.viewport)
     };
   }
 

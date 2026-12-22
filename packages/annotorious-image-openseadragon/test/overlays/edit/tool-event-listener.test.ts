@@ -6,7 +6,8 @@ import type { ImageRegistry, RegisteredImage } from '../../../src/state';
 
 vi.mock('openseadragon', () => ({ default: {} }));
 vi.mock('../../../src/utils/viewer-utils', () => ({
-  getViewerElementPoint: (_viewer: OpenSeadragon.Viewer, event: PointerEvent) =>
+  canvasEventToScreenPoint: (_viewer: OpenSeadragon.Viewer, event: OpenSeadragon.CanvasEvent) => event.position,
+  clientToScreenPoint: (_viewer: OpenSeadragon.Viewer, event: PointerEvent) =>
     ({ x: event.clientX, y: event.clientY })
 }));
 
