@@ -1,0 +1,87 @@
+{
+  "name": "@annotorious/react",
+  "version": "4.0.0-preview.01",
+  "description": "React bindings for Annotorious",
+  "author": "Rainer Simon",
+  "license": "MIT",
+  "homepage": "https://annotorious.dev",
+  "keywords": [
+    "annotation",
+    "web annotation",
+    "image annotation",
+    "react",
+    "react image annotation",
+    "openseadragon",
+    "openseadragon annotation",
+    "iiif"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/annotorious/annotorious.git",
+    "directory": "packages/annotorious-react"
+  },
+  "bugs": {
+    "url": "https://github.com/annotorious/annotorious/issues"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "module": "./dist/index.js",
+  "types": "./dist/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/types/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./openseadragon": {
+      "types": "./dist/types/openseadragon/index.d.ts",
+      "default": "./dist/openseadragon/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "vite build && tsc -b --force",
+    "prepack": "npm run build",
+    "test": "tsc --noEmit -p test/tsconfig.json && vitest"
+  },
+  "dependencies": {
+    "@annotorious/core": "4.0.0-preview.01"
+  },
+  "peerDependencies": {
+    "@annotorious/core-image": "4.0.0-preview.01",
+    "@annotorious/openseadragon": "4.0.0-preview.01",
+    "@types/react": "^18.0.0 || ^19.0.0",
+    "openseadragon": "^6.0.0",
+    "react": "^18.0.0 || ^19.0.0",
+    "react-dom": "^18.0.0 || ^19.0.0"
+  },
+  "peerDependenciesMeta": {
+    "@annotorious/core-image": {
+      "optional": true
+    },
+    "@annotorious/openseadragon": {
+      "optional": true
+    },
+    "@types/react": {
+      "optional": true
+    },
+    "openseadragon": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@annotorious/core-image": "4.0.0-preview.01",
+    "@annotorious/openseadragon": "4.0.0-preview.01",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "openseadragon": "^6.1.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2"
+  }
+}

@@ -17,6 +17,7 @@
     "./packages/annotorious-core",
     "./packages/annotorious-core-image",
     "./packages/annotorious-image-openseadragon",
+    "./packages/annotorious-react",
     "./packages/plugin-broadcast-sync"
   ],
   "allowScripts": {
