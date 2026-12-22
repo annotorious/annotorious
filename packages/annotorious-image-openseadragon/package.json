@@ -34,14 +34,19 @@
     "@math.gl/core": "^4.1.1",
     "nanostores": "^1.5.5",
     "openseadragon": "^6.1.1",
-    "rbush": "^4.0.1",
-    "solid-js": "^2.0.5"
+    "rbush": "^4.0.1"
   },
   "devDependencies": {
     "@solidjs/vite-plugin": "^3.0.1",
+    "@solidjs/web": "^2.0.5",
     "@types/rbush": "^4.0.0",
+    "solid-js": "^2.0.5",
     "typescript": "^7.0.2",
     "vite": "^8.4.4",
     "vitest": "^5.1.2"
+  },
+  "peerDependencies": {
+    "@solidjs/web": "^2.0.5",
+    "solid-js": "^2.0.5"
   }
 }

@@ -43,17 +43,22 @@
   },
   "devDependencies": {
     "@solidjs/vite-plugin": "^3.0.1",
+    "@solidjs/web": "^2.0.5",
     "@types/rbush": "^4.0.0",
     "jsdom": "^31.3.0",
+    "solid-js": "^2.0.5",
     "typescript": "^7.0.2",
     "vite": "^8.4.4",
     "vite-plugin-lib-inject-css": "^2.2.2",
     "vitest": "^5.1.2"
   },
   "dependencies": {
-    "@solidjs/web": "^2.0.5",
+    "dequal": "^2.0.3",
     "rbush": "^4.0.1",
-    "simplify-js": "^1.2.4",
+    "simplify-js": "^1.2.4"
+  },
+  "peerDependencies": {
+    "@solidjs/web": "^2.0.5",
     "solid-js": "^2.0.5"
   }
 }
