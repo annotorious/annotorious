@@ -212,17 +212,9 @@ export const getImageToViewportTransform = (
 }
 
 /**
- * Converts client coordinates to viewer element pixels: the CSS layout pixels
- * that OSD's pixelFromPoint and pointFromPixel work in.
- *
- * Client coordinates and bounding rects are in visual pixels. These differ from
- * layout pixels when an ancestor of the viewer has a CSS transform, e.g. 
- * `transform: scale(...)` in a pan-zoom wrapper. This maps proportionally 
- * through the bounding rect: exact for ancestor scale and translate (but not 
- * rotation or skew), and identical to plain offsets without a transform.
- *
- * Note: deliberately not using getScreenCTM(), which ignores ancestor CSS 
- * transforms in some engines (Firefox, macOS system WebKit).
+ * Converts client coordinates from a MouseEvent to viewer element 
+ * pixels. (Client coordinates differ from layout pixels if an ancestor 
+ * of the viewer has a CSS transform.)
  */
 export const getViewerElementPoint = (
   viewer: OpenSeadragon.Viewer,
