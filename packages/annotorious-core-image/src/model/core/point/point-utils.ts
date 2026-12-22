@@ -5,7 +5,9 @@ export const PointUtil: ShapeUtil<Point> = {
   area: (_: Point): number => 0,
 
   intersects: (point: Point, x: number, y: number, buffer: number = 2): boolean =>
-    distance([point.geometry.x, point.geometry.y], [x, y]) <= buffer
+    distance([point.geometry.x, point.geometry.y], [x, y]) <= buffer,
+
+  vertices: (point: Point): [number, number][] => [[point.geometry.x, point.geometry.y]]
 }
 
 registerShapeUtil('POINT', PointUtil);

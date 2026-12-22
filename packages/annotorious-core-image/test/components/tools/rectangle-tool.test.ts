@@ -1,9 +1,10 @@
 import { createRoot, flush } from 'solid-js';
 import { describe, expect, it, vi } from 'vitest';
+import { createGridSnapper, createSnapHelper, NoSnap, type SnapHelper } from '../../../src/snapping';
 import { RectangleTool } from '../../../src/components/tools/rectangle';
 import type { DrawingMode } from '../../../src/components';
 
-const setup = (drawingMode: DrawingMode, imageScale = 1) => {
+const setup = (drawingMode: DrawingMode, imageScale = 1, snap: SnapHelper = NoSnap) => {
   const listeners = new Map<string, EventListener>();
 
   const onStart = vi.fn();
@@ -15,6 +16,7 @@ const setup = (drawingMode: DrawingMode, imageScale = 1) => {
     RectangleTool({
       drawingMode,
       viewportScale: 1,
+      snap,
       transform: {
         toImageCoordinates: evt => [evt.offsetX * imageScale, evt.offsetY * imageScale]
       },
@@ -190,6 +192,33 @@ describe('rectangle drawing', () => {
     send('pointerup', 10, 10);
 
     expect(onStart).toHaveBeenCalledTimes(2);
+    dispose();
+  });
+});
+
+describe('rectangle drawing with snapping', () => {
+  it('snaps both corners in drag mode', () => {
+    const { send, onStart, onUpdate, onComplete, dispose } = setup('drag', 1, createSnapHelper({ snapper: () => createGridSnapper({ size: 10 }), viewportScale: () => 1 }));
+
+    send('pointerdown', 12, 13);
+    send('pointermove', 33, 41);
+    send('pointerup', 47, 58);
+
+    expect(onStart.mock.calls[0]![0].geometry).toMatchObject({ x: 10, y: 10 });
+    expect(onUpdate.mock.calls.at(-1)![0].geometry).toMatchObject({ x: 10, y: 10, w: 20, h: 30 });
+    expect(onComplete.mock.calls[0]![0].geometry).toMatchObject({ x: 10, y: 10, w: 40, h: 50 });
+    dispose();
+  });
+
+  it('snaps both corners in click mode', () => {
+    const { send, onComplete, dispose } = setup('click', 1, createSnapHelper({ snapper: () => createGridSnapper({ size: 10 }), viewportScale: () => 1 }));
+
+    send('pointerdown', 12, 13);
+    send('pointerup', 12, 13);
+    send('pointerdown', 47, 58);
+    send('pointerup', 47, 58);
+
+    expect(onComplete.mock.calls[0]![0].geometry).toMatchObject({ x: 10, y: 10, w: 40, h: 50 });
     dispose();
   });
 });

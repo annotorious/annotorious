@@ -1,7 +1,7 @@
 import OpenSeadragon from 'openseadragon';
 import { createMemo, For } from 'solid-js';
 import { createEditOverlaySettings } from '../../primitives';
-import type { AnnotatorSettingsStore, ImageRegistry } from '../../state';
+import type { AnnotationIndexes, AnnotatorSettingsStore, ImageRegistry } from '../../state';
 import { SelectionOverlay } from '../selection';
 import { EditOverlayItem } from './edit-overlay-item';
 import type {
@@ -20,6 +20,8 @@ interface EditOverlayProps<E> {
 
   images: ImageRegistry;
 
+  indexes: AnnotationIndexes;
+
   store: ImageAnnotationStore<RuntimeImageAnnotation, RuntimeDraftAnnotation>;
 
   state: AnnotationStateStore<RuntimeImageAnnotation, E>;
@@ -33,7 +35,7 @@ export const EditOverlay = <E,>(props: EditOverlayProps<E>) => {
 
   const images = createMemo(() => props.images.all());
 
-  const { drawing, style } = createEditOverlaySettings(props.settings);
+  const { drawing, snapper, style } = createEditOverlaySettings(props.settings);
 
   return (
     <div class="a9s-osd-annotation-layer">
@@ -50,6 +52,8 @@ export const EditOverlay = <E,>(props: EditOverlayProps<E>) => {
             viewer={props.viewer}
             image={image}
             registry={props.images}
+            indexes={props.indexes}
+            snapper={snapper()}
             editors={editors}
             drawing={drawing}
             currentUser={props.settings.user()}

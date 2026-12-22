@@ -1,5 +1,6 @@
 import { createRoot } from 'solid-js';
 import { describe, expect, it, vi } from 'vitest';
+import { NoSnap } from '../../../src/snapping';
 import type { DrawingMode } from '../../../src/components';
 import { PointTool } from '../../../src/components/tools/point';
 
@@ -15,6 +16,7 @@ const setup = (drawingMode: DrawingMode) => {
     PointTool({
       drawingMode,
       viewportScale: 1,
+      snap: NoSnap,
       transform: { toImageCoordinates: evt => [evt.offsetX * 2, evt.offsetY * 3] },
       addEventListener: (type, listener) => { listeners.set(type, listener); },
       onStart,

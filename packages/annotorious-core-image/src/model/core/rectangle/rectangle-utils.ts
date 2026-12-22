@@ -1,4 +1,4 @@
-import { registerShapeUtil, type ShapeUtil } from '../shape-utils';
+import { registerShapeUtil, rotateRectangle, type ShapeUtil } from '../shape-utils';
 import type { Rectangle } from './rectangle';
 
 export const RectangleUtil: ShapeUtil<Rectangle> = {
@@ -33,8 +33,13 @@ export const RectangleUtil: ShapeUtil<Rectangle> = {
         localX <= geom.w / 2 &&
         localY >= -geom.h / 2 &&
         localY <= geom.h / 2;
-    } 
-  }   
+    }
+  },
+
+  vertices: (rect: Rectangle): [number, number][] => {
+    const { x, y, w, h, rot } = rect.geometry;
+    return rotateRectangle(x, y, w, h, rot);
+  }
 }
 
 registerShapeUtil('RECTANGLE', RectangleUtil);

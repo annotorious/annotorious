@@ -79,7 +79,7 @@ export const RectangleTool = (props: DrawingToolProps) => {
     };
 
     if (props.drawingMode === 'drag')
-      startDrawing(props.transform.toImageCoordinates(evt));
+      startDrawing(props.snap.point(props.transform.toImageCoordinates(evt)));
   }
 
   const onPointerMove = (event: Event) => {
@@ -87,7 +87,7 @@ export const RectangleTool = (props: DrawingToolProps) => {
     if (!o) return;
 
     const evt = event as PointerEvent;
-    const point = props.transform.toImageCoordinates(evt);
+    const point = props.snap.point(props.transform.toImageCoordinates(evt));
 
     setAnchor(point);
     props.onUpdate(shape(o, point));
@@ -102,7 +102,7 @@ export const RectangleTool = (props: DrawingToolProps) => {
 
     lastPointerDown = undefined;
 
-    const pt = props.transform.toImageCoordinates(evt);
+    const pt = props.snap.point(props.transform.toImageCoordinates(evt));
 
     if (props.drawingMode === 'click') {
       if (timeDifference > 300 || moved >= 5) return;

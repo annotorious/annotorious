@@ -2,7 +2,7 @@ import type OpenSeadragon from 'openseadragon';
 import { createSelection, EditorMount, getTool, ToolMount } from '@annotorious/core-image';
 import { buildToolEventListener } from './tool-event-listener';
 import { isMultiSelectClick, updateSelection } from '../../utils';
-import type { ImageRegistry, RegisteredImage } from '../../state';
+import type { AnnotationIndexes, ImageRegistry, RegisteredImage } from '../../state';
 import { 
   createMemo, 
   createSignal, 
@@ -17,11 +17,13 @@ import type {
   User
 } from '@annotorious/core';
 import type {
+  Bounds,
   ImageAnnotationStore,
   AnnotationEditorEntry,
   RuntimeImageAnnotation,
   RuntimeImageAnnotationTarget,
-  Shape
+  Shape,
+  Snapper
 } from '@annotorious/core-image';
 import { 
   convertShapeToImage, 
@@ -43,6 +45,8 @@ interface EditOverlayItemProps<E> {
   
   registry: ImageRegistry;
 
+  indexes: AnnotationIndexes;
+
   editors: Accessor<AnnotationEditorEntry[]>;
 
   currentUser: User;
@@ -50,6 +54,8 @@ interface EditOverlayItemProps<E> {
   drawing: DrawingSettings;
 
   multiSelect?: boolean | undefined;
+
+  snapper?: Snapper | undefined;
 
   state: AnnotationStateStore<RuntimeImageAnnotation, E>;
 
@@ -87,6 +93,10 @@ export const EditOverlayItem = <E,>(props: EditOverlayItemProps<E>) => {
       return [local.x, local.y];
     }
   }
+
+  // Snap targets: other annotations on this item's image
+  const snapCandidates = (bounds: Bounds) =>
+    props.indexes.get(props.image.source)?.getIntersecting(bounds) ?? [];
 
   const addEventListener = buildToolEventListener(
     props.viewer, 
@@ -188,6 +198,8 @@ export const EditOverlayItem = <E,>(props: EditOverlayItemProps<E>) => {
                 drawingMode={props.drawing.mode()}
                 transform={pointerTransform}
                 viewportScale={layout().scale || 1}
+                snapper={props.snapper}
+                snapCandidates={snapCandidates}
                 addEventListener={addEventListener}
                 draftPromotion={props.drawing.draftPromotion()}
                 store={props.store}
@@ -204,6 +216,8 @@ export const EditOverlayItem = <E,>(props: EditOverlayItemProps<E>) => {
               annotation={item().annotation}
               transform={pointerTransform}
               viewportScale={layout().scale || 1}
+              snapper={props.snapper}
+              snapCandidates={snapCandidates}
               {...(props.style === undefined ? {} : { style: props.style })}
               onGrab={(event, handle) => onGrabEditor(event, item().annotation, handle)}
               onRelease={onReleaseEditor}

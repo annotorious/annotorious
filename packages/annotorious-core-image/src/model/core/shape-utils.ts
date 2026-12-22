@@ -7,6 +7,9 @@ export interface ShapeUtil<TShape extends Shape> {
 
   intersects: (shape: TShape, x: number, y: number, buffer?: number) => boolean;
 
+  /** The shape's characteristic points (corners, vertices) other shapes can snap to. **/
+  vertices?: (shape: TShape) => [number, number][];
+
 }
 
 const shapeUtils: Partial<{ [T in ShapeType]: ShapeUtil<ShapeOf<T>> }> = {};
@@ -48,6 +51,17 @@ export const intersects = (
 ): boolean => {
   const util = shapeUtils[shape.type] as ShapeUtil<typeof shape> | undefined;
   return util ? util.intersects(shape, x, y, buffer) : false;
+}
+
+/**
+ * Returns the characteristic points (corners, vertices) of the given shape.
+ * Delegates to the corresponding ShapeUtil.
+ * @param shape the shape
+ * @returns the vertices, or an empty list if the shape type defines none
+ */
+export const getVertices = (shape: Shape): [number, number][] => {
+  const util = shapeUtils[shape.type] as ShapeUtil<typeof shape> | undefined;
+  return util?.vertices ? util.vertices(shape) : [];
 }
 
 /**

@@ -2,23 +2,30 @@ import { omit, onCleanup, Show, type Component } from 'solid-js';
 import { dequal } from 'dequal/lite';
 import type { RuntimeDraftAnnotation, User } from '@annotorious/core';
 import type { DraftPromotion } from '../../annotorious-image-opts';
-import type { RuntimeImageAnnotation, Shape } from '../../model';
+import type { Bounds, RuntimeImageAnnotation, RuntimeImageAnnotationTarget, Shape } from '../../model';
+import { createSnapHelper, type Snapper } from '../../snapping';
 import type { ImageAnnotationStore } from '../../state';
 import type { DrawingToolProps } from './drawing-tool';
 import type { RegisteredTool } from './tool-registry';
+import { createKeyPressed, SNAP_BYPASS_KEY } from '../utils';
 
 import './tool-mount.css';
 
 
 type Lifecycle = 'onStart' | 'onUpdate' | 'onCancel' | 'onComplete';
 
-interface ToolComponentProps extends Omit<DrawingToolProps, Lifecycle> {
+interface ToolComponentProps extends Omit<DrawingToolProps, Lifecycle | 'snap'> {
 
   component: Component<DrawingToolProps>;
 
   draftPromotion: DraftPromotion;
 
   selection: { setSelected(id: string): void };
+
+  snapper?: Snapper | undefined;
+
+  /** The annotations on the current image that may serve as snap targets. **/
+  snapCandidates?: ((bounds: Bounds) => RuntimeImageAnnotationTarget[]) | undefined;
   
   store: ImageAnnotationStore<RuntimeImageAnnotation, RuntimeDraftAnnotation>;
 
@@ -43,7 +50,16 @@ export const ToolMount = (
 
 const ToolComponent = (props: ToolComponentProps) => {
   const toolProps = omit(props,
-    'component', 'draftPromotion', 'selection', 'store', 'source', 'user');
+    'component', 'draftPromotion', 'selection', 'snapper', 'snapCandidates', 'store', 'source', 'user');
+
+  const bypassSnapping = createKeyPressed(SNAP_BYPASS_KEY);
+
+  const snap = createSnapHelper({
+    snapper: () => props.snapper,
+    viewportScale: () => props.viewportScale,
+    getIntersecting: bounds => props.snapCandidates?.(bounds) ?? [],
+    enabled: () => !bypassSnapping()
+  });
 
   let draftId: string | undefined;
 
@@ -110,6 +126,7 @@ const ToolComponent = (props: ToolComponentProps) => {
   return (
     <props.component
       {...toolProps}
+      snap={snap}
       onStart={start}
       onUpdate={update}
       onCancel={cancel}

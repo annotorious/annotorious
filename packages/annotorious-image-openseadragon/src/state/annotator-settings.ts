@@ -6,7 +6,8 @@ import type {
   DrawingMode,
   DrawingTool,
   RuntimeImageAnnotation,
-  Shape
+  Shape,
+  Snapper
 } from '@annotorious/core-image';
 
 interface AnnotatorSettingsOptions {
@@ -18,6 +19,8 @@ interface AnnotatorSettingsOptions {
   drawingMode: DrawingMode;
 
   multiSelect?: boolean | undefined;
+
+  snapper?: Snapper | undefined;
 
   style: DrawingStyleExpression<RuntimeImageAnnotation> | undefined;
 
@@ -41,6 +44,8 @@ export interface AnnotatorSettings {
 
   multiSelect: boolean;
 
+  snapper: Snapper | undefined;
+
   style: DrawingStyleExpression<RuntimeImageAnnotation> | undefined;
 
   filter: AnnotationFilter<Shape> | undefined;
@@ -56,6 +61,7 @@ export const buildAnnotatorSettings = ({
   drawingEnabled,
   drawingMode: initialDrawingMode,
   multiSelect = false,
+  snapper: initialSnapper,
   style: initialStyle
 }: AnnotatorSettingsOptions) => {
   const values = atom<AnnotatorSettings>({
@@ -67,6 +73,7 @@ export const buildAnnotatorSettings = ({
       cancelVersion: 0
     },
     multiSelect,
+    snapper: initialSnapper,
     style: initialStyle,
     filter: undefined,
     user: createAnonymousGuest()
@@ -87,9 +94,13 @@ export const buildAnnotatorSettings = ({
       setTool: (tool: DrawingTool) => updateDrawing({ tool })
     },
     multiSelect: () => values.get().multiSelect,
+    snapper: () => values.get().snapper,
     style: () => values.get().style,
     filter: () => values.get().filter,
     user: () => values.get().user,
+    setSnapper: (snapper: Snapper | undefined) => {
+      values.set({ ...values.get(), snapper });
+    },
     setStyle: (style: DrawingStyleExpression<RuntimeImageAnnotation> | undefined) => {
       values.set({ ...values.get(), style });
     },

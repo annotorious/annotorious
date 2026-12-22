@@ -24,11 +24,16 @@ export const PointEditor = (props: EditorImplementationProps) => {
     };
   }
 
+  const getHandlePoints = (shape: Shape): [number, number][] =>
+    shape.type === 'POINT' ? [[shape.geometry.x, shape.geometry.y]] : [];
+
   return (
     <Editor
       target={props.annotation.target}
       transform={props.transform}
       editShape={editShape}
+      getHandlePoints={getHandlePoints}
+      snap={props.snap}
       onChange={props.onChange}
       onGrab={props.onGrab}
       onRelease={props.onRelease}>

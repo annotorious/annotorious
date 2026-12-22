@@ -117,6 +117,26 @@ export const PolygonEditor = (props: EditorImplementationProps) => {
     };
   }
 
+  // Mirrors which vertices editShape moves
+  const getHandlePoints = (shape: Shape, handle: string): [number, number][] => {
+    if (shape.type !== 'POLYGON') return [];
+
+    const vertices = shape.geometry.points;
+    const selected = selectedCorners();
+
+    if (selected.length > 1)
+      return vertices.filter((_, index) => selected.includes(index));
+
+    if (handle === 'SHAPE')
+      return vertices;
+
+    const vertex = handle.startsWith('HANDLE-') 
+      ? vertices[Number(handle.slice('HANDLE-'.length))] 
+      : undefined;
+
+    return vertex ? [vertex] : [];
+  }
+
   const updatePoints = (vertices: [number, number][]): Polygon => ({
     ...polygon(),
     geometry: { 
@@ -179,6 +199,8 @@ export const PolygonEditor = (props: EditorImplementationProps) => {
         target={props.annotation.target}
         transform={props.transform}
         editShape={editShape}
+        getHandlePoints={getHandlePoints}
+        snap={props.snap}
         onChange={props.onChange}
         onGrab={props.onGrab}
         onRelease={props.onRelease}>

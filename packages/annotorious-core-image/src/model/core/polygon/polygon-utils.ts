@@ -17,7 +17,9 @@ const PolygonUtil: ShapeUtil<Polygon> = {
   intersects: (polygon: Polygon, x: number, y: number): boolean => {
     const points = polygon.geometry.points as [number, number][];
     return isPointInPolygon(points, x, y);
-  }
+  },
+
+  vertices: (polygon: Polygon): [number, number][] => polygon.geometry.points
 }
 
 export const simplifyPolygon = (polygon: Polygon, tolerance = 1): Polygon => {

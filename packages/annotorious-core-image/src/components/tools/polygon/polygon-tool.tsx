@@ -105,7 +105,7 @@ export const PolygonTool = (props: DrawingToolProps) => {
     lastPointerDown = { pointerId: evt.pointerId, timeStamp: evt.timeStamp, x: evt.clientX, y: evt.clientY };
 
     if (props.drawingMode === 'drag' && points().length === 0) {
-      const point = props.transform.toImageCoordinates(evt);
+      const point = props.snap.point(props.transform.toImageCoordinates(evt));
 
       // Mouse and pen click counts arrive on mousedown, not pointerdown.
       if (evt.pointerType === 'mouse' || evt.pointerType === 'pen') {
@@ -143,8 +143,10 @@ export const PolygonTool = (props: DrawingToolProps) => {
 
     flushPendingStart();
 
-    const point = props.transform.toImageCoordinates(evt);
-    const closable = vertices.length > 2 && distance(point, vertices[0]!) * props.viewportScale < 20;
+    // Closing is detected on the raw pointer position, independent of snapping
+    const raw = props.transform.toImageCoordinates(evt);
+    const closable = vertices.length > 2 && distance(raw, vertices[0]!) * props.viewportScale < 20;
+    const point = props.snap.point(raw);
 
     setCursor(point);
     setIsClosable(closable);
@@ -180,7 +182,7 @@ export const PolygonTool = (props: DrawingToolProps) => {
       if (isClosable()) {
         createPolygon([...points()]);
       } else if (!points().length) {
-        startDrawing(props.transform.toImageCoordinates(evt));
+        startDrawing(props.snap.point(props.transform.toImageCoordinates(evt)));
       } else if (current) {
         const vertices = [...points(), current];
         setPoints(vertices);

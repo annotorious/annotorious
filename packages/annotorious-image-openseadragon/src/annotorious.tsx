@@ -30,7 +30,8 @@ import {
   type DrawingTool,
   type ImageAnnotation,
   type RuntimeImageAnnotation,
-  type Shape
+  type Shape,
+  type Snapper
 } from '@annotorious/core-image';
 import {
   buildAnnotationIndexes,
@@ -71,6 +72,12 @@ export interface OpenSeadragonAnnotator<
   setDrawingMode(mode: DrawingMode): void;
 
   setDrawingTool(name: DrawingTool): void;
+
+  /** 
+   * Sets the snapper used while drawing and editing, or turns snapping
+   * off if undefined. Combine snappers with `composeSnappers`.
+   */
+  setSnapper(snapper: Snapper | undefined): void;
   
   unregisterImage(source: string): void;
 
@@ -102,6 +109,7 @@ export const createOpenSeadragonAnnotator = <
     drawingEnabled: opts.drawingEnabled,
     drawingMode: opts.drawingMode,
     multiSelect: opts.multiSelect,
+    snapper: opts.snapper,
     style: opts.style as DrawingStyleExpression<RuntimeImageAnnotation> | undefined
   });
 
@@ -160,6 +168,7 @@ export const createOpenSeadragonAnnotator = <
     <EditOverlay
       viewer={viewer}
       images={registry}
+      indexes={imageIndexes}
       store={store}
       state={state}
       settings={settings} />
@@ -291,6 +300,7 @@ export const createOpenSeadragonAnnotator = <
     setDrawingMode,
     setDrawingTool,
     setFilter,
+    setSnapper: settings.setSnapper,
     setStyle,
     setUser,
     setVisible,

@@ -143,6 +143,31 @@ export const RectangleEditor = (props: EditorImplementationProps) => {
     };
   }
 
+  const getHandlePoints = (shape: Shape, handle: string): [number, number][] => {
+    if (shape.type !== 'RECTANGLE') return [];
+
+    const { x, y, w, h, rot = 0 } = shape.geometry;
+    const [tl, tr, br, bl] = rotateRectangle(x, y, w, h, rot);
+
+    if (handle === 'SHAPE') return [tl, tr, br, bl];
+
+    // Resize snapping is only supported for axis-aligned rectangles (for now)
+    if (rot !== 0) return [];
+
+    // Edge handles: editShape ignores the delta component along the edge
+    switch (handle) {
+      case 'TOP_LEFT': return [tl];
+      case 'TOP_RIGHT': return [tr];
+      case 'BOTTOM_RIGHT': return [br];
+      case 'BOTTOM_LEFT': return [bl];
+      case 'TOP': return [tl, tr];
+      case 'RIGHT': return [tr, br];
+      case 'BOTTOM': return [br, bl];
+      case 'LEFT': return [bl, tl];
+      default: return []; // ROTATION
+    }
+  }
+
   // Track SHIFT key
   onSettled(() => {
     const onKeyDown = (evt: KeyboardEvent) => {
@@ -166,6 +191,8 @@ export const RectangleEditor = (props: EditorImplementationProps) => {
     <Editor 
       target={props.annotation.target}
       editShape={editShape}
+      getHandlePoints={getHandlePoints}
+      snap={props.snap}
       transform={props.transform}
       onGrab={props.onGrab}
       onRelease={props.onRelease}

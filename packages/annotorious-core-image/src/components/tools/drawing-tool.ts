@@ -1,4 +1,5 @@
 import type { Shape } from '../../model';
+import type { SnapHelper } from '../../snapping';
 import type { Transform } from '../transform';
 
 export type DrawingTool = 'point' | 'rectangle' | 'polygon' | (string & {});
@@ -16,6 +17,13 @@ export interface DrawingToolProps {
   transform: Transform;
 
   viewportScale: number;
+
+  /** 
+   * Snaps image coordinates. Apply to the points the tool places, e.g.
+   * `props.snap.point(props.transform.toImageCoordinates(evt))`.
+   * Returns points unchanged if snapping is off.
+   */
+  snap: SnapHelper;
 
   opts?: DrawingToolConfigOptions;
 

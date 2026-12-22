@@ -29,7 +29,9 @@ const PolylineUtil: ShapeUtil<Polyline> = {
     } else {
       return isPointNearPath(geom, [x, y], buffer);
     }
-  }
+  },
+
+  vertices: (polyline: Polyline): [number, number][] => polyline.geometry.points.map(p => p.point)
 }
 
 /**

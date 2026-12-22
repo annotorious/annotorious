@@ -1,9 +1,10 @@
 import { createRoot, flush } from 'solid-js';
 import { describe, expect, it, vi } from 'vitest';
+import { createGridSnapper, createSnapHelper, NoSnap, type SnapHelper } from '../../../src/snapping';
 import { PolygonTool } from '../../../src/components/tools/polygon';
 import { type DrawingMode, IdentityTransform } from '../../../src/components';
 
-const setup = (mode: DrawingMode, scale = 1) => {
+const setup = (mode: DrawingMode, scale = 1, snap: SnapHelper = NoSnap) => {
   const listeners = new Map<string, EventListener>();
 
   const onStart = vi.fn();
@@ -15,6 +16,7 @@ const setup = (mode: DrawingMode, scale = 1) => {
     PolygonTool({
       drawingMode: mode,
       viewportScale: scale,
+      snap,
       transform: IdentityTransform,
       addEventListener: (type, listener) => { listeners.set(type, listener); },
       onStart,
@@ -207,6 +209,34 @@ describe('polygon drawing', () => {
 
     expect(onStart).toHaveBeenCalledTimes(2);
     expect(onComplete).toHaveBeenCalledOnce();
+    dispose();
+  });
+});
+
+describe('polygon drawing with snapping', () => {
+  it('snaps vertices, but detects closing on the raw pointer position', () => {
+    const { click, onUpdate, onComplete, dispose } = setup('click', 1, createSnapHelper({ snapper: () => createGridSnapper({ size: 10 }), viewportScale: () => 1 }));
+
+    click(12, 12);
+    click(88, 11);
+
+    // Cursor vertex is snapped while moving
+    expect(onUpdate.mock.calls.at(-1)![0].geometry.points).toEqual([[10, 10], [90, 10], [90, 10]]);
+
+    click(91, 89);
+    click(24, 31);
+
+    expect(onComplete).not.toHaveBeenCalled();
+
+    click(14, 9);
+
+    expect(onComplete).toHaveBeenCalledWith({
+      type: 'POLYGON',
+      geometry: {
+        points: [[10, 10], [90, 10], [90, 90], [20, 30]],
+        bounds: { minX: 10, minY: 10, maxX: 90, maxY: 90 }
+      }
+    });
     dispose();
   });
 });

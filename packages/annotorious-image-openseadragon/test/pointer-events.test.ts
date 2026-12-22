@@ -10,6 +10,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { attachPointerEvents } from '../src/pointer-events';
 import type { AnnotationIndexes, ImageRegistry } from '../src/state';
 import { PolygonTool } from '../../annotorious-core-image/src/components/tools/polygon';
+import { NoSnap } from '../../annotorious-core-image/src/snapping';
 
 vi.mock('../src/utils/viewer-utils', () => ({
   clientToScreenPoint: (_viewer: OpenSeadragon.Viewer, event: PointerEvent) =>
@@ -252,6 +253,7 @@ describe('OpenSeadragon pointer handling', () => {
       PolygonTool({
         drawingMode: 'drag',
         viewportScale: 1,
+        snap: NoSnap,
         transform: { toImageCoordinates: event => [event.clientX, event.clientY] },
         addEventListener: (type, listener) => { toolHandlers.set(type, listener); },
         onStart: vi.fn(),

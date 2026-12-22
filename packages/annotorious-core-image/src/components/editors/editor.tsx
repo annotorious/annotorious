@@ -1,6 +1,7 @@
 import type { JSX } from '@solidjs/web/jsx-runtime';
 import type { SelectorOf } from '@annotorious/core';
 import type { RuntimeImageAnnotation, RuntimeImageAnnotationTarget, Shape } from '../../model';
+import type { SnapHelper } from '../../snapping';
 import type { Transform } from '../transform';
 
 /** Global configuration options **/
@@ -19,6 +20,16 @@ interface EditorProps<T extends RuntimeImageAnnotation = RuntimeImageAnnotation>
 
   editShape(shape: Shape, handle: string, delta: [number, number]): Shape;
 
+  /**
+   * Returns the points the given handle moves, in their initial position. 
+   * Enables snapping: the Editor snaps these points, and corrects the delta
+   * passed to `editShape` accordingly. Return an empty list to disable
+   * snapping for a handle.
+   */
+  getHandlePoints?: ((shape: Shape, handle: string) => [number, number][]) | undefined;
+
+  snap?: SnapHelper | undefined;
+
   onChange(updated: RuntimeImageAnnotationTarget<SelectorOf<T>>): void;
 
   onGrab?: ((evt: PointerEvent, handle?: string) => void) | undefined;
@@ -27,15 +38,39 @@ interface EditorProps<T extends RuntimeImageAnnotation = RuntimeImageAnnotation>
 
 }
 
+/**
+ * Corrects a drag delta so that the handle points snap. Snaps where the 
+ * handle ends up, not the pointer, which may be off-center on the handle.
+ */
+export const snapDelta = (
+  snap: SnapHelper, 
+  handlePoints: [number, number][], 
+  [dx, dy]: [number, number]
+): [number, number] => {
+  if (handlePoints.length === 0) return [dx, dy];
+  const [sx, sy] = snap.offset(handlePoints.map(([x, y]) => [x + dx, y + dy]));
+  return [dx + sx, dy + sy];
+}
+
 export const Editor = (props: EditorProps) => {
-  let grabbed: { handle: string, initial: Shape, origin: [number, number], pointerId: number, target: Element } | undefined;
+  let grabbed: { 
+    handle: string, 
+    initial: Shape, 
+    origin: [number, number], 
+    handlePoints: [number, number][],
+    pointerId: number, 
+    target: Element 
+  } | undefined;
 
   const grab: Grab = (handle, initial, captureTarget) => evt => {
     const target = captureTarget ?? evt.target as Element;
+    const shape = initial ?? props.target.selector;
+
     grabbed = { 
       handle, 
-      initial: initial ?? props.target.selector,
+      initial: shape,
       origin: props.transform.toImageCoordinates(evt),
+      handlePoints: props.getHandlePoints?.(shape, handle) ?? [],
       pointerId: evt.pointerId,
       target
     };
@@ -48,7 +83,8 @@ export const Editor = (props: EditorProps) => {
     if (!grabbed || evt.pointerId !== grabbed.pointerId) return;
 
     const [x, y] = props.transform.toImageCoordinates(evt);
-    const delta: [number, number] = [x - grabbed.origin[0], y - grabbed.origin[1]];
+    const raw: [number, number] = [x - grabbed.origin[0], y - grabbed.origin[1]];
+    const delta = props.snap ? snapDelta(props.snap, grabbed.handlePoints, raw) : raw;
 
     const updated = props.editShape(grabbed.initial, grabbed.handle, delta);
     props.onChange({ ...props.target, selector: updated });

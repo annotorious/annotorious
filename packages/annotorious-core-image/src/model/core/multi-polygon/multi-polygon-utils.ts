@@ -42,7 +42,9 @@ const MultiPolygonUtil: ShapeUtil<MultiPolygon> = {
       return isPointInPolygon(exterior.points, x, y) &&
         !holes.some(hole => isPointInPolygon(hole.points, x, y));
     });
-  }
+  },
+
+  vertices: (multiPolygon: MultiPolygon): [number, number][] => getAllCorners(multiPolygon.geometry)
 }
 
 export const boundsFromMultiPolygonElements = (elements: MultiPolygonElement[]) => {

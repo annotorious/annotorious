@@ -1,5 +1,6 @@
 import type { DrawingMode } from './components/tools';
 import type { ImageAnnotation } from './model';
+import type { Snapper } from './snapping';
 import type { 
   Annotation, 
   DrawingStyleExpression, 
@@ -50,6 +51,13 @@ export interface AnnotoriousImageOpts<I extends Annotation = ImageAnnotation, E 
    * @default false
    */
   multiSelect?: boolean;
+
+  /**
+   * Snaps points while drawing and editing, e.g. to a grid or to
+   * the vertices of other annotations. Users can hold the Alt
+   * key to temporarily bypass snapping.
+   */
+  snapper?: Snapper;
 
   style?: DrawingStyleExpression<I>;
 

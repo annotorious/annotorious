@@ -1,5 +1,6 @@
 import { createRoot } from 'solid-js';
 import { describe, expect, it, vi } from 'vitest';
+import { NoSnap } from '../../../src/snapping';
 import type { Point, Shape } from '../../../src/model';
 import { IdentityTransform } from '../../../src/components';
 import { PointEditor } from '../../../src/components/editors/point';
@@ -27,6 +28,7 @@ describe('point editor', () => {
         annotation: { id: 'a', bodies: [], target: { annotationId: 'a', selector: point } },
         transform: IdentityTransform,
         viewportScale: 1,
+        snap: NoSnap,
         onChange: () => {}
       });
       return dispose;

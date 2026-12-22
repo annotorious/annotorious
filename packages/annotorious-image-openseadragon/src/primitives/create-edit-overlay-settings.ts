@@ -27,5 +27,9 @@ export const createEditOverlaySettings = (annotatorSettings: AnnotatorSettingsSt
     cancelVersion: createMemo(() => settings().drawing.cancelVersion)
   };
 
-  return { drawing, style: () => settings().style };
+  return { 
+    drawing, 
+    snapper: () => settings().snapper,
+    style: () => settings().style 
+  };
 }

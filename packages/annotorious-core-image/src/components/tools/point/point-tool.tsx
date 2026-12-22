@@ -27,7 +27,7 @@ export const PointTool = (props: DrawingToolProps) => {
     const moved = distance([start.x, start.y], [evt.clientX, evt.clientY]);
     if (evt.timeStamp - start.timeStamp > 300 || moved >= 5) return;
 
-    const [x, y] = props.transform.toImageCoordinates(evt);
+    const [x, y] = props.snap.point(props.transform.toImageCoordinates(evt));
 
     const point: Point = {
       type: 'POINT',
