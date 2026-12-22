@@ -78,8 +78,8 @@ it('renders source-less annotations after open and requires sources when a secon
     element: new EventTarget(),
     viewport: {
       getBoundsNoRotate: () => ({ width: 100 }),
-        getFlip: () => false,
-        getRotation: () => 0,
+      getFlip: () => false,
+      getRotation: () => 0,
       getContainerSize: () => ({ x: 100, y: 100 }),
       getCenter: () => ({ x: 50, y: 50 }),
       getMaxZoom: () => 10,
