@@ -80,7 +80,6 @@ export const EditOverlayItem = <E,>(props: EditOverlayItemProps<E>) => {
     return tool ? { tool, version: props.drawing.cancelVersion() } : undefined;
   });
 
-  // Note: the SVG may be rotated or flipped - can't use its bounding client rect.
   const pointerTransform = {
     toImageCoordinates: (event: PointerEvent): [number, number] => {
       const { x, y } = clientToScreenPoint(props.viewer, event);
