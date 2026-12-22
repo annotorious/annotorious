@@ -65,11 +65,8 @@ export interface AbstractW3CSelector { }
  *
  * Bodies without an ID get a generated `temp-` ID (stripped again by
  * `serializeW3CBodies`). The store indexes bodies globally by ID, so the
- * generated ID must be unique across annotations, and across bodies with
- * identical content in the same annotation. It is therefore derived from
- * the annotation ID and the body's position. Passing the annotation ID keeps
- * generated IDs stable when the same annotation is parsed again; without it,
- * a random UUID stands in for it.
+ * generated ID must be unique across all annotations. It is therefore derived 
+ * from the annotation ID and the body's position.
  * */
 export const parseW3CBodies = (
   body: W3CAnnotationBody | W3CAnnotationBody[] = [],
