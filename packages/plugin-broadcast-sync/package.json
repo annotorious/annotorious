@@ -50,6 +50,7 @@
   },
   "devDependencies": {
     "@annotorious/core": "4.0.0-preview.01",
+    "@annotorious/core-image": "4.0.0-preview.01",
     "@annotorious/openseadragon": "4.0.0-preview.01",
     "openseadragon": "^6.1.1",
     "typescript": "^7.0.2",
