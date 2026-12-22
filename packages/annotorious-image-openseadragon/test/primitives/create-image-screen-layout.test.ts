@@ -22,6 +22,7 @@ describe('image screen layout', () => {
       addHandler: (_name: string, handler: () => void) => viewportHandlers.add(handler),
       removeHandler: (_name: string, handler: () => void) => viewportHandlers.delete(handler),
       viewport: {
+        getFlip: () => false,
         pixelFromPoint: ({ x, y }: OpenSeadragon.Point) => ({ x: pan + x * scale, y: y * scale })
       }
     } as unknown as OpenSeadragon.Viewer;

@@ -9,6 +9,7 @@
   overflow: visible;
   position: absolute;
   touch-action: none;
+  transform-origin: 0 0;
   -webkit-tap-highlight-color: transparent;
   -webkit-user-select: none;
   user-select: none;

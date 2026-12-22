@@ -3,6 +3,7 @@ import type OpenSeadragon from 'openseadragon';
 import type { RuntimeDraftAnnotation, StoreChangeEvent } from '@annotorious/core';
 import { isImageAnnotationTarget } from '@annotorious/core-image';
 import type { ImageAnnotationStore, RuntimeImageAnnotation } from '@annotorious/core-image';
+import { screenToViewportPoint } from '../utils/viewer-utils';
 
 export interface RegisteredImage {
 
@@ -226,7 +227,7 @@ export const buildImageRegistry = (
   }
 
   const getImageAt = (point: OpenSeadragon.Point): RegisteredImage | undefined => {
-    const viewportPoint = viewer.viewport.pointFromPixel(point, true);
+    const viewportPoint = screenToViewportPoint(viewer.viewport, point);
 
     for (let i = viewer.world.getItemCount() - 1; i >= 0; i--) {
       const tiledImage = viewer.world.getItemAt(i);

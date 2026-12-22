@@ -40,6 +40,18 @@
         <output id="status" aria-live="polite">Loading image…</output>
       </section>
 
+      <section class="toolbar" aria-label="Viewer controls">
+        <span class="group-label">View</span>
+        <button id="rotate-left" type="button" title="Rotate 90° counter-clockwise">⟲ 90°</button>
+        <button id="rotate-right" type="button" title="Rotate 90° clockwise">⟳ 90°</button>
+        <label for="rotation">Rotation</label>
+        <input id="rotation" type="range" min="-180" max="180" step="1" value="0" />
+        <output id="rotation-value" for="rotation">0°</output>
+        <button id="flip" type="button" aria-pressed="false">Flip</button>
+        <button id="reset-view" type="button">Reset view</button>
+        <span id="drawer-info" class="hint"></span>
+      </section>
+
       <section class="stage" aria-label="Deep zoom image viewer">
         <div id="viewer"></div>
       </section>

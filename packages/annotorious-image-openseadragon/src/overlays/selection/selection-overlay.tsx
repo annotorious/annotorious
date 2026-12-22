@@ -4,6 +4,7 @@ import type { AnnotationStateStore, RuntimeDraftAnnotation } from '@annotorious/
 import { pointsToSVGPath } from '@annotorious/core-image';
 import type { ImageAnnotationStore, RuntimeImageAnnotation } from '@annotorious/core-image';
 import type { ImageRegistry } from '../../state';
+import { layoutToSVGTransform } from '../../utils';
 import { createSelectionGeometry } from './create-selection-geometry';
 
 export interface SelectionOverlayProps<E> {
@@ -36,7 +37,7 @@ export const SelectionOverlay = <E,>(props: SelectionOverlayProps<E>) => {
 
       <For each={shapes()}>
         {item => (
-          <g transform={`translate(${item.layout.left} ${item.layout.top}) scale(${item.layout.scale})`}>
+          <g transform={layoutToSVGTransform(item.layout)}>
             <For each={item.parts}>
               {part => (
                 <>

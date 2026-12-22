@@ -23,7 +23,8 @@ vi.mock('@deck.gl/core', async importOriginal => ({
 }));
 
 vi.mock('../../../src/utils/viewer-utils', () => ({
-  getImageToViewportTransform: () => new Matrix4()
+  getImageToViewportTransform: () => new Matrix4(),
+  getViewportOrientation: () => [1, 0, 0, 1]
 }));
 
 vi.mock('openseadragon', () => ({ default: {} }));
@@ -42,7 +43,9 @@ describe('DeckGL selection rendering', () => {
       canvas: { appendChild: vi.fn() },
       container: { clientWidth: 100, clientHeight: 100 },
       viewport: {
-        getBounds: () => ({ width: 100 }),
+        getBoundsNoRotate: () => ({ width: 100 }),
+        getFlip: () => false,
+        getRotation: () => 0,
         getContainerSize: () => ({ x: 100, y: 100 }),
         getCenter: () => ({ x: 50, y: 50 })
       },

@@ -25,6 +25,17 @@ const status = element<HTMLOutputElement>('#status');
 const annotationTotal = element<HTMLSpanElement>('#annotation-total');
 const frameRate = element<HTMLSpanElement>('#frame-rate');
 const sourceCount = element<HTMLSpanElement>('#source-count');
+const rotateLeft = element<HTMLButtonElement>('#rotate-left');
+const rotateRight = element<HTMLButtonElement>('#rotate-right');
+const rotation = element<HTMLInputElement>('#rotation');
+const rotationValue = element<HTMLOutputElement>('#rotation-value');
+const flip = element<HTMLButtonElement>('#flip');
+const resetView = element<HTMLButtonElement>('#reset-view');
+const drawerInfo = element<HTMLSpanElement>('#drawer-info');
+
+// Use ?drawer=webgl to test with OpenSeadragon's WebGL drawer
+const drawer = new URLSearchParams(window.location.search).get('drawer') === 'webgl' ? 'webgl' : 'canvas';
+drawerInfo.textContent = `Drawer: ${drawer} (switch with ?drawer=${drawer === 'webgl' ? 'canvas' : 'webgl'})`;
 
 const viewer = OpenSeadragon({
   element: element<HTMLDivElement>('#viewer'),
@@ -33,7 +44,7 @@ const viewer = OpenSeadragon({
   gestureSettingsMouse: { clickToZoom: false },
   minZoomLevel: 0.1,
   maxZoomLevel: 100,
-  drawer: 'canvas'
+  drawer
 });
 
 const annotator = createOpenSeadragonAnnotator(viewer, {
@@ -236,6 +247,42 @@ annotator.on('deleteAnnotation', () => {
   }
 });
 annotator.on('selectionChanged', updateStatus);
+
+/** Viewer rotation & flip **/
+
+// Normalize to (-180, 180] for display
+const normalizeDegrees = (degrees: number) => {
+  const d = ((degrees % 360) + 360) % 360;
+  return d > 180 ? d - 360 : d;
+};
+
+const updateViewControls = () => {
+  const degrees = normalizeDegrees(viewer.viewport.getRotation());
+  rotation.value = String(Math.round(degrees));
+  rotationValue.value = `${Math.round(degrees)}°`;
+  const flipped = viewer.viewport.getFlip();
+  flip.setAttribute('aria-pressed', String(flipped));
+};
+
+rotateLeft.addEventListener('click', () =>
+  viewer.viewport.setRotation(viewer.viewport.getRotation() - 90));
+
+rotateRight.addEventListener('click', () =>
+  viewer.viewport.setRotation(viewer.viewport.getRotation() + 90));
+
+rotation.addEventListener('input', () =>
+  viewer.viewport.setRotation(Number(rotation.value), true));
+
+flip.addEventListener('click', () => viewer.viewport.toggleFlip());
+
+resetView.addEventListener('click', () => {
+  viewer.viewport.setFlip(false);
+  viewer.viewport.setRotation(0, true);
+  fitImages();
+});
+
+viewer.addHandler('rotate', updateViewControls);
+viewer.addHandler('flip', updateViewControls);
 
 let frames = 0;
 let lastReport = performance.now();

@@ -26,6 +26,8 @@ import type {
 import { 
   convertShapeToImage, 
   getViewerElementPoint, 
+  layoutToCSSTransform,
+  screenToImagePoint,
   shapeIntersectsRect 
 } from '../../utils';
 import { 
@@ -78,15 +80,12 @@ export const EditOverlayItem = <E,>(props: EditOverlayItemProps<E>) => {
     return tool ? { tool, version: props.drawing.cancelVersion() } : undefined;
   });
 
+  // Note: the SVG may be rotated or flipped - can't use its bounding client rect.
   const pointerTransform = {
     toImageCoordinates: (event: PointerEvent): [number, number] => {
-      const el = svg();
-      if (!el) return [0, 0];
-      const bounds = el.getBoundingClientRect();
-      return [
-        (event.clientX - bounds.left) / (bounds.width || 1) * size.x,
-        (event.clientY - bounds.top) / (bounds.height || 1) * size.y
-      ];
+      const { x, y } = getViewerElementPoint(props.viewer, event);
+      const local = screenToImagePoint(props.image.tiledImage, x, y);
+      return [local.x, local.y];
     }
   }
 
@@ -177,6 +176,7 @@ export const EditOverlayItem = <E,>(props: EditOverlayItemProps<E>) => {
         top: `${layout().top}px`,
         width: `${layout().width}px`,
         height: `${layout().height}px`,
+        transform: layoutToCSSTransform(layout()),
         'pointer-events': props.drawing.enabled() ? 'auto' : 'none'
       }}>
       <Show

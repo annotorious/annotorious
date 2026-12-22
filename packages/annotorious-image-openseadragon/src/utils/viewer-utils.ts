@@ -3,6 +3,10 @@ import { Matrix4 } from '@math.gl/core';
 import type { Bounds, Shape } from '@annotorious/core-image';
 import { transformShape } from './shape-utils';
 
+/** Subset of Viewport we need for coordinate conversions **/
+type ViewportLike = Pick<OpenSeadragon.Viewport,
+  'getContainerSize' | 'getFlip' | 'pixelFromPoint' | 'pointFromPixel'>;
+
 /** Subset of TiledImage we need for coordinate conversions **/
 type TiledImageLike = {
 
@@ -21,11 +25,19 @@ type TiledImageLike = {
   ) => OpenSeadragon.Point;
 
   viewer: {
-    viewport: Pick<OpenSeadragon.Viewport, 'pixelFromPoint' | 'pointFromPixel'>
+    viewport: ViewportLike
   }
 
 };
 
+/**
+ * Screen layout of an image. (left, top) is the screen position of the image 
+ * origin, (width, height) the image size at the current scale, before applying
+ * orientation. `orientation` is a CSS-style 2x2 matrix [a, b, c, d] that 
+ * represents the viewer rotation and flip. Without rotation and flip, the 
+ * orientation is [1, 0, 0, 1] and (left, top, width, height) is the screen 
+ * bounding box.
+ */
 export interface ImageScreenLayout {
 
   left: number;
@@ -38,6 +50,8 @@ export interface ImageScreenLayout {
 
   scale: number;
 
+  orientation: [number, number, number, number];
+
 }
 
 export interface FitBoundsOptions {
@@ -48,6 +62,27 @@ export interface FitBoundsOptions {
 
 }
 
+/**
+ * OSD's pixelFromPoint/pointFromPixel include viewer rotation, but not flip.
+ * Flip mirrors the rendered result horizontally around the container center.
+ */
+const mirrorX = (viewport: Pick<ViewportLike, 'getContainerSize' | 'getFlip'>, pixel: OpenSeadragon.Point) =>
+  viewport.getFlip()
+    ? new OpenSeadragon.Point(viewport.getContainerSize().x - pixel.x, pixel.y)
+    : pixel;
+
+/** Converts OSD viewport coordinates to viewer-element pixels, incl. rotation and flip **/
+export const viewportToScreenPoint = (
+  viewport: ViewportLike,
+  point: OpenSeadragon.Point
+): OpenSeadragon.Point => mirrorX(viewport, viewport.pixelFromPoint(point, true));
+
+/** Converts viewer-element pixels to OSD viewport coordinates, incl. rotation and flip **/
+export const screenToViewportPoint = (
+  viewport: ViewportLike,
+  pixel: OpenSeadragon.Point
+): OpenSeadragon.Point => viewport.pointFromPixel(mirrorX(viewport, pixel), true);
+
 export const imageToScreenPoint = (
   tiledImage: TiledImageLike,
   x: number,
@@ -57,7 +92,7 @@ export const imageToScreenPoint = (
     new OpenSeadragon.Point(x, y),
     true
   );
-  return tiledImage.viewer.viewport.pixelFromPoint(viewportPoint, true);
+  return viewportToScreenPoint(tiledImage.viewer.viewport, viewportPoint);
 }
 
 export const screenToImagePoint = (
@@ -65,9 +100,9 @@ export const screenToImagePoint = (
   x: number,
   y: number
 ): OpenSeadragon.Point => {
-  const viewportPoint = tiledImage.viewer.viewport.pointFromPixel(
-    new OpenSeadragon.Point(x, y),
-    true
+  const viewportPoint = screenToViewportPoint(
+    tiledImage.viewer.viewport,
+    new OpenSeadragon.Point(x, y)
   );
   return tiledImage.viewportToImageCoordinates(viewportPoint, true);
 }
@@ -82,16 +117,78 @@ export const getImageScreenLayout = (
   const origin = imageToScreenPoint(tiledImage, 0, 0);
   const unitX = imageToScreenPoint(tiledImage, 1, 0);
   const unitY = imageToScreenPoint(tiledImage, 0, 1);
-  const scaleX = unitX.x - origin.x;
-  const scaleY = unitY.y - origin.y;
+
+  // Image axes in screen space
+  const ax = unitX.x - origin.x;
+  const ay = unitX.y - origin.y;
+  const cx = unitY.x - origin.x;
+  const cy = unitY.y - origin.y;
+
+  const scale = Math.hypot(ax, ay);
+  const s = scale || 1;
 
   return {
     left: origin.x,
     top: origin.y,
-    width: size.x * scaleX,
-    height: size.y * scaleY,
-    scale: Math.abs(scaleX)
+    width: size.x * scale,
+    height: size.y * scale,
+    scale,
+    orientation: [ax / s, ay / s, cx / s, cy / s]
   };
+}
+
+/** Maps a point in image pixel coordinates to screen pixels, using a precomputed layout **/
+export const layoutToScreenPoint = (
+  layout: ImageScreenLayout,
+  x: number,
+  y: number
+): [number, number] => {
+  const [a, b, c, d] = layout.orientation;
+  return [
+    layout.left + (a * x + c * y) * layout.scale,
+    layout.top + (b * x + d * y) * layout.scale
+  ];
+}
+
+/** SVG transform attribute that maps image pixel coordinates to screen pixels **/
+export const layoutToSVGTransform = (layout: ImageScreenLayout) => {
+  const [a, b, c, d] = layout.orientation.map(v => v * layout.scale);
+  return `matrix(${a} ${b} ${c} ${d} ${layout.left} ${layout.top})`;
+}
+
+/** 
+ * CSS transform (with transform-origin 0 0) that applies viewer rotation and 
+ * flip to an element positioned at (left, top) with size (width, height).
+ */
+export const layoutToCSSTransform = (layout: ImageScreenLayout) => {
+  const [a, b, c, d] = layout.orientation;
+  return a === 1 && b === 0 && c === 0 && d === 1
+    ? undefined : `matrix(${a}, ${b}, ${c}, ${d}, 0, 0)`;
+}
+
+/**
+ * The viewer's rotation and flip, as a 2x2 matrix [m00, m01, m10, m11] that 
+ * maps OSD viewport coordinates into an axis-aligned, scaled copy of screen space.
+ */
+export const getViewportOrientation = (
+  viewport: Pick<OpenSeadragon.Viewport, 'getFlip' | 'getRotation'>
+): [number, number, number, number] => {
+  const degrees = viewport.getRotation(true);
+
+  // Like OSD, use exact values for multiples of 90°
+  const quarter = ((degrees % 360) + 360) % 360 / 90;
+  const rad = degrees * Math.PI / 180;
+
+  const QUARTERS: [number, number][] = [[1, 0], [0, 1], [-1, 0], [0, -1]];
+
+  const [cos, sin] = Number.isInteger(quarter)
+    ? QUARTERS[quarter]!
+    : [Math.cos(rad), Math.sin(rad)];
+
+  const f = viewport.getFlip() ? -1 : 1;
+
+  // Flip (x -> -x) applied after OSD's rotation (clockwise in y-down screen space)
+  return [f * cos, -f * sin, sin, cos];
 }
 
 export const getImageToViewportTransform = (

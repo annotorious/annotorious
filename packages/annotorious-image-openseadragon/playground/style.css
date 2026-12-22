@@ -73,6 +73,32 @@ input {
   font-variant-numeric: tabular-nums;
 }
 
+input[type="range"] {
+  width: 12rem;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+#rotation-value {
+  min-width: 3.5em;
+  font-variant-numeric: tabular-nums;
+}
+
+#flip[aria-pressed="true"] {
+  border-color: #286f69;
+  background: #d9ece9;
+}
+
+.group-label {
+  font-weight: 600;
+}
+
+.hint {
+  color: #59635f;
+  font-size: 0.82rem;
+}
+
 #status {
   flex: 1 1 100%;
   min-height: 1.3em;

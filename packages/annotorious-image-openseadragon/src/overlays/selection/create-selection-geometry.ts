@@ -1,7 +1,7 @@
 import { createMemo, createSignal, onCleanup } from 'solid-js';
 import { createSelection, unionBounds } from '@annotorious/core-image';
 import type { SelectionOverlayProps } from './selection-overlay';
-import { getImageScreenLayout, getShapeParts } from '../../utils';
+import { getImageScreenLayout, getShapeParts, layoutToScreenPoint } from '../../utils';
 
 export const createSelectionGeometry = <E,>(props: SelectionOverlayProps<E>) => {
   const selected = createSelection(props.state);
@@ -45,12 +45,25 @@ export const createSelectionGeometry = <E,>(props: SelectionOverlayProps<E>) => 
     const items = shapes();
     if (!items.length) return undefined;
 
-    return unionBounds(items.map(({ bounds, layout }) => ({
-      minX: layout.left + bounds.minX * layout.scale,
-      minY: layout.top + bounds.minY * layout.scale,
-      maxX: layout.left + bounds.maxX * layout.scale,
-      maxY: layout.top + bounds.maxY * layout.scale
-    })));
+    // Screen-aligned bounds of each (possibly rotated or flipped) shape bounds
+    return unionBounds(items.map(({ bounds, layout }) => {
+      const corners = [
+        layoutToScreenPoint(layout, bounds.minX, bounds.minY),
+        layoutToScreenPoint(layout, bounds.maxX, bounds.minY),
+        layoutToScreenPoint(layout, bounds.maxX, bounds.maxY),
+        layoutToScreenPoint(layout, bounds.minX, bounds.maxY)
+      ];
+
+      const xs = corners.map(([x]) => x);
+      const ys = corners.map(([, y]) => y);
+
+      return {
+        minX: Math.min(...xs),
+        minY: Math.min(...ys),
+        maxX: Math.max(...xs),
+        maxY: Math.max(...ys)
+      };
+    }));
   });
 
   return { shapes, union };
