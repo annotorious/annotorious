@@ -66,22 +66,22 @@ export interface FitBoundsOptions {
  * OSD's pixelFromPoint/pointFromPixel include viewer rotation, but not flip.
  * Flip mirrors the rendered result horizontally around the container center.
  */
-const mirrorX = (viewport: Pick<ViewportLike, 'getContainerSize' | 'getFlip'>, pixel: OpenSeadragon.Point) =>
+const applyFlip = (viewport: Pick<ViewportLike, 'getContainerSize' | 'getFlip'>, pixel: OpenSeadragon.Point) =>
   viewport.getFlip()
     ? new OpenSeadragon.Point(viewport.getContainerSize().x - pixel.x, pixel.y)
     : pixel;
 
-/** Converts OSD viewport coordinates to viewer-element pixels, incl. rotation and flip **/
+/** OSD viewport coordinates to viewer-element pixels, incl. rotation and flip **/
 export const viewportToScreenPoint = (
   viewport: ViewportLike,
   point: OpenSeadragon.Point
-): OpenSeadragon.Point => mirrorX(viewport, viewport.pixelFromPoint(point, true));
+): OpenSeadragon.Point => applyFlip(viewport, viewport.pixelFromPoint(point, true));
 
-/** Converts viewer-element pixels to OSD viewport coordinates, incl. rotation and flip **/
+/** Viewer-element pixels to OSD viewport coordinates, incl. rotation and flip **/
 export const screenToViewportPoint = (
   viewport: ViewportLike,
   pixel: OpenSeadragon.Point
-): OpenSeadragon.Point => viewport.pointFromPixel(mirrorX(viewport, pixel), true);
+): OpenSeadragon.Point => viewport.pointFromPixel(applyFlip(viewport, pixel), true);
 
 export const imageToScreenPoint = (
   tiledImage: TiledImageLike,
