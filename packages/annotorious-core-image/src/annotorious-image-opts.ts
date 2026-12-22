@@ -13,7 +13,7 @@ import type {
 
 export interface AnnotoriousImageOpts<I extends Annotation = ImageAnnotation, E extends unknown = I> {
 
-  adapter?: FormatAdapter<RuntimeAnnotation<SelectorOf<I>, UserOf<I>>, E> | undefined;
+  adapter?: FormatAdapter<I, E> | undefined;
 
   /** @default 'auto' */
   draftPromotion?: DraftPromotion;
