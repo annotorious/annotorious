@@ -8,7 +8,7 @@ import {
   getImageScreenLayout,
   getImageToViewportTransform,
   getViewerElementPoint,
-  getViewportOrientation,
+  getViewportOrientationMatrix,
   imageToScreenPoint,
   layoutToCSSTransform,
   layoutToScreenPoint,
@@ -155,7 +155,7 @@ describe('OpenSeadragon coordinate transforms', () => {
 
     // Orientation matches the viewport orientation used for Deck rendering
     // (row-major [m00, m01, m10, m11] vs. CSS column-major [a, b, c, d])
-    const [m00, m01, m10, m11] = getViewportOrientation(tiledImage.viewer.viewport);
+    const [m00, m01, m10, m11] = getViewportOrientationMatrix(tiledImage.viewer.viewport);
     [m00, m10, m01, m11].forEach((value, i) =>
       expect(layout.orientation[i]).toBeCloseTo(value));
 
@@ -187,10 +187,10 @@ describe('OpenSeadragon coordinate transforms', () => {
     const viewport = (rotation: number, flipped = false) =>
       ({ getRotation: () => rotation, getFlip: () => flipped }) as unknown as OpenSeadragon.Viewport;
 
-    expect(getViewportOrientation(viewport(0))).toEqual([1, -0, 0, 1]);
-    expect(getViewportOrientation(viewport(90))).toEqual([0, -1, 1, 0]);
-    expect(getViewportOrientation(viewport(-90))).toEqual([0, 1, -1, 0]);
-    expect(getViewportOrientation(viewport(450, true))).toEqual([-0, 1, 1, 0]);
+    expect(getViewportOrientationMatrix(viewport(0))).toEqual([1, -0, 0, 1]);
+    expect(getViewportOrientationMatrix(viewport(90))).toEqual([0, -1, 1, 0]);
+    expect(getViewportOrientationMatrix(viewport(-90))).toEqual([0, 1, -1, 0]);
+    expect(getViewportOrientationMatrix(viewport(450, true))).toEqual([-0, 1, 1, 0]);
   });
 
   it('builds a per-image model matrix in OSD viewport coordinates for Deck rendering', () => {

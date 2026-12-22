@@ -3,7 +3,7 @@ import { Deck } from '@deck.gl/core';
 import { evalStyle } from '@annotorious/core';
 import { getEditor, isImageAnnotationTarget } from '@annotorious/core-image';
 import type { AnnotationIndexes, ImageRegistry } from '../../state';
-import { getImageToViewportTransform, getViewportOrientation } from '../../utils';
+import { getImageToViewportTransform, getViewportOrientationMatrix } from '../../utils';
 import { OrientedOrthographicView } from './oriented-orthographic-view';
 import { buildDeckLayers } from './build-deck-layers';
 import { createOverlayRows } from './deck-overlay-rows';
@@ -215,7 +215,7 @@ export const createDeckOverlay = <E>(
     return {
       target: [center.x, center.y, 0] as [number, number, number],
       zoom: -Math.log2(bounds.width / size.x),
-      orientation: getViewportOrientation(viewer.viewport)
+      orientation: getViewportOrientationMatrix(viewer.viewport)
     };
   }
 

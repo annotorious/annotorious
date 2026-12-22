@@ -24,7 +24,7 @@ vi.mock('@deck.gl/core', async importOriginal => ({
 
 vi.mock('../../../src/utils/viewer-utils', () => ({
   getImageToViewportTransform: () => new Matrix4(),
-  getViewportOrientation: () => [1, 0, 0, 1]
+  getViewportOrientationMatrix: () => [1, 0, 0, 1]
 }));
 
 vi.mock('openseadragon', () => ({ default: {} }));

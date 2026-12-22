@@ -170,7 +170,7 @@ export const layoutToCSSTransform = (layout: ImageScreenLayout) => {
  * The viewer's rotation and flip, as a 2x2 matrix [m00, m01, m10, m11] that 
  * maps OSD viewport coordinates into an axis-aligned, scaled copy of screen space.
  */
-export const getViewportOrientation = (
+export const getViewportOrientationMatrix = (
   viewport: Pick<OpenSeadragon.Viewport, 'getFlip' | 'getRotation'>
 ): [number, number, number, number] => {
   const degrees = viewport.getRotation(true);

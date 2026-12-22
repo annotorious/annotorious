@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { OrientedOrthographicView } from '../../../src/overlays/render/oriented-orthographic-view';
-import { getViewportOrientation } from '../../../src/utils/viewer-utils';
+import { getViewportOrientationMatrix } from '../../../src/utils/viewer-utils';
 
 vi.mock('openseadragon', () => ({ default: {} }));
 
@@ -35,7 +35,7 @@ describe('OrientedOrthographicView', () => {
     const center: [number, number] = [0.4, 0.7];
     const scale = 1234;
 
-    const orientation = getViewportOrientation({
+    const orientation = getViewportOrientationMatrix({
       getRotation: () => rotation,
       getFlip: () => flipped
     } as any);
