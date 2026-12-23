@@ -84,29 +84,6 @@ Unmounting the layer removes the annotator, but keeps the viewer intact. The vie
 
 **How to migrate:** Rename `<OpenSeadragonAnnotator>` to `<OpenSeadragonAnnotationLayer>`, and move it inside `<OpenSeadragonViewer>`. The annotation layer doesn't take children: move any children into `<Annotorious>` or `<OpenSeadragonViewer>`.
 
-#### One annotator per `<Annotorious>`
-
-Each `<Annotorious>` holds exactly one annotator, and all hooks inside it refer to that annotator. Placing a second annotation layer inside the same `<Annotorious>` logs a warning in development.
-
-**How to migrate:** If your page has several viewers, wrap each one in its own `<Annotorious>`. Components that belong to a viewer (toolbars, sidebars) go inside that viewer's `<Annotorious>`:
-
-```tsx
-<Annotorious>
-  <Toolbar />
-  <OpenSeadragonViewer options={page1}>
-    <OpenSeadragonAnnotationLayer />
-  </OpenSeadragonViewer>
-</Annotorious>
-
-<Annotorious>
-  <OpenSeadragonViewer options={page2}>
-    <OpenSeadragonAnnotationLayer />
-  </OpenSeadragonViewer>
-</Annotorious>
-```
-
-If you need joint selection or a joint API across several annotators, see [Multiple annotators](#multiple-annotators-manifold).
-
 ### Annotation layer props
 
 Most props carry over from `<OpenSeadragonAnnotator>` unchanged. Some props now only apply when the layer mounts. Changing them later has no effect, and logs a warning in development. To apply a new value, re-create the layer by changing its React `key`.
