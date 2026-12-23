@@ -80,7 +80,7 @@ v3 supported React 16.8 and later. v4 requires **React 18 or 19**, as the bindin
 </Annotorious>
 ```
 
-This separates the two concerns: viewer settings go on `<OpenSeadragonViewer>`, annotator settings on `<OpenSeadragonAnnotationLayer>`. Unmounting the layer removes the annotator, but keeps the viewer (and its zoom and pan) intact. The viewer can also [adopt an existing OpenSeadragon viewer](#adopting-an-existing-viewer).
+Unmounting the layer removes the annotator, but keeps the viewer intact. The viewer can also [adopt an existing OpenSeadragon viewer](#adopting-an-existing-viewer).
 
 **How to migrate:** Rename `<OpenSeadragonAnnotator>` to `<OpenSeadragonAnnotationLayer>`, and move it inside `<OpenSeadragonViewer>`. The annotation layer doesn't take children: move any children into `<Annotorious>` or `<OpenSeadragonViewer>`.
 
