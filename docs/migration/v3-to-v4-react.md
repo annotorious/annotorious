@@ -261,52 +261,6 @@ In v3, the annotation type parameter of the hooks defaulted to `ImageAnnotation`
 
 `useAnnotator<A>()` now requires `A` to be an annotator type, e.g. `useAnnotator<OpenSeadragonAnnotator>()`.
 
-### Plugins
-
-`<AnnotoriousPlugin>` works as before, with three changes:
-
-1. **Plugins must return an `unmount` handle.** In v3, plugins could return nothing. In v4, a plugin is an `AnnotatorPlugin`: a function `(anno, opts) => { unmount(): void }`. This guarantees that React can always detach plugins cleanly.
-2. **`pluginRef` removed.** Use `onLoad`, or the new `usePlugin` hook, to access the plugin instance.
-3. **`opts` are type-checked against the plugin**, and are required if the plugin requires them. Inline `opts` objects no longer re-mount the plugin on every render: options are compared by value.
-
-**Before (v3)**
-
-```tsx
-const pluginRef = useRef();
-
-<AnnotoriousPlugin plugin={mountMyPlugin} opts={{ color: 'red' }} pluginRef={pluginRef} />
-```
-
-**After (v4)**
-
-```tsx
-// Declarative, with access to the instance
-<AnnotoriousPlugin plugin={mountMyPlugin} opts={{ color: 'red' }} onLoad={instance => …} />
-
-// Or as a hook, inside <Annotorious>
-const instance = usePlugin(mountMyPlugin, { color: 'red' });
-```
-
-**How to migrate:** Replace `pluginRef` with `onLoad` or `usePlugin`. If you wrote your own plugin, make sure it returns an object with an `unmount` method. Pass the plugin function itself, defined at module level: a new function on every render re-mounts the plugin.
-
-### Popups and tooltips
-
-`OpenSeadragonAnnotationPopup`, `OpenSeadragonHoverTooltip` and `PopupProps` are not yet available in v4.
-
-The planned replacement is a hook that provides the position of the current selection on screen, so you can render it with any popover component (e.g. Radix, Floating UI or your design system), plus a ready-made `<OpenSeadragonPopup>` built on top of it. `@floating-ui/react` is no longer a dependency of `@annotorious/react`.
-
-<!-- TODO: document the position hook and <OpenSeadragonPopup> once available -->
-
-### Plain images
-
-`<ImageAnnotator>` and `ImageAnnotationPopup` are not yet available. React bindings for `@annotorious/image` are planned under the `@annotorious/react/image` subpath.
-
-### Multiple annotators (manifold)
-
-The manifold, which manages several annotators through a joint interface (cross-annotator selection, finding annotations across annotators), moves from `@annotorious/react-manifold` to the new `@annotorious/manifold` package. The vanilla manifold is in `@annotorious/manifold`, its React bindings in `@annotorious/manifold/react`. The manifold no longer depends on OpenSeadragon.
-
-<!-- TODO: document the manifold migration once @annotorious/manifold is available -->
-
 ## New in v4
 
 > [!NOTE]
