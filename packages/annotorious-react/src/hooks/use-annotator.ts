@@ -1,25 +1,12 @@
-import { useAnnotoriousContext, type AnyAnnotator } from '../annotorious-provider';
+import type { Annotator } from '@annotorious/core';
+import { useAnnotoriousContext, type AnyAnnotator } from '../internal/annotorious-context';
 
 /**
- * Returns the vanilla annotator instance of the current scope, or `undefined`
- * while none is mounted. Throws when used outside an `<AnnotoriousProvider>`.
+ * Returns the vanilla annotator of the enclosing <Annotorious>, or `undefined`
+ * while none is mounted. Re-renders only when the instance changes (mount/unmount),
+ * never on annotator state changes.
  * 
  * @example const anno = useAnnotator<OpenSeadragonAnnotator>();
  */
-export const useAnnotator = <A extends AnyAnnotator = AnyAnnotator>(): A | undefined => {
-  const context = useAnnotoriousContext();
-
-  if (!context)
-    throw new Error('useAnnotator must be used inside an <AnnotoriousProvider>');
-
-  return context.annotator as A | undefined;
-}
-
-/**
- * @internal State hooks accept an explicit instance, so they also work
- * without a provider. Otherwise, they fall back to the scope's annotator.
- */
-export const useResolvedAnnotator = <A extends AnyAnnotator = AnyAnnotator>(annotator?: A): A | undefined => {
-  const context = useAnnotoriousContext();
-  return annotator ?? context?.annotator as A | undefined;
-}
+export const useAnnotator = <A extends AnyAnnotator = Annotator>(): A | undefined =>
+  useAnnotoriousContext('useAnnotator').annotator as A | undefined;

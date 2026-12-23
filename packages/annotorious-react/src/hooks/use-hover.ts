@@ -1,25 +1,40 @@
+import { dequal } from 'dequal/lite';
 import type { Annotation } from '@annotorious/core';
-import type { AnyAnnotator } from '../annotorious-provider';
-import { useAnnotatorSnapshot, type SnapshotSource } from './use-annotator-snapshot';
-import { useResolvedAnnotator } from './use-annotator';
+import type { AnyAnnotator } from '../internal/annotorious-context';
+import { observeAnnotations } from '../internal/observe-annotations';
+import { useAnnotatorSnapshot, type SnapshotSource } from '../internal/use-annotator-snapshot';
+import { useAnnotator } from './use-annotator';
 
-const hoverSource = (anno: AnyAnnotator): SnapshotSource<unknown> => ({
-  subscribe: onChange => anno.state.hover.listen(onChange),
+const createHoverSource = (anno: AnyAnnotator): SnapshotSource<unknown> => ({
+  subscribe: onChange => {
+    const { hover } = anno.state;
+
+    const observeHovered = () => 
+      observeAnnotations(anno, hover.current ? [hover.current] : [], onChange);
+
+    let unobserve = observeHovered();
+
+    const unlisten = hover.listen(() => {
+      unobserve();
+      unobserve = observeHovered();
+      onChange();
+    });
+
+    return () => {
+      unlisten();
+      unobserve();
+    };
+  },
   read: () => {
     const id = anno.state.hover.current;
     return id ? anno.getAnnotationById(id) : undefined;
   }
 });
 
-const isSameAnnotation = (a: unknown, b: unknown) =>
-  (a as { id?: string } | undefined)?.id === (b as { id?: string } | undefined)?.id;
-
 /**
  * Returns the annotation currently under the pointer, if any.
- * 
- * TODO: re-render on store updates to the hovered annotation
  */
-export const useHover = <E = Annotation>(annotator?: AnyAnnotator): E | undefined => {
-  const anno = useResolvedAnnotator(annotator);
-  return useAnnotatorSnapshot(anno, hoverSource, undefined, isSameAnnotation) as E | undefined;
+export const useHover = <E = Annotation>(): E | undefined => {
+  const anno = useAnnotator();
+  return useAnnotatorSnapshot(anno, createHoverSource, undefined, dequal) as E | undefined;
 }

@@ -1,26 +1,39 @@
 // @annotorious/react
 //
-// Implementation-agnostic React bindings: provider, hooks and generic
-// components that work with any Annotorious annotator. Implementation-
-// specific bindings live in subpath exports (e.g. @annotorious/react/openseadragon).
+// Implementation-agnostic React bindings: <Annotorious> root, hooks and 
+// plugins. Implementation-specific bindings live in subpath exports 
+// (e.g. @annotorious/react/openseadragon).
 //
-// Naming rule: vanilla types own the nouns. This package never exports a
-// component or function named like a vanilla type. Vanilla types are 
-// re-exported under their original names.
+// Naming rules: 
+// - Vanilla types own the nouns, and are re-exported under their original names. 
+// - "Annotator" = the vanilla instance (Annotator, AnnotatorPlugin, useAnnotator)
+// - "Annotorious" = React components (<Annotorious>, <AnnotoriousPlugin>)
 
-export { AnnotoriousProvider, type AnnotoriousProviderProps } from './annotorious-provider';
+export * from './annotorious-plugin';
 export * from './hooks';
+
+export { 
+  Annotorious, 
+  type AnnotoriousProps 
+} from './annotorious';
+
+export type { AnnotationDataProps, AnnotatorEventProps } from './annotation-layer-props';
 
 export type {
   Annotation,
   AnnotationBody,
   AnnotationFilter,
   Annotator,
+  AnnotatorPlugin,
   DrawingStyle,
   DrawingStyleExpression,
   FormatAdapter,
+  LifecycleEvents,
+  MountedPlugin,
   SelectedItem,
   Selection,
+  StoreChangeEvent,
+  StoreObserveOptions,
   User
 } from '@annotorious/core';
 

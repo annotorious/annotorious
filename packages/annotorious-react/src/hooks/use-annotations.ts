@@ -1,25 +1,44 @@
 import type { Annotation } from '@annotorious/core';
-import type { AnyAnnotator } from '../annotorious-provider';
-import { useAnnotatorSnapshot, type SnapshotSource } from './use-annotator-snapshot';
-import { useResolvedAnnotator } from './use-annotator';
+import type { AnyAnnotator } from '../internal/annotorious-context';
+import { useAnnotatorSnapshot, type SnapshotSource } from '../internal/use-annotator-snapshot';
+import { debounce } from '../internal/debounce';
+import { useAnnotator } from './use-annotator';
 
 const EMPTY: never[] = [];
 
-const annotationsSource = (anno: AnyAnnotator): SnapshotSource<unknown[]> => ({
+const createAnnotationsSource = (anno: AnyAnnotator, debounceMs?: number): SnapshotSource<unknown[]> => ({
   subscribe: onChange => {
-    anno.store.observe(onChange, { scope: 'annotations' });
-    return () => anno.store.unobserve(onChange);
+    const debounced = debounceMs ? debounce(onChange, debounceMs) : undefined;
+
+    const observer = () => (debounced ?? onChange)();
+    anno.store.observe(observer, { scope: 'annotations' });
+
+    return () => {
+      anno.store.unobserve(observer);
+      debounced?.cancel();
+    };
   },
   read: () => anno.getAnnotations()
 });
 
 /**
- * Returns all annotations (in the annotator's external format), and re-renders 
- * when the annotation store changes.
+ * Returns all annotations, in the annotator's external format. Re-renders
+ * on every committed store change (or at most once per `debounce` ms).
  * 
- * TODO: debounce option, selector support
+ * The most convenient hook, but O(n) per change: fine for thousands of 
+ * annotations, not for very large sets. Use `useAnnotation`, `useSelection`
+ * or `useStoreObserver` for those.
+ * 
+ * TODO: cache serialized annotations by internal object identity
  */
-export const useAnnotations = <E = Annotation>(annotator?: AnyAnnotator): E[] => {
-  const anno = useResolvedAnnotator(annotator);
-  return useAnnotatorSnapshot(anno, annotationsSource, EMPTY) as E[];
+export const useAnnotations = <E = Annotation>(debounce?: number): E[] => {
+  const anno = useAnnotator();
+
+  return useAnnotatorSnapshot(
+    anno, 
+    a => createAnnotationsSource(a, debounce), 
+    EMPTY, 
+    Object.is, 
+    [debounce]
+  ) as E[];
 }

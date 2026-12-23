@@ -47,7 +47,8 @@
     "test": "tsc --noEmit -p test/tsconfig.json && vitest"
   },
   "dependencies": {
-    "@annotorious/core": "4.0.0-preview.01"
+    "@annotorious/core": "4.0.0-preview.01",
+    "dequal": "^2.0.3"
   },
   "peerDependencies": {
     "@annotorious/core-image": "4.0.0-preview.01",

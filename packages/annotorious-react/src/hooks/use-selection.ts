@@ -1,30 +1,36 @@
-import type { Selection } from '@annotorious/core';
-import type { AnyAnnotator } from '../annotorious-provider';
-import { useAnnotatorSnapshot, type SnapshotSource } from './use-annotator-snapshot';
-import { useResolvedAnnotator } from './use-annotator';
+import type { Annotation } from '@annotorious/core';
+import { createSelectionSource, EMPTY_SELECTION, isSameSelection } from '../internal/selection-source';
+import { useAnnotatorSnapshot } from '../internal/use-annotator-snapshot';
+import { useAnnotator } from './use-annotator';
 
-const EMPTY: Selection = { selected: [] };
+export interface SelectedAnnotation<E = Annotation> {
 
-const selectionSource = (anno: AnyAnnotator): SnapshotSource<Selection> => ({
-  subscribe: onChange => anno.state.selection.listen(onChange),
-  read: () => {
-    const { selected, event } = anno.state.selection;
-    return event ? { selected, event } : { selected };
-  }
-});
+  annotation: E;
+  
+  editable?: boolean;
 
-const isSameSelection = (a: Selection, b: Selection) =>
-  a.event === b.event &&
-  a.selected.length === b.selected.length &&
-  a.selected.every((item, idx) => 
-    item.id === b.selected[idx]?.id && item.editable === b.selected[idx]?.editable);
+}
+
+/** The selection, with selected IDs resolved to annotations (in external format). */
+export interface ResolvedSelection<E = Annotation> {
+
+  selected: SelectedAnnotation<E>[];
+
+  /** 
+   * The selection before the most recent selection change. Tracked per 
+   * component, from the time it mounts.
+   */
+  previous: SelectedAnnotation<E>[];
+
+  event?: PointerEvent | KeyboardEvent;
+
+}
 
 /**
- * Returns the current selection, and re-renders when it changes.
- * 
- * TODO: resolve selected IDs to annotations, and keep them in sync with store updates
+ * Returns the current selection, resolved to annotations. Re-renders when
+ * the selection changes, or when a selected annotation is updated.
  */
-export const useSelection = (annotator?: AnyAnnotator): Selection => {
-  const anno = useResolvedAnnotator(annotator);
-  return useAnnotatorSnapshot(anno, selectionSource, EMPTY, isSameSelection);
+export const useSelection = <E = Annotation>(): ResolvedSelection<E> => {
+  const anno = useAnnotator();
+  return useAnnotatorSnapshot(anno, createSelectionSource, EMPTY_SELECTION, isSameSelection) as ResolvedSelection<E>;
 }

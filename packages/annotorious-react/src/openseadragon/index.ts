@@ -2,9 +2,12 @@
 //
 // React bindings for @annotorious/openseadragon. Requires the optional
 // peer dependencies @annotorious/openseadragon and openseadragon.
+//
+// Only *types* may be re-exported from the vanilla packages here. (Keeps
+// the door open for lazy-loading OpenSeadragon, for server-side rendering.)
 
+export * from './openseadragon-annotation-layer';
 export * from './openseadragon-viewer';
-export * from './openseadragon-annotator-layer';
 
 export type { 
   OpenSeadragonAnnotator 

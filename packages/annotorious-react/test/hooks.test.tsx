@@ -1,55 +1,82 @@
 import { describe, expect, it } from 'vitest';
+import type { ReactNode } from 'react';
 import { renderToString } from 'react-dom/server';
 import type { Annotator } from '@annotorious/core';
-import { AnnotoriousProvider, useAnnotator, useHover, useSelection } from '../src';
+import { AnnotoriousContext } from '../src/internal/annotorious-context';
+import { 
+  Annotorious, 
+  useAnnotation, 
+  useAnnotations, 
+  useAnnotator, 
+  useHover, 
+  useSelection 
+} from '../src';
+import { createFakeAnnotator } from './fixtures';
 
-// Minimal stand-in for a vanilla annotator: just enough for the hooks under test
-const createFakeAnnotator = (hovered: string | null) => ({
-  getAnnotationById: (id: string) => ({ id }),
-  state: {
-    hover: { current: hovered, listen: () => () => {} },
-    selection: { selected: [{ id: 'a1', editable: true }], event: null, listen: () => () => {} }
-  }
-}) as unknown as Annotator;
+// Server rendering runs no effects: inject the annotator into the context directly
+const WithAnnotator = (props: { annotator: Annotator, children: ReactNode }) => (
+  <AnnotoriousContext.Provider value={{ annotator: props.annotator, setAnnotator: () => {} }}>
+    {props.children}
+  </AnnotoriousContext.Provider>
+);
 
-describe('useAnnotator', () => {
+describe('<Annotorious>', () => {
 
-  const Probe = () => <span>{useAnnotator() ? 'mounted' : 'empty'}</span>;
-
-  it('returns undefined while no annotator is mounted', () => {
-    const html = renderToString(<AnnotoriousProvider><Probe /></AnnotoriousProvider>);
-    expect(html).toContain('empty');
+  it('is required by hooks', () => {
+    const Probe = () => <span>{useAnnotator() ? 'mounted' : 'empty'}</span>;
+    expect(() => renderToString(<Probe />)).toThrow(/must be used inside <Annotorious>/);
   });
 
-  it('throws outside an <AnnotoriousProvider>', () => {
-    expect(() => renderToString(<Probe />)).toThrow(/AnnotoriousProvider/);
+  it('provides an empty scope until an annotator registers', () => {
+    const Probe = () => {
+      const anno = useAnnotator();
+      const annotations = useAnnotations();
+      const { selected } = useSelection();
+      const hovered = useHover();
+      return <span>{`${anno === undefined}/${annotations.length}/${selected.length}/${hovered === undefined}`}</span>;
+    }
+
+    expect(renderToString(<Annotorious><Probe /></Annotorious>)).toContain('true/0/0/true');
   });
 
 });
 
 describe('state hooks', () => {
 
-  it('accept an explicit annotator instance, without a provider', () => {
-    const anno = createFakeAnnotator('h1');
-
-    const Probe = () => {
-      const hovered = useHover<{ id: string }>(anno);
-      const { selected } = useSelection(anno);
-      return <span>{`${hovered?.id}/${selected.map(s => s.id).join(',')}`}</span>;
-    }
-
-    expect(renderToString(<Probe />)).toContain('h1/a1');
+  const annotator = createFakeAnnotator({
+    annotations: [{ id: 'a1', label: 'one' }, { id: 'a2', label: 'two' }],
+    selected: [{ id: 'a2', editable: true }],
+    hovered: 'a1'
   });
 
-  it('return empty values while no annotator is mounted', () => {
+  it('useAnnotator returns the scope\'s annotator', () => {
+    const Probe = () => <span>{useAnnotator() === annotator ? 'same' : 'other'}</span>;
+    expect(renderToString(<WithAnnotator annotator={annotator}><Probe /></WithAnnotator>)).toContain('same');
+  });
+
+  it('useAnnotations returns all annotations', () => {
+    const Probe = () => <span>{useAnnotations<{ id: string }>().map(a => a.id).join(',')}</span>;
+    expect(renderToString(<WithAnnotator annotator={annotator}><Probe /></WithAnnotator>)).toContain('a1,a2');
+  });
+
+  it('useAnnotation returns a single annotation by ID', () => {
+    const Probe = () => <span>{useAnnotation<{ label: string }>('a2', { scope: 'annotations' })?.label}</span>;
+    expect(renderToString(<WithAnnotator annotator={annotator}><Probe /></WithAnnotator>)).toContain('two');
+  });
+
+  it('useSelection resolves selected IDs to annotations', () => {
     const Probe = () => {
-      const hovered = useHover();
-      const { selected } = useSelection();
-      return <span>{`${hovered === undefined}/${selected.length}`}</span>;
+      const { selected } = useSelection<{ label: string }>();
+      const { previous } = useSelection();
+      return <span>{`${selected.map(s => `${s.annotation.label}:${s.editable}`).join(',')}/${previous.length}`}</span>;
     }
 
-    const html = renderToString(<AnnotoriousProvider><Probe /></AnnotoriousProvider>);
-    expect(html).toContain('true/0');
+    expect(renderToString(<WithAnnotator annotator={annotator}><Probe /></WithAnnotator>)).toContain('two:true/0');
+  });
+
+  it('useHover resolves the hovered annotation', () => {
+    const Probe = () => <span>{useHover<{ label: string }>()?.label}</span>;
+    expect(renderToString(<WithAnnotator annotator={annotator}><Probe /></WithAnnotator>)).toContain('one');
   });
 
 });

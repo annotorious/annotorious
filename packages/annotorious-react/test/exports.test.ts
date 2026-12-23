@@ -5,10 +5,24 @@ import { describe, expect, it } from 'vitest';
 
 describe('entry points', () => {
 
-  it('@annotorious/react loads', async () => {
+  it('@annotorious/react exports the public API', async () => {
     const mod = await import('../src/index');
-    expect(mod.AnnotoriousProvider).toBeTypeOf('function');
-    expect(mod.useAnnotator).toBeTypeOf('function');
+
+    expect(Object.keys(mod).sort()).toEqual([
+      'Annotorious',
+      'AnnotoriousPlugin',
+      'Origin',
+      'UserSelectAction',
+      'createAnonymousGuest',
+      'useAnnotation',
+      'useAnnotations',
+      'useAnnotator',
+      'useHover',
+      'useLifecycleEvent',
+      'usePlugin',
+      'useSelection',
+      'useStoreObserver'
+    ]);
   });
 
 });

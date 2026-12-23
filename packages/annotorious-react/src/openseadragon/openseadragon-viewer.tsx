@@ -1,4 +1,5 @@
 import OpenSeadragon from 'openseadragon';
+import { dequal } from 'dequal/lite';
 import {
   createContext,
   useContext,
@@ -8,54 +9,101 @@ import {
   type CSSProperties,
   type ReactNode
 } from 'react';
+import { useCreateOnlyProps } from '../internal/use-create-only-props';
+import { useDeepStable } from '../internal/use-deep-stable';
+import { useLatest } from '../internal/use-latest';
+import { replaceTileSources, type TileSources } from './internal/replace-tile-sources';
 
-const ViewerContext = createContext<OpenSeadragon.Viewer | undefined>(undefined);
+const ViewerContext = createContext<{ viewer: OpenSeadragon.Viewer | undefined } | null>(null);
 
-export interface OpenSeadragonViewerProps {
+interface CreateViewerProps {
 
+  /** 
+   * Creates a viewer with these options, and destroys it on unmount. Changes to
+   * `tileSources` are applied to the existing viewer. All other options apply
+   * on mount only: to re-create the viewer, change the component's `key`.
+   */
   options: Omit<OpenSeadragon.Options, 'element' | 'id'>;
+
+  viewer?: never;
 
   className?: string;
 
   style?: CSSProperties;
 
-  /** Components that need the viewer, e.g. <OpenSeadragonAnnotatorLayer> */
+  /** Components that need the viewer, e.g. <OpenSeadragonAnnotationLayer> */
   children?: ReactNode;
 
 }
 
+interface AdoptViewerProps {
+
+  /** Adopts an existing viewer. The viewer is never destroyed by this component. */
+  viewer: OpenSeadragon.Viewer;
+
+  options?: never;
+
+  children?: ReactNode;
+
+}
+
+export type OpenSeadragonViewerProps = CreateViewerProps | AdoptViewerProps;
+
 /**
- * Creates an OpenSeadragon viewer, and makes it available to all children.
+ * Provides an OpenSeadragon viewer to its children: either a viewer it creates 
+ * (`options`), or an existing one (`viewer`). Whoever creates a viewer destroys it.
  */
 export const OpenSeadragonViewer = (props: OpenSeadragonViewerProps) => {
   const elementRef = useRef<HTMLDivElement>(null);
 
-  const [viewer, setViewer] = useState<OpenSeadragon.Viewer>();
+  const [created, setCreated] = useState<OpenSeadragon.Viewer>();
 
-  // Initial options only, for now
-  const initialOptions = useRef(props.options);
+  const adopted = props.viewer;
+
+  const options = useLatest(props.options);
+
+  const { tileSources, ...otherOptions }: CreateViewerProps['options'] = props.options ?? {};
+
+  useCreateOnlyProps('OpenSeadragonViewer', { 'options (except tileSources)': otherOptions });
+
+  // The tile sources currently open in the viewer
+  const openTileSources = useRef<TileSources>(undefined);
 
   useEffect(() => {
-    if (!elementRef.current) return;
+    if (adopted || !elementRef.current || !options.current) return;
 
-    const viewer = OpenSeadragon({ ...initialOptions.current, element: elementRef.current });
-    setViewer(viewer);
+    const viewer = OpenSeadragon({ ...options.current, element: elementRef.current });
+    openTileSources.current = options.current.tileSources;
+    setCreated(viewer);
 
     return () => {
       viewer.destroy();
-      setViewer(undefined);
+      setCreated(undefined);
     };
-  }, []);
+  }, [adopted, options]);
 
-  // TODO: react to option changes (tileSources etc.)
+  // Apply tileSources changes to the existing viewer
+  const stableTileSources = useDeepStable(tileSources);
+
+  useEffect(() => {
+    if (!created || dequal(openTileSources.current, stableTileSources)) return;
+
+    openTileSources.current = stableTileSources;
+    replaceTileSources(created, stableTileSources);
+  }, [created, stableTileSources]);
 
   // Children render outside the viewer element, which OpenSeadragon manages.
   // (Components that need to render into the viewer should use a portal.)
   return (
     <>
-      <div ref={elementRef} className={props.className} style={props.style} />
-      
-      <ViewerContext.Provider value={viewer}>
+      {!adopted && (
+        <div 
+          ref={elementRef} 
+          className={'className' in props ? props.className : undefined} 
+          style={'style' in props ? props.style : undefined} />
+      )}
+
+      <ViewerContext.Provider value={{ viewer: adopted ?? created }}>
         {props.children}
       </ViewerContext.Provider>
     </>
@@ -63,7 +111,14 @@ export const OpenSeadragonViewer = (props: OpenSeadragonViewerProps) => {
 }
 
 /**
- * Returns the vanilla OpenSeadragon viewer, or `undefined` while it is
- * not yet initialized. Only available inside <OpenSeadragonViewer>.
+ * Returns the vanilla OpenSeadragon viewer of the enclosing <OpenSeadragonViewer>,
+ * or `undefined` while it is not yet initialized.
  */
-export const useViewer = () => useContext(ViewerContext);
+export const useViewer = (): OpenSeadragon.Viewer | undefined => {
+  const context = useContext(ViewerContext);
+
+  if (!context)
+    throw new Error('[@annotorious/react] useViewer must be used inside <OpenSeadragonViewer>');
+
+  return context.viewer;
+}
