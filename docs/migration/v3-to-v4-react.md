@@ -17,7 +17,7 @@ The React bindings share their data model and store with the vanilla packages. T
 | [Annotation layer props](#annotation-layer-props) | `hideAnnotations` becomes `visible`; some props apply on mount only | you pass these props |
 | [Viewer](#viewer) | Changing `options` no longer re-creates the viewer | you change viewer options other than `tileSources` |
 | [Refs](#refs-removed) | `ref` and `pluginRef` removed, use hooks instead | you use refs to access the annotator or viewer |
-| [Hooks](#hooks) | `useAnnotationStore`, `useAnnotatorUser`, `useAnnotationSelectAction` removed | you use these hooks |
+| [Hooks](#hooks) | `useAnnotationStore`, `useAnnotatorUser` removed; `useAnnotationSelectAction` replaced by `useAnnotationState` | you use these hooks |
 | [New features](#new-in-v4) | Controlled mode, event props, adopting existing viewers, new hooks | - |
 
 ## Upgrading
@@ -186,7 +186,7 @@ Hooks now **must** be used inside `<Annotorious>`. v3 returned empty values outs
 | `useViewer()` | `useViewer()` | Moved to `@annotorious/react/openseadragon`. Must be used inside `<OpenSeadragonViewer>` |
 | `useAnnotationStore()` | – | Removed, see below |
 | `useAnnotatorUser()` | – | Removed, see below |
-| `useAnnotationSelectAction(id)` | – | Removed, see below |
+| `useAnnotationSelectAction(id)` | `useAnnotationState(id).selectAction` | See below |
 | `useViewportState(debounce?)` | – | `useViewportState(debounce?)` |
 
 <!-- TODO: useViewportState will be replaced by useViewportAnnotations, once annotators expose viewport state -->
@@ -208,28 +208,39 @@ To react to store changes without re-rendering, use the new [`useStoreObserver`]
 
 **How to migrate:** Use the user from your own app state (e.g. your authentication context). If you need to read it from the annotator, use `useAnnotator()?.getUser()`.
 
-#### `useAnnotationSelectAction` removed
+#### `useAnnotationSelectAction` replaced by `useAnnotationState`
 
-`useAnnotationSelectAction(id)` evaluated the `userSelectAction` for an annotation: whether the user can edit it, only select it, or not interact with it at all.
+`useAnnotationSelectAction(id)` evaluated the `userSelectAction` for an annotation: whether the user can edit it, only select it, or not interact with it at all. A typical use is a list or side note component, which should become inert when the action is `NONE`.
 
-**How to migrate:** The most common use, deciding whether a popup should offer editing, is covered by `useSelection()`. Each selected annotation carries an `editable` flag:
+v4 replaces it with `useAnnotationState(id)`, which returns the full state of a single annotation: `selected`, `hovered`, custom state (`custom`), and the evaluated `selectAction`. Unlike the v3 hook, it also updates when the annotator's `userSelectAction` changes, e.g. when your app switches into a read-only mode.
 
-```tsx
-const { selected } = useSelection();
-const isEditable = selected[0]?.editable ?? false;
-```
-
-For any other annotation, evaluate the select action directly:
+**Before (v3)**
 
 ```tsx
-const anno = useAnnotator();
-
-// Re-renders when the annotation changes
-useAnnotation(id);
-
-const annotation = anno?.store.getAnnotation(id);
-const action = annotation ? anno.state.selection.evalSelectAction(annotation) : undefined;
+const action = useAnnotationSelectAction(id);
 ```
+
+**After (v4)**
+
+```tsx
+const { selectAction } = useAnnotationState(id);
+```
+
+**How to migrate:** Replace `useAnnotationSelectAction(id)` with `useAnnotationState(id).selectAction`. If your component also tracks whether the annotation is selected or hovered, you can take those from the same hook:
+
+```tsx
+const SideNote = ({ id }: { id: string }) => {
+  const { selected, hovered, selectAction } = useAnnotationState(id);
+
+  return (
+    <li inert={selectAction === UserSelectAction.NONE} className={cx({ selected, hovered })}>
+      …
+    </li>
+  );
+}
+```
+
+`useAnnotationState` re-renders only when the state of *this* annotation changes, so it's suitable for long lists.
 
 ### TypeScript types
 
@@ -341,6 +352,7 @@ If your app creates its own OpenSeadragon viewer, pass it to `<OpenSeadragonView
 
 | Hook | Purpose |
 | --- | --- |
+| `useAnnotationState(id)` | The state of a single annotation: selected, hovered, custom state, and the evaluated select action |
 | `useStoreObserver(onChange, options?)` | Observe store changes without re-rendering. For large annotation sets and realtime use cases |
 | `useLifecycleEvent(event, callback)` | Subscribe to a lifecycle event, anywhere inside `<Annotorious>` |
 | `usePlugin(plugin, opts?)` | Mount a plugin, and get its instance |

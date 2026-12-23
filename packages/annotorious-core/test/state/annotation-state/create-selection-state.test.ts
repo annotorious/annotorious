@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { RuntimeAnnotation, RuntimeDraftAnnotation } from '../../../src/model';
-import { createAnnotationStore, createSelectionState } from '../../../src/state';
+import { createAnnotationStateStore, createAnnotationStore, createSelectionState, UserSelectAction } from '../../../src/state';
 
 const buildAnnotation = (id: string): RuntimeAnnotation => ({
   id,
@@ -39,4 +39,24 @@ describe('selection state', () => {
     store.deleteAnnotation(annotation.id);
     expect(selection.isSelected(annotation.id)).toBe(true);
   });
+
+  it('reports user select action changes to composed state listeners', () => {
+    const store = createAnnotationStore<RuntimeAnnotation, RuntimeDraftAnnotation>();
+    store.addAnnotation(buildAnnotation('annotation-1'));
+
+    const state = createAnnotationStateStore<RuntimeAnnotation, RuntimeAnnotation>(store);
+    const onChange = vi.fn();
+    state.subscribe(onChange);
+
+    expect(state.selection.evalSelectAction(store.getAnnotation('annotation-1')!)).toBe(UserSelectAction.EDIT);
+
+    state.selection.setUserSelectAction(UserSelectAction.NONE);
+
+    expect(state.selection.userSelectAction).toBe(UserSelectAction.NONE);
+    expect(state.selection.evalSelectAction(store.getAnnotation('annotation-1')!)).toBe(UserSelectAction.NONE);
+    expect(onChange.mock.calls.map(([change]) => change.type)).toContain('userSelectAction');
+
+    state.destroy();
+  });
+
 });

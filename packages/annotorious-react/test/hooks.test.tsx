@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { ReactNode } from 'react';
 import { renderToString } from 'react-dom/server';
-import type { Annotator } from '@annotorious/core';
+import { UserSelectAction, type Annotator } from '@annotorious/core';
 import { AnnotoriousContext } from '../src/internal/annotorious-context';
 import { 
   Annotorious, 
   useAnnotation, 
+  useAnnotationState,
   useAnnotations, 
   useAnnotator, 
   useHover, 
@@ -77,6 +78,37 @@ describe('state hooks', () => {
   it('useHover resolves the hovered annotation', () => {
     const Probe = () => <span>{useHover<{ label: string }>()?.label}</span>;
     expect(renderToString(<WithAnnotator annotator={annotator}><Probe /></WithAnnotator>)).toContain('one');
+  });
+
+
+});
+
+describe('useAnnotationState', () => {
+
+  const annotator = createFakeAnnotator({
+    annotations: [{ id: 'a1' }, { id: 'a2' }],
+    selected: [{ id: 'a1', editable: true }],
+    hovered: 'a2',
+    selectActions: { a2: UserSelectAction.NONE },
+    custom: { a2: { highlighted: true } }
+  });
+
+  const Probe = (props: { id: string }) => {
+    const { selected, hovered, selectAction, custom } = useAnnotationState<{ highlighted: boolean }>(props.id);
+    return <span>{`${selected}/${hovered}/${selectAction}/${custom?.highlighted ?? '-'}`}</span>;
+  }
+
+  it('combines annotation state and the evaluated select action', () => {
+    const render = (id: string) => 
+      renderToString(<WithAnnotator annotator={annotator}><Probe id={id} /></WithAnnotator>);
+
+    expect(render('a1')).toContain('true/false/EDIT/-');
+    expect(render('a2')).toContain('false/true/NONE/true');
+  });
+
+  it('treats unknown annotations as inert', () => {
+    const html = renderToString(<WithAnnotator annotator={annotator}><Probe id="unknown" /></WithAnnotator>);
+    expect(html).toContain('false/false/NONE/-');
   });
 
 });

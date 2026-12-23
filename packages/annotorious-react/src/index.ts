@@ -23,6 +23,7 @@ export type {
   Annotation,
   AnnotationBody,
   AnnotationFilter,
+  AnnotationState,
   Annotator,
   AnnotatorPlugin,
   DrawingStyle,

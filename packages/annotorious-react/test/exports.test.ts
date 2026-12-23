@@ -15,6 +15,7 @@ describe('entry points', () => {
       'UserSelectAction',
       'createAnonymousGuest',
       'useAnnotation',
+      'useAnnotationState',
       'useAnnotations',
       'useAnnotator',
       'useHover',
