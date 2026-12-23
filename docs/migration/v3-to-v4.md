@@ -2,9 +2,8 @@
 
 This guide covers the breaking changes in Annotorious 4 and how to update your code.
 
-> [!CAUTION] > Annotorious 4 is a work in progress. This guide describes the planned final release, so some of what it covers may not yet be available. Details may change before the official release.
->
-> Pre-releases are available for early testing. Please don't rely on this guide for production upgrades yet.
+> [!CAUTION] 
+> Annotorious 4 is work in progress. This guide describes the planned final release. Some functionality may not yet be available.
 
 ## Overview
 

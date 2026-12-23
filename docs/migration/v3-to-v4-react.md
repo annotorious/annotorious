@@ -1,13 +1,11 @@
-
 # Migrating `@annotorious/react` from version 3 to 4
 
 This guide covers the breaking changes in the Annotorious 4 React bindings and how to update your code.
 
-> [!CAUTION] > Annotorious 4 is a work in progress. This guide describes the planned final release, so some of what it covers may not yet be available. Details may change before the official release.
->
-> Pre-releases are available for early testing. Please don't rely on this guide for production upgrades yet.
+> [!CAUTION] 
+> Annotorious 4 is work in progress. This guide describes the planned final release. Some functionality may not yet be available.
 
-The React bindings share their data model and store with the vanilla packages. The changes described in the [main migration guide](./v3-to-v4.md) (timestamps, user model, store observation, drafts) apply to React apps as well.
+The React bindings share their data model and store with the vanilla packages. The changes described in the [main migration guide](./v3-to-v4.md) (timestamps, user model, store observation, drafts) apply to React as well.
 
 ## Overview
 
