@@ -121,7 +121,7 @@ In v3, `autoSave` made Annotorious report annotation updates while the user was 
 
 #### `polygonSimplificationTolerance` removed (OpenSeadragon)
 
-The new rendering engine in `@annotorious/openseadragon` no longer needs to simplify polygons for display.
+The new rendering engine in `@annotorious/openseadragon` no longer simplifies polygons for display.
 
 **How to migrate:** Remove `polygonSimplificationTolerance` from your init options.
 
