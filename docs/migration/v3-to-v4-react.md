@@ -96,8 +96,8 @@ Unmounting the layer removes the annotator, but keeps the viewer intact. The vie
 | `filter` | `filter` | |
 | `hideAnnotations` | `visible` | Meaning **inverted**. Defaults to `true` |
 | `initialHistory` | `initialHistory` | Applies on mount only |
-| `modalSelect` | `modalSelect` | Applies on mount only (v3: live) |
-| `multiSelect` | `multiSelect` | Applies on mount only |
+| `modalSelect` | `modalSelect` |  |
+| `multiSelect` | `multiSelect` |  |
 | `polygonSimplificationTolerance` | – | Removed, see the [main guide](./v3-to-v4.md#polygonsimplificationtolerance-removed-openseadragon) |
 | `style` | `style` | |
 | `theme` | – | Removed, see the [main guide](./v3-to-v4.md#theme-removed) |
