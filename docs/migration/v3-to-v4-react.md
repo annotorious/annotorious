@@ -206,7 +206,7 @@ To react to store changes without re-rendering, use the new [`useStoreObserver`]
 
 `useAnnotatorUser` returned the user once, and did not update when the user changed. In a React app, your app already owns the current user, since it passes it to the annotation layer as the `user` prop.
 
-**How to migrate:** Use the user from your own app state (e.g. your authentication context). If you really need to read it from the annotator, `useAnnotator()?.getUser()` behaves like the v3 hook (it doesn't update either).
+**How to migrate:** Use the user from your own app state (e.g. your authentication context). If you need to read it from the annotator, use `useAnnotator()?.getUser()`.
 
 #### `useAnnotationSelectAction` removed
 
