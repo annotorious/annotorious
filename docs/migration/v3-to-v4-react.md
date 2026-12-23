@@ -86,8 +86,6 @@ Unmounting the layer removes the annotator, but keeps the viewer intact. The vie
 
 ### Annotation layer props
 
-Most props carry over from `<OpenSeadragonAnnotator>` unchanged. Some props now only apply when the layer mounts. Changing them later has no effect, and logs a warning in development. To apply a new value, re-create the layer by changing its React `key`.
-
 | v3 `<OpenSeadragonAnnotator>` | v4 `<OpenSeadragonAnnotationLayer>` | Notes |
 | --- | --- | --- |
 | `adapter` | `adapter` | Applies on mount only |
