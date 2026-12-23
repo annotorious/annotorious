@@ -18,7 +18,6 @@ The React bindings share their data model and store with the vanilla packages. T
 | [Viewer](#viewer) | Changing `options` no longer re-creates the viewer | you change viewer options other than `tileSources` |
 | [Refs](#refs-removed) | `ref` and `pluginRef` removed, use hooks instead | you use refs to access the annotator or viewer |
 | [Hooks](#hooks) | `useAnnotationStore`, `useAnnotatorUser`, `useAnnotationSelectAction` removed | you use these hooks |
-use popups or tooltips |
 | [New features](#new-in-v4) | Controlled mode, event props, adopting existing viewers, new hooks | - |
 
 ## Upgrading
