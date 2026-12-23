@@ -2,9 +2,8 @@
 
 This guide covers the breaking changes in Annotorious 4 and how to update your code.
 
-> [!CAUTION] > Annotorious 4 is a work in progress. This guide describes the planned final release, so some of what it covers may not yet be available. Details may change before the official release.
->
-> Pre-releases are available for early testing. Please don't rely on this guide for production upgrades yet.
+> [!CAUTION] 
+> Annotorious 4 is work in progress. This guide describes the planned final release. Some functionality may not yet be available.
 
 ## Overview
 
@@ -13,7 +12,7 @@ Most applications only need to touch a few places. At a glance:
 | Area | Change | Affects you if... |
 | --- | --- | --- |
 | [Packages](#package-changes) | `@annotorious/annotorious` becomes `@annotorious/image` | you import from `@annotorious/annotorious` |
-| [Init options](#init-options) | `disableUndoRedo` replaced by `undoRedoKeys`; `theme` removed | you pass either option |
+| [Init options](#init-options) | `disableUndoRedoKeys` replaced by `undoRedoKeys`; `theme`, `autoSave` and `polygonSimplificationTolerance` removed | you pass any of these options |
 | [Timestamps](#timestamps) | `updated`/`updatedBy` renamed to `modified`/`modifiedBy` | you read, write or persist these fields |
 | [Timestamps](#timestamps) | `created`/`modified` are ISO 8601 strings, not `Date` objects | you read, write or persist these fields |
 | [User model](#user-model) | `isGuest` removed, optional `type` added | you use `User.isGuest` |
@@ -70,7 +69,7 @@ npm install openseadragon
 
 ### React Bindings: `@annotorious/react`
 
-React bindings for both `@annotorious/image` and `@annotorious/openseadragon` are under development.
+The React bindings have their own migration guide: see [Migrating `@annotorious/react` from version 3 to 4](./v3-to-v4-react.md). The changes described in this guide apply to React apps as well.
 
 ## Breaking changes
 
@@ -86,15 +85,15 @@ See [Upgrading](#upgrading) for installation and import changes. The remaining b
 
 ### Init options
 
-#### `disableUndoRedo` replaced by `undoRedoKeys`
+#### `disableUndoRedoKeys` replaced by `undoRedoKeys`
 
-The `disableUndoRedo` option has been replaced by `undoRedoKeys`. Note that the meaning is **inverted**: `undoRedoKeys` enables the undo/redo keyboard shortcuts and defaults to `true`.
+The `disableUndoRedoKeys` option has been replaced by `undoRedoKeys`. Note that the meaning is **inverted**: `undoRedoKeys` enables the undo/redo keyboard shortcuts and defaults to `true`.
 
 **Before (v3)**
 
 ```ts
 const anno = createImageAnnotator(image, {
-  disableUndoRedo: true
+  disableUndoRedoKeys: true
 });
 ```
 
@@ -106,13 +105,25 @@ const anno = createImageAnnotator(image, {
 });
 ```
 
-**How to migrate:** If you never passed `disableUndoRedo`, no change is needed. Otherwise, replace `disableUndoRedo: true` with `undoRedoKeys: false` (and `disableUndoRedo: false` with `undoRedoKeys: true`, or simply remove it).
+**How to migrate:** If you never passed `disableUndoRedoKeys`, no change is needed. Otherwise, replace `disableUndoRedoKeys: true` with `undoRedoKeys: false` (and `disableUndoRedoKeys: false` with `undoRedoKeys: true`, or simply remove it).
 
 #### `theme` removed
 
 The `theme` option has been removed, as it was not used in practice.
 
 **How to migrate:** Remove `theme` from your init options.
+
+#### `autoSave` removed
+
+In v3, `autoSave` made Annotorious report annotation updates while the user was still editing, instead of when they deselected the annotation. Lifecycle management has been redesigned in v4, and updates are now reported without waiting for the user to deselect, which makes the option obsolete.
+
+**How to migrate:** Remove `autoSave` from your init options.
+
+#### `polygonSimplificationTolerance` removed (OpenSeadragon)
+
+The new rendering engine in `@annotorious/openseadragon` no longer simplifies polygons for display.
+
+**How to migrate:** Remove `polygonSimplificationTolerance` from your init options.
 
 ### Annotation data model
 
