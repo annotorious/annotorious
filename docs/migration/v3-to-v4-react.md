@@ -13,19 +13,13 @@ The React bindings share their data model and store with the vanilla packages. T
 | --- | --- | --- |
 | [React version](#react-version) | React 18 or later required | you use React 16 or 17 |
 | [Imports](#imports) | OpenSeadragon components move to `@annotorious/react/openseadragon` | you use OpenSeadragon |
-| [Imports](#imports) | Fewer re-exports from the vanilla packages | you import vanilla functions or types from `@annotorious/react` |
-| [Stylesheet](#stylesheet) | No React stylesheet: import the implementation's stylesheet | you import `annotorious-react.css` |
 | [Component structure](#component-structure) | `<OpenSeadragonAnnotator>` becomes `<OpenSeadragonAnnotationLayer>`, nested *inside* the viewer | you use OpenSeadragon |
-| [Component structure](#one-annotator-per-annotorious) | One annotator per `<Annotorious>` | you use several viewers |
 | [Annotation layer props](#annotation-layer-props) | `hideAnnotations` becomes `visible`; some props apply on mount only | you pass these props |
 | [Viewer](#viewer) | Changing `options` no longer re-creates the viewer | you change viewer options other than `tileSources` |
-| [Refs](#refs-removed) | `ref` and `pluginRef` removed, use hooks | you use refs to access the annotator or viewer |
-| [Hooks](#hooks) | `useAnnotationStore`, `useAnnotatorUser`, `useAnnotationSelectAction` removed; hooks require `<Annotorious>` | you use these hooks |
-| [TypeScript types](#typescript-types) | Type renames; hooks default to `Annotation` | you use TypeScript |
-| [Plugins](#plugins) | Plugins must return `{ unmount }`; `pluginRef` removed | you use `<AnnotoriousPlugin>` |
-| [Popups](#popups-and-tooltips) | `OpenSeadragonAnnotationPopup`, `OpenSeadragonHoverTooltip` not yet available | you use popups or tooltips |
-| [Manifold](#multiple-annotators-manifold) | `@annotorious/react-manifold` becomes `@annotorious/manifold/react` | you manage several annotators jointly |
-| [New features](#new-in-v4) | Controlled mode, event props, adopting existing viewers, new hooks | nothing to do. All optional |
+| [Refs](#refs-removed) | `ref` and `pluginRef` removed, use hooks instead | you use refs to access the annotator or viewer |
+| [Hooks](#hooks) | `useAnnotationStore`, `useAnnotatorUser`, `useAnnotationSelectAction` removed | you use these hooks |
+use popups or tooltips |
+| [New features](#new-in-v4) | Controlled mode, event props, adopting existing viewers, new hooks | - |
 
 ## Upgrading
 
