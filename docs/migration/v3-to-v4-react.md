@@ -29,9 +29,6 @@ npm install @annotorious/openseadragon@^4 openseadragon
 
 `@annotorious/openseadragon` and `openseadragon` are now *optional peer dependencies* of `@annotorious/react`. Apps that don't use OpenSeadragon don't need to install them, so you have to install them explicitly if you do.
 
-<!-- TODO: while v4 is only a preview, `@^4` will not resolve to a pre-release version. Use the pre-release tag (e.g. `@next`) here until the official release. -->
-<!-- TODO: the preview also requires @annotorious/core-image as an optional peer (for types), until @annotorious/openseadragon re-exports them. -->
-
 ## Breaking changes
 
 ### React version
@@ -58,23 +55,6 @@ v3 supported React 16.8 and later. v4 requires **React 18 or 19**, as the bindin
 | `<OpenSeadragonViewer>` | `<OpenSeadragonViewer>` from `@annotorious/react/openseadragon` |
 | `useViewer` | `useViewer` from `@annotorious/react/openseadragon` |
 | `AnnotoriousOpenSeadragonAnnotator` (type) | `OpenSeadragonAnnotator` from `@annotorious/react/openseadragon` |
-
-#### Fewer re-exports
-
-v3 re-exported a large part of the vanilla API from `@annotorious/react` (for example `createImageAnnotator`, `W3CImageFormat` or the selector parsers). v4 re-exports only the essentials: core types such as `Annotation`, `Annotator`, `User` and `AnnotatorPlugin`, plus `Origin`, `UserSelectAction` and `createAnonymousGuest`.
-
-**How to migrate:** Import everything else from the vanilla package that defines it, e.g. `@annotorious/core` or `@annotorious/openseadragon`.
-
-<!-- TODO: list the v4 locations of commonly used v3 re-exports (W3CImageFormat, ShapeType, selector parsers, ...) -->
-
-### Stylesheet
-
-The React bindings no longer ship a stylesheet of their own. Import the stylesheet of the implementation package instead:
-
-```diff
-- import '@annotorious/react/annotorious-react.css';
-+ import '@annotorious/openseadragon/style.css';
-```
 
 ### Component structure
 
