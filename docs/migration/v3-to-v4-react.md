@@ -308,7 +308,3 @@ If your app creates its own OpenSeadragon viewer, pass it to `<OpenSeadragonView
 | `useStoreObserver(onChange, options?)` | Observe store changes without re-rendering. For large annotation sets and realtime use cases |
 | `useLifecycleEvent(event, callback)` | Subscribe to a lifecycle event, anywhere inside `<Annotorious>` |
 | `usePlugin(plugin, opts?)` | Mount a plugin, and get its instance |
-
-## Need help?
-
-If you run into a problem that isn't covered here, please [open an issue](../../../../issues) or start a [discussion](../../../../discussions).
