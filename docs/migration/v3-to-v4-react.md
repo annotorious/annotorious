@@ -181,13 +181,13 @@ Hooks now **must** be used inside `<Annotorious>`. v3 returned empty values outs
 | `useAnnotator()` | `useAnnotator()` | |
 | `useAnnotations(debounce?)` | `useAnnotations(debounce?)` | |
 | `useAnnotation(id, options?)` | `useAnnotation(id, options?)` | |
-| `useSelection()` | `useSelection()` | `previous` is tracked per component, from the time it mounts |
+| `useSelection()` | `useSelection()` | `previous` is tracked by the hook after it mounts |
 | `useHover()` | `useHover()` | |
 | `useViewer()` | `useViewer()` | Moved to `@annotorious/react/openseadragon`. Must be used inside `<OpenSeadragonViewer>` |
 | `useAnnotationStore()` | – | Removed, see below |
 | `useAnnotatorUser()` | – | Removed, see below |
 | `useAnnotationSelectAction(id)` | – | Removed, see below |
-| `useViewportState(debounce?)` | – | Not yet available |
+| `useViewportState(debounce?)` | – | `useViewportState(debounce?)` |
 
 <!-- TODO: useViewportState will be replaced by useViewportAnnotations, once annotators expose viewport state -->
 
