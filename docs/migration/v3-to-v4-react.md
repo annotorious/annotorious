@@ -280,7 +280,7 @@ const [annotations, setAnnotations] = useState<ImageAnnotation[]>([]);
 
 To only load initial annotations, and let the annotator manage them from there, use `defaultAnnotations` instead.
 
-Controlled mode is the simplest option for small to medium annotation sets. It's not suited for very large sets (because every change copies the full list) or for realtime collaboration (because the parent's state overwrites remote changes). For these cases, use the uncontrolled mode with the store, through the hooks.
+Controlled mode is the simplest option for small to medium annotation sets. It's not suited for large sets (because every change copies the full list) or for realtime collaboration (because the state prop overwrites remote changes). For these scenarios, use the uncontrolled mode with the store, through the hooks.
 
 ### Lifecycle events as props
 
