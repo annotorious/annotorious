@@ -102,6 +102,9 @@ const start = async () => {
 
   const anno = createImageAnnotator(image, { multiSelect: true });
 
+  anno.on('mouseLeaveAnnotation', a => console.log('leave', a.id));
+  anno.on('mouseEnterAnnotation', a => console.log('enter', a.id));
+
   anno.setUser(ALICE);
   anno.setAnnotations(SAMPLES);
 

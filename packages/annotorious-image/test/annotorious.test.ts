@@ -228,6 +228,30 @@ describe('createImageAnnotator', () => {
       expect(onLeave.mock.calls.map(([a]) => a.id)).toEqual(['a', 'b']);
     });
 
+    it('hit-tests all shape types', () => {
+      const { anno, pointer, shape } = setup();
+
+      anno.setAnnotations(ALL_SHAPES);
+      flush();
+
+      // A point inside each shape
+      const inside: Record<string, [number, number]> = {
+        rect: [60, 35],
+        polygon: [230, 25],
+        point: [300, 300],
+        ellipse: [400, 100],
+        multipolygon: [20, 270],
+        polyline: [550, 340]
+      };
+
+      const missed = Object.entries(inside).filter(([id, xy]) => {
+        pointer('pointermove', xy);
+        return !shape(id)!.classList.contains('hovered');
+      }).map(([id]) => id);
+
+      expect(missed).toEqual([]);
+    });
+
     it('hit-tests points with a tolerance', () => {
       const { anno, pointer, shape } = setup();
 
