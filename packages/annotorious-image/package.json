@@ -1,0 +1,65 @@
+{
+  "name": "@annotorious/image",
+  "description": "Add image annotation functionality to any web page with a few lines of JavaScript",
+  "version": "4.0.0-preview.01",
+  "author": "Rainer Simon",
+  "license": "MIT",
+  "homepage": "https://annotorious.dev",
+  "keywords": [
+    "annotation",
+    "image annotation",
+    "data annotation",
+    "web annotation",
+    "w3c"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/annotorious/annotorious.git"
+  },
+  "bugs": {
+    "url": "https://github.com/annotorious/annotorious/issues"
+  },
+  "type": "module",
+  "sideEffects": [
+    "*.css"
+  ],
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/types/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs"
+    },
+    "./style.css": "./dist/image.css"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "start": "vite",
+    "build": "vite build && tsc -b --force",
+    "prepack": "npm run build",
+    "test": "tsc --noEmit -p test/tsconfig.json && vitest",
+    "coverage": "vitest run --coverage"
+  },
+  "dependencies": {
+    "@annotorious/core": "4.0.0-preview.01",
+    "@annotorious/core-image": "4.0.0-preview.01",
+    "nanostores": "^1.5.5"
+  },
+  "devDependencies": {
+    "@solidjs/vite-plugin": "^3.0.1",
+    "@solidjs/web": "^2.0.5",
+    "jsdom": "^31.3.0",
+    "solid-js": "^2.0.5",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2"
+  },
+  "peerDependencies": {
+    "@solidjs/web": "^2.0.5",
+    "solid-js": "^2.0.5"
+  }
+}

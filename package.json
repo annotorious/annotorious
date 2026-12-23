@@ -9,13 +9,13 @@
   },
   "license": "MIT",
   "scripts": {
-    "start": "npm run start --workspace=annotorious-image",
     "build": "npm run build --workspaces",
     "test": "npm run test --workspaces --if-present"
   },
   "workspaces": [
     "./packages/annotorious-core",
     "./packages/annotorious-core-image",
+    "./packages/annotorious-image",
     "./packages/annotorious-image-openseadragon",
     "./packages/plugin-broadcast-sync"
   ],

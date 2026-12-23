@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Annotorious Image Playground</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>Image annotation playground</h1>
+        <p>Draw, select, and edit annotations on a plain image. Shift-click to select multiple annotations, Escape to deselect or cancel drawing, Ctrl/Cmd+Z to undo.</p>
+      </header>
+
+      <section class="toolbar" aria-label="Annotation controls">
+        <label for="tool">Tool</label>
+        <select id="tool" disabled>
+          <option value="select">Select / edit</option>
+          <option value="rectangle" selected>Box</option>
+          <option value="polygon">Polygon</option>
+          <option value="point">Point</option>
+        </select>
+
+        <label for="drawing-mode">Mode</label>
+        <select id="drawing-mode" disabled>
+          <option value="drag">Drag</option>
+          <option value="click">Click</option>
+        </select>
+
+        <button id="undo" type="button" disabled>Undo</button>
+        <button id="redo" type="button" disabled>Redo</button>
+        <button id="delete-selected" type="button" disabled>Delete selected</button>
+
+        <label for="annotation-count">Annotations</label>
+        <input id="annotation-count" type="number" min="0" max="10000" step="100" value="500" />
+        <button id="generate" type="button" disabled>Generate</button>
+        <button id="clear" type="button" disabled>Clear</button>
+      </section>
+
+      <section class="toolbar" aria-label="Display controls">
+        <label for="user">User</label>
+        <select id="user" disabled>
+          <option value="alice">Alice</option>
+          <option value="bob">Bob</option>
+        </select>
+
+        <label><input id="custom-style" type="checkbox" disabled /> Custom style</label>
+        <label><input id="mine-only" type="checkbox" disabled /> Only my annotations</label>
+        <label><input id="visible" type="checkbox" checked disabled /> Visible</label>
+
+        <label for="size">Image size</label>
+        <input id="size" type="range" min="0.5" max="2" step="0.05" value="1" disabled />
+        <output id="size-value" for="size">100%</output>
+      </section>
+
+      <section class="stage" aria-label="Image annotation area">
+        <img id="sample-image" src="./hallstatt-640px.jpg" alt="Hallstatt, Austria" />
+      </section>
+
+      <section class="log" aria-label="Event log">
+        <h2>Events</h2>
+        <ol id="events"></ol>
+      </section>
+
+      <footer>
+        <span id="annotation-total">0 annotations</span>
+        <span id="selection-total">0 selected</span>
+      </footer>
+    </main>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

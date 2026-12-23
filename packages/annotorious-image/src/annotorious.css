@@ -1,0 +1,101 @@
+/** Container **/
+
+.a9s-annotator {
+  display: inline-block;
+  position: relative;
+}
+
+/** Annotation layer **/
+
+.a9s-annotationlayer {
+  box-sizing: border-box;
+  height: 100%;
+  left: 0;
+  outline: none;
+  overflow: visible;
+  position: absolute;
+  top: 0;
+  touch-action: none;
+  width: 100%;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.a9s-annotationlayer.hover {
+  cursor: pointer;
+}
+
+.a9s-annotationlayer.hidden {
+  display: none;
+}
+
+.a9s-annotationlayer circle,
+.a9s-annotationlayer ellipse,
+.a9s-annotationlayer line,
+.a9s-annotationlayer path,
+.a9s-annotationlayer polygon,
+.a9s-annotationlayer rect {
+  fill: transparent;
+  shape-rendering: geometricPrecision;
+  vector-effect: non-scaling-stroke;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/**
+ * Hit testing uses the spatial index, not the DOM. Only tools and
+ * editors need pointer events. (This also saves the browser from
+ * hit testing thousands of shapes on every pointer move.)
+ */
+.a9s-annotationlayer .a9s-annotations,
+.a9s-annotationlayer .a9s-drafts,
+.a9s-annotationlayer .a9s-selection {
+  pointer-events: none;
+}
+
+/** Default annotation style **/
+
+.a9s-annotationlayer .a9s-outer {
+  stroke: rgba(0, 0, 0, 0.35);
+  stroke-width: 3px;
+}
+
+.a9s-annotationlayer .a9s-inner {
+  fill: rgba(255, 255, 255, 0.15);
+  stroke: #fff;
+  stroke-width: 1.5px;
+}
+
+.a9s-annotationlayer .a9s-annotation circle.a9s-inner {
+  fill: #fff;
+}
+
+.a9s-annotationlayer path.open {
+  fill: transparent !important;
+}
+
+/** Drafts (e.g. shapes other users are drawing) **/
+
+.a9s-annotationlayer .a9s-draft .a9s-inner {
+  stroke-dasharray: 5 3;
+}
+
+/** Multi-selection **/
+
+.a9s-annotationlayer .a9s-selection .a9s-union-bg {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2px;
+}
+
+.a9s-annotationlayer .a9s-selection .a9s-union-fg {
+  fill: rgba(49, 130, 237, 0.12);
+  stroke: #3182ed;
+  stroke-width: 1px;
+}
+
+.a9s-annotationlayer .a9s-selection .a9s-selected-outline {
+  fill: rgba(49, 130, 237, 0.25);
+  stroke: #3182ed;
+  stroke-width: 1.5px;
+}

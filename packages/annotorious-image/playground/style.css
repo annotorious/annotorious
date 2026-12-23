@@ -1,0 +1,138 @@
+:root {
+  color: #17262b;
+  background: #e7e8e2;
+  font: 15px/1.5 system-ui, sans-serif;
+}
+
+body {
+  margin: 0;
+}
+
+main {
+  box-sizing: border-box;
+  width: min(1400px, 100%);
+  min-height: 100vh;
+  margin: 0 auto;
+  padding: clamp(1rem, 3vw, 2rem);
+  background: #f7f6f0;
+}
+
+h1 {
+  margin: 0;
+  font: 600 clamp(1.5rem, 3vw, 2rem)/1.2 Georgia, serif;
+}
+
+h2 {
+  margin: 0 0 0.4rem;
+  font-size: 1rem;
+}
+
+header p {
+  margin: 0.4rem 0 1.25rem;
+  color: #59635f;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.toolbar label:has(input[type="checkbox"]) {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin-right: 0.5rem;
+}
+
+button,
+select,
+input {
+  min-height: 36px;
+  border: 1px solid #aeb8b2;
+  border-radius: 3px;
+  padding: 0.35rem 0.6rem;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:hover:not(:disabled) {
+  border-color: #286f69;
+}
+
+button:focus-visible,
+select:focus-visible,
+input:focus-visible {
+  outline: 2px solid #d66a4f;
+  outline-offset: 2px;
+}
+
+button:disabled,
+select:disabled,
+input:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+input[type="number"] {
+  width: 6rem;
+  font-variant-numeric: tabular-nums;
+}
+
+input[type="checkbox"] {
+  min-height: auto;
+}
+
+input[type="range"] {
+  width: 10rem;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+#size-value {
+  min-width: 3em;
+  font-variant-numeric: tabular-nums;
+}
+
+.stage {
+  overflow: auto;
+  padding: 1rem;
+  background: #dfe2dc;
+}
+
+.stage img {
+  max-width: none;
+}
+
+.log {
+  margin-top: 1rem;
+}
+
+#events {
+  height: 10rem;
+  overflow: auto;
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  list-style: none;
+  border: 1px solid #d3d8d2;
+  background: #fff;
+  font: 0.82rem/1.5 ui-monospace, monospace;
+}
+
+footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.5rem;
+  margin-top: 0.75rem;
+  color: #59635f;
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+}
