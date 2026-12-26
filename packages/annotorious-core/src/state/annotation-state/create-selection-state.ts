@@ -47,8 +47,7 @@ export const createSelectionState = <I extends RuntimeAnnotation, E>(
 ) => {
   const selection = atom<Selection>(EMPTY);
 
-  // Observable, so that changes can be reported (e.g. to re-evaluate select actions in the UI)
-  const userSelectAction = atom<UserSelectActionExpression<E> | undefined>(defaultSelectionAction);
+  let currentUserSelectAction = defaultSelectionAction;
 
   const clear = () => {
     if (!dequal(selection.get(), EMPTY))
@@ -135,13 +134,13 @@ export const createSelectionState = <I extends RuntimeAnnotation, E>(
   }
 
   const setUserSelectAction = (action: UserSelectActionExpression<E> | undefined) => {
-    userSelectAction.set(action);
+    currentUserSelectAction = action;
     setSelected(selection.get().selected.map(({ id }) => id));
   };
 
   // Utility to evaluate what the select action will be for the given annotation
   const evalSelectAction = (annotation: I) =>
-    onUserSelect(annotation, userSelectAction.get(), adapter)
+    onUserSelect(annotation, currentUserSelectAction, adapter)
 
   const onChange = ({ changes }: StoreChangeEvent<I>) =>
     removeFromSelection((changes.deleted || []).map(annotation => annotation.id));
@@ -158,7 +157,7 @@ export const createSelectionState = <I extends RuntimeAnnotation, E>(
       return [...current.selected];
     },
     get userSelectAction() {
-      return userSelectAction.get();
+      return currentUserSelectAction;
     },
     clear,
     destroy: () => store.unobserve(onChange),
@@ -169,8 +168,6 @@ export const createSelectionState = <I extends RuntimeAnnotation, E>(
     setUserSelectAction,
     subscribe: selection.subscribe.bind(selection),
     listen: selection.listen.bind(selection),
-    /** Listens to changes of the user select action (not called initially). */
-    listenUserSelectAction: userSelectAction.listen.bind(userSelectAction),
     userSelect
   };
 
