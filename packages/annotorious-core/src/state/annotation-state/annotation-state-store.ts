@@ -19,7 +19,6 @@ import {
 export type AnnotatorStateChange<C> =
   | { type: 'hover', id: string | null }
   | { type: 'selection', selection: Selection }
-  | { type: 'userSelectAction' }
   | { type: 'viewport', inViewport: readonly string[] }
   | ({ type: 'custom' } & CustomStateChange<C>);
 
@@ -83,9 +82,6 @@ export const createAnnotationStateStore = <
     const unsubscribeCustom = custom.listen(change =>
       listener({ type: 'custom', ...change }));
 
-    const unsubscribeUserSelectAction = selection.listenUserSelectAction(() =>
-      listener({ type: 'userSelectAction' }));
-
     const unsubscribe = () => {
       if (!subscriptions.delete(unsubscribe))
         return;
@@ -93,7 +89,6 @@ export const createAnnotationStateStore = <
       unsubscribeHover();
       unsubscribeSelection();
       unsubscribeCustom();
-      unsubscribeUserSelectAction();
     }
 
     subscriptions.add(unsubscribe);
