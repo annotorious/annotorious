@@ -39,5 +39,4 @@ describe('selection state', () => {
     store.deleteAnnotation(annotation.id);
     expect(selection.isSelected(annotation.id)).toBe(true);
   });
-
 });
