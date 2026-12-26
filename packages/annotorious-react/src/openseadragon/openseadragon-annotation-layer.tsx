@@ -5,12 +5,12 @@ import {
   createOpenSeadragonAnnotator, 
   type OpenSeadragonAnnotator 
 } from '@annotorious/openseadragon';
-import { useRegisterAnnotator } from '../internal/annotorious-context';
-import { useAnnotationData } from '../internal/use-annotation-data';
-import { useAnnotatorEvents } from '../internal/use-annotator-events';
+import { useRegisterAnnotator } from '../annotorious-context';
+import { useAnnotationData } from '../hooks/internal/use-annotation-data';
+import { useAnnotatorEvents } from '../hooks/internal/use-annotator-events';
 import type { AnnotationDataProps, AnnotatorEventProps } from '../annotation-layer-props';
-import { useCreateOnlyProps } from '../internal/use-create-only-props';
-import { useLatest } from '../internal/use-latest';
+import { useCreateOnlyProps } from '../hooks/internal/use-create-only-props';
+import { useLatest } from '../hooks/internal/use-latest';
 import { useViewer } from './openseadragon-viewer';
 
 const COMPONENT = 'OpenSeadragonAnnotationLayer';

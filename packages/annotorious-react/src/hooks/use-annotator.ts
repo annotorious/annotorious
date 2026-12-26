@@ -1,5 +1,5 @@
 import type { Annotator } from '@annotorious/core';
-import { useAnnotoriousContext, type AnyAnnotator } from '../internal/annotorious-context';
+import { useAnnotoriousContext, type AnyAnnotator } from '../annotorious-context';
 
 /**
  * Returns the vanilla annotator of the enclosing <Annotorious>, or `undefined`

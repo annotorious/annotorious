@@ -1,8 +1,8 @@
 import { dequal } from 'dequal/lite';
 import type { Annotation } from '@annotorious/core';
-import type { AnyAnnotator } from '../internal/annotorious-context';
-import { observeAnnotations } from '../internal/observe-annotations';
-import { useAnnotatorSnapshot, type SnapshotSource } from '../internal/use-annotator-snapshot';
+import type { AnyAnnotator } from '../annotorious-context';
+import { observeAnnotations } from './internal/observe-annotations';
+import { useAnnotatorSnapshot, type SnapshotSource } from './internal/use-annotator-snapshot';
 import { useAnnotator } from './use-annotator';
 
 const createHoverSource = (anno: AnyAnnotator): SnapshotSource<unknown> => ({

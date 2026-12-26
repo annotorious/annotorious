@@ -1,5 +1,5 @@
 import { useMemo, useSyncExternalStore, type DependencyList } from 'react';
-import type { AnyAnnotator } from './annotorious-context';
+import type { AnyAnnotator } from '../../annotorious';
 
 export interface SnapshotSource<T> {
 

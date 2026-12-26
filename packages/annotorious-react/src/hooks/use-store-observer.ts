@@ -1,8 +1,8 @@
 import { useEffect } from 'react';
 import type { RuntimeAnnotation, StoreChangeEvent, StoreObserveOptions } from '@annotorious/core';
-import type { AnyAnnotator } from '../internal/annotorious-context';
-import { useDeepStable } from '../internal/use-deep-stable';
-import { useLatest } from '../internal/use-latest';
+import type { AnyAnnotator } from '../annotorious-context';
+import { useDeepStable } from './internal/use-deep-stable';
+import { useLatest } from './internal/use-latest';
 import { useAnnotator } from './use-annotator';
 
 /**

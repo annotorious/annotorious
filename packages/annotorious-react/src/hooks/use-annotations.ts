@@ -1,7 +1,7 @@
 import type { Annotation } from '@annotorious/core';
-import type { AnyAnnotator } from '../internal/annotorious-context';
-import { useAnnotatorSnapshot, type SnapshotSource } from '../internal/use-annotator-snapshot';
-import { debounce } from '../internal/debounce';
+import type { AnyAnnotator } from '../annotorious-context';
+import { useAnnotatorSnapshot, type SnapshotSource } from './internal/use-annotator-snapshot';
+import { debounce } from '../utils/debounce';
 import { useAnnotator } from './use-annotator';
 
 const EMPTY: never[] = [];

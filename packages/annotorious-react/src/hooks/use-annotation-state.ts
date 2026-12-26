@@ -1,8 +1,8 @@
 import { dequal } from 'dequal/lite';
 import { UserSelectAction, type AnnotationState } from '@annotorious/core';
-import type { AnyAnnotator } from '../internal/annotorious-context';
-import { observeAnnotations } from '../internal/observe-annotations';
-import { useAnnotatorSnapshot, type SnapshotSource } from '../internal/use-annotator-snapshot';
+import type { AnyAnnotator } from '../annotorious-context';
+import { observeAnnotations } from './internal/observe-annotations';
+import { useAnnotatorSnapshot, type SnapshotSource } from './internal/use-annotator-snapshot';
 import { useAnnotator } from './use-annotator';
 
 /** The state of a single annotation, plus how the user may interact with it. */

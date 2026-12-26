@@ -1,8 +1,7 @@
 import { useEffect, useReducer, useRef } from 'react';
 import { Origin } from '@annotorious/core';
-import type { AnnotationDataProps } from '../annotation-layer-props';
-import type { AnyAnnotator } from './annotorious-context';
-import { warnOnce } from './dev';
+import type { AnnotationDataProps } from '../../annotation-layer-props';
+import type { AnyAnnotator } from '../../annotorious';
 import { useLatest } from './use-latest';
 
 /** Controlled vs. uncontrolled annotation data, for annotation layer components. */
@@ -12,13 +11,6 @@ export const useAnnotationData = <E>(anno: AnyAnnotator | undefined, props: Anno
   const isControlled = annotations !== undefined;
 
   const initiallyControlled = useRef(isControlled);
-
-  useEffect(() => {
-    if (initiallyControlled.current !== isControlled) 
-      warnOnce('mode-switch', 
-        `An annotation layer switched between controlled ('annotations') and uncontrolled ` +
-        `('defaultAnnotations') mode. Choose one mode for the lifetime of the component.`);
-  }, [isControlled]);
 
   // Uncontrolled: load default annotations, once per annotator instance
   const defaultAnnotations = useRef(props.defaultAnnotations);
@@ -60,20 +52,10 @@ export const useAnnotationData = <E>(anno: AnyAnnotator | undefined, props: Anno
       if (isControlled) forceResync();
     }
 
-    const onRemoteChange = () => {
-      if (isControlled && !isSyncing.current)
-        warnOnce('controlled-remote',
-          `A controlled annotation layer received a remote store change (e.g. from a sync plugin). ` +
-          `Controlled mode does not support realtime sync: the parent's 'annotations' prop will ` +
-          `overwrite remote changes. Use the uncontrolled mode instead.`);
-    }
-
     anno.store.observe(onLocalChange, { origin: Origin.LOCAL, scope: 'annotations' });
-    anno.store.observe(onRemoteChange, { origin: Origin.REMOTE, scope: 'annotations' });
 
     return () => {
       anno.store.unobserve(onLocalChange);
-      anno.store.unobserve(onRemoteChange);
     };
   }, [anno, isControlled, onAnnotationsChange]);
 }

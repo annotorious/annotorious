@@ -9,9 +9,9 @@ import {
   type CSSProperties,
   type ReactNode
 } from 'react';
-import { useCreateOnlyProps } from '../internal/use-create-only-props';
-import { useDeepStable } from '../internal/use-deep-stable';
-import { useLatest } from '../internal/use-latest';
+import { useCreateOnlyProps } from '../hooks/internal/use-create-only-props';
+import { useDeepStable } from '../hooks/internal/use-deep-stable';
+import { useLatest } from '../hooks/internal/use-latest';
 import { replaceTileSources, type TileSources } from './internal/replace-tile-sources';
 
 const ViewerContext = createContext<{ viewer: OpenSeadragon.Viewer | undefined } | null>(null);

@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import type { LifecycleEvents } from '@annotorious/core';
-import type { AnnotatorEventProps } from '../annotation-layer-props';
-import type { AnyAnnotator } from './annotorious-context';
+import type { AnnotatorEventProps } from '../../annotation-layer-props';
+import type { AnyAnnotator } from '../../annotorious-context';
 import { useLatest } from './use-latest';
 
 type AnyCallback = (...args: unknown[]) => void;

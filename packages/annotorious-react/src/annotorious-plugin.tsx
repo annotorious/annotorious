@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import type { AnnotatorPlugin, MountedPlugin } from '@annotorious/core';
 import { useAnnotator } from './hooks/use-annotator';
-import { useDeepStable } from './internal/use-deep-stable';
-import { useLatest } from './internal/use-latest';
+import { useDeepStable } from './hooks/internal/use-deep-stable';
+import { useLatest } from './hooks/internal/use-latest';
 
 // Generic over the plugin function itself, so that options and handle types are
 // derived from it. (Inferring them separately fails for generic plugin functions.)
