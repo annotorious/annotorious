@@ -1,5 +1,5 @@
 import type { StoreObserveOptions } from '@annotorious/core';
-import type { AnyAnnotator } from '../../annotorious-context';
+import type { AnyAnnotator } from '../annotorious';
 
 /** 
  * @internal Observes store changes to the given annotations only (by 

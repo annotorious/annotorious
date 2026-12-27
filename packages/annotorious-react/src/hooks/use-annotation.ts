@@ -2,7 +2,7 @@ import { dequal } from 'dequal/lite';
 import type { Annotation, StoreObserveOptions } from '@annotorious/core';
 import type { AnyAnnotator } from '../annotorious-context';
 import { useDeepStable } from './internal/use-deep-stable';
-import { observeAnnotations } from './internal/observe-annotations';
+import { observeAnnotations } from '../utils/observe-annotations';
 import { useAnnotatorSnapshot, type SnapshotSource } from './internal/use-annotator-snapshot';
 import { useAnnotator } from './use-annotator';
 

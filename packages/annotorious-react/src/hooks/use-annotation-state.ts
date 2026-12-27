@@ -1,7 +1,7 @@
 import { dequal } from 'dequal/lite';
 import { UserSelectAction, type AnnotationState } from '@annotorious/core';
-import type { AnyAnnotator } from '../annotorious-context';
-import { observeAnnotations } from './internal/observe-annotations';
+import type { AnyAnnotator } from '../annotorious';
+import { observeAnnotations } from '../utils/observe-annotations';
 import { useAnnotatorSnapshot, type SnapshotSource } from './internal/use-annotator-snapshot';
 import { useAnnotator } from './use-annotator';
 

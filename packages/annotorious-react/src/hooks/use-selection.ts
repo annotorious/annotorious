@@ -1,7 +1,7 @@
 import { dequal } from 'dequal/lite';
 import type { Annotation } from '@annotorious/core';
 import type { AnyAnnotator } from '../annotorious';
-import { observeAnnotations } from '../hooks/internal/observe-annotations';
+import { observeAnnotations } from '../utils/observe-annotations';
 import type { SnapshotSource } from '../hooks/internal/use-annotator-snapshot';
 import { useAnnotatorSnapshot } from './internal/use-annotator-snapshot';
 import { useAnnotator } from './use-annotator';
