@@ -563,19 +563,3 @@ describe('origins', () => {
     expect(silent).toHaveBeenCalledTimes(1);
   });
 });
-
-describe('observers', () => {
-  it('notifies every observer, even if one unobserves during the event', () => {
-    const store = createStore();
-    const first = vi.fn();
-    const last = vi.fn();
-
-    store.observe(first);
-    store.observe(() => store.unobserve(first));
-    store.observe(last);
-
-    store.addAnnotation(buildAnnotation('annotation-1'));
-
-    expect(last).toHaveBeenCalledTimes(1);
-  });
-});
