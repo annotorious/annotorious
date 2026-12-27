@@ -1,16 +1,13 @@
 import { useEffect, useRef } from 'react';
 import type { User } from '@annotorious/core';
 import type { AnnotoriousImageOpts, DrawingTool, ImageAnnotation } from '@annotorious/core-image';
-import { 
-  createOpenSeadragonAnnotator, 
-  type OpenSeadragonAnnotator 
-} from '@annotorious/openseadragon';
-import { useAnnotoriousContext } from '../annotorious';
+import { createOpenSeadragonAnnotator, type OpenSeadragonAnnotator } from '@annotorious/openseadragon';
 import { useSyncAnnotations } from '../hooks/internal/use-sync-annotations';
 import { useAnnotatorEvents } from '../hooks/internal/use-annotator-event';
-import type { AnnotationDataProps, AnnotatorEventProps } from '../annotation-layer-props';
 import { useLatest } from '../hooks/internal/use-latest';
 import { useAnnotator } from '../hooks/use-annotator';
+import type { AnnotationDataProps, AnnotatorEventProps } from '../annotation-layer-props';
+import { useAnnotoriousContext } from '../annotorious';
 import { useViewer } from './openseadragon-viewer';
 
 const IMAGE_OPTS_KEYS = [
