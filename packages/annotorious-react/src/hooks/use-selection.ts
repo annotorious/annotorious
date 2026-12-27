@@ -90,5 +90,3 @@ const createSelectionSource = (anno: AnyAnnotator): SnapshotSource<ResolvedSelec
  */
 export const useSelection = <E = Annotation>(): ResolvedSelection<E> =>
   useAnnotatorSnapshot(createSelectionSource, EMPTY_SELECTION, isSameSelection) as ResolvedSelection<E>;
-
-
