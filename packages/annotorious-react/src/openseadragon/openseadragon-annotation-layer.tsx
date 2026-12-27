@@ -6,10 +6,9 @@ import {
   type OpenSeadragonAnnotator 
 } from '@annotorious/openseadragon';
 import { useAnnotoriousContext } from '../annotorious';
-import { useAnnotationData } from '../hooks/internal/use-annotation-data';
+import { useSyncAnnotations } from '../hooks/internal/use-sync-annotations';
 import { useAnnotatorEvents } from '../hooks/internal/use-annotator-event';
 import type { AnnotationDataProps, AnnotatorEventProps } from '../annotation-layer-props';
-import { useCreateOnlyProps } from '../hooks/internal/use-create-only-props';
 import { useLatest } from '../hooks/internal/use-latest';
 import { useAnnotator } from '../hooks/use-annotator';
 import { useViewer } from './openseadragon-viewer';
@@ -109,7 +108,7 @@ export const OpenSeadragonAnnotationLayer = <I extends ImageAnnotation = ImageAn
     };
   }, [viewer, onInitError, setAnnotator]);
 
-  useAnnotationData(annotator, props);
+  useSyncAnnotations(annotator, props);
 
   useAnnotatorEvents(annotator, props);
 

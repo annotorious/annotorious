@@ -1,11 +1,10 @@
 import { useEffect, useReducer, useRef } from 'react';
-import { Origin } from '@annotorious/core';
+import { type AnyAnnotator, Origin } from '@annotorious/core';
 import type { AnnotationDataProps } from '../../annotation-layer-props';
-import type { AnyAnnotator } from '../../annotorious';
 import { useLatest } from './use-latest';
 
-/** Controlled vs. uncontrolled annotation data, for annotation layer components. */
-export const useAnnotationData = <E>(anno: AnyAnnotator | undefined, props: AnnotationDataProps<E>) => {
+/** Controlled vs. uncontrolled annotation data, for annotation layer components **/
+export const useSyncAnnotations = <E>(anno: AnyAnnotator | undefined, props: AnnotationDataProps<E>) => {
   const { annotations } = props;
 
   const isControlled = annotations !== undefined;
@@ -22,20 +21,10 @@ export const useAnnotationData = <E>(anno: AnyAnnotator | undefined, props: Anno
 
   // Controlled: mirror the prop into the store. setAnnotations writes with 
   // Origin.REMOTE, so this fires no lifecycle events and adds no undo history.
-  const isSyncing = useRef(false);
-
   const [revision, forceResync] = useReducer((n: number) => n + 1, 0);
 
   useEffect(() => {
-    if (!anno || annotations === undefined) return;
-
-    isSyncing.current = true;
-
-    try {
-      anno.setAnnotations(annotations, true);
-    } finally {
-      isSyncing.current = false;
-    }
+    if (anno && annotations) anno.setAnnotations(annotations, true);
   }, [anno, annotations, revision]);
 
   // Report committed local changes
