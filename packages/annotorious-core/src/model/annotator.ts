@@ -82,6 +82,9 @@ export interface Annotator<
 
 }
 
+/** Helper **/
+export type AnyAnnotator = Annotator<any, any, any>;
+
 /**
  * Shared annotator base
  */

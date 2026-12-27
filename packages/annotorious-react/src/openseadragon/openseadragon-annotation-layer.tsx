@@ -1,16 +1,17 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import type { User } from '@annotorious/core';
 import type { AnnotoriousImageOpts, DrawingTool, ImageAnnotation } from '@annotorious/core-image';
 import { 
   createOpenSeadragonAnnotator, 
   type OpenSeadragonAnnotator 
 } from '@annotorious/openseadragon';
-import { useRegisterAnnotator } from '../annotorious-context';
+import { useAnnotoriousContext } from '../annotorious';
 import { useAnnotationData } from '../hooks/internal/use-annotation-data';
 import { useAnnotatorEvents } from '../hooks/internal/use-annotator-events';
 import type { AnnotationDataProps, AnnotatorEventProps } from '../annotation-layer-props';
 import { useCreateOnlyProps } from '../hooks/internal/use-create-only-props';
 import { useLatest } from '../hooks/internal/use-latest';
+import { useAnnotator } from '../hooks/use-annotator';
 import { useViewer } from './openseadragon-viewer';
 
 const COMPONENT = 'OpenSeadragonAnnotationLayer';
@@ -71,9 +72,9 @@ export const OpenSeadragonAnnotationLayer = <I extends ImageAnnotation = ImageAn
 ) => {
   const viewer = useViewer();
 
-  const [annotator, setAnnotator] = useState<OpenSeadragonAnnotator<I, E>>();
+  const { setAnnotator } = useAnnotoriousContext();
 
-  useRegisterAnnotator(`<${COMPONENT}>`, annotator);
+  const annotator = useAnnotator<OpenSeadragonAnnotator<I, E>>();
 
   // `adapter` is excluded from the warning: it's often created inline
   useCreateOnlyProps(COMPONENT, {
@@ -106,7 +107,7 @@ export const OpenSeadragonAnnotationLayer = <I extends ImageAnnotation = ImageAn
       anno.destroy();
       setAnnotator(undefined);
     };
-  }, [viewer, onInitError]);
+  }, [viewer, onInitError, setAnnotator]);
 
   useAnnotationData(annotator, props);
 
