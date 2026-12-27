@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createSnapshotStore, type SnapshotSource } from '../src/hooks/internal/use-annotator-snapshot';
+import { createSnapshotStore, type SnapshotSource } from '../../../src/hooks/internal/use-annotator-snapshot';
 
 const createSource = (initial: number[]) => {
   let value = initial;

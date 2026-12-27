@@ -1,15 +1,15 @@
 import { describe, expect, it } from 'vitest';
 
-// Note: @annotorious/react/openseadragon can't be imported in a plain Node
-// environment, since OpenSeadragon accesses `document` on import.
+// Runs in plain Node: the main entry point must be safe to import on a server. 
+// (Not true for @annotorious/react/openseadragon: OpenSeadragon needs a DOM.)
+describe('@annotorious/react', () => {
 
-describe('entry points', () => {
-
-  it('@annotorious/react exports the public API', async () => {
-    const mod = await import('../src/index');
+  it('exports the public API', async () => {
+    const mod = await import('../src');
 
     expect(Object.keys(mod).sort()).toEqual([
       'Annotorious',
+      'AnnotoriousContext',
       'AnnotoriousPlugin',
       'Origin',
       'UserSelectAction',
@@ -18,6 +18,7 @@ describe('entry points', () => {
       'useAnnotationState',
       'useAnnotations',
       'useAnnotator',
+      'useAnnotoriousContext',
       'useHover',
       'useLifecycleEvent',
       'usePlugin',

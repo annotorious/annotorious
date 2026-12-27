@@ -22,7 +22,7 @@ export interface ResolvedSelection<E = Annotation> {
 
 }
 
-export const EMPTY_SELECTION: ResolvedSelection<never> = { selected: [], previous: [] };
+const EMPTY_SELECTION: ResolvedSelection<never> = { selected: [], previous: [] };
 
 const isSameSelected = (a: SelectedAnnotation<unknown>[], b: SelectedAnnotation<unknown>[]) =>
   a.length === b.length && a.every((item, idx) => {
@@ -34,7 +34,7 @@ const hasSameIds = (a: SelectedAnnotation<unknown>[], b: SelectedAnnotation<unkn
   a.length === b.length && a.every((item, idx) => 
     (item.annotation as { id?: string }).id === (b[idx]?.annotation as { id?: string } | undefined)?.id);
 
-export const isSameSelection = (a: ResolvedSelection<unknown>, b: ResolvedSelection<unknown>) =>
+const isSameSelection = (a: ResolvedSelection<unknown>, b: ResolvedSelection<unknown>) =>
   a.event === b.event && isSameSelected(a.selected, b.selected) && isSameSelected(a.previous, b.previous);
 
 const createSelectionSource = (anno: AnyAnnotator): SnapshotSource<ResolvedSelection<unknown>> => {
