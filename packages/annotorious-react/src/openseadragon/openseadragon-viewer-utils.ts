@@ -6,9 +6,7 @@ type ReplaceableViewer = Pick<OpenSeadragon.Viewer, 'addTiledImage' | 'viewport'
 
 /**
  * Replaces all images in the viewer's world, without re-creating the viewer. 
- * (Re-creating is slow, risks race conditions, and breaks plugins attached 
- * to the viewer.) The annotator follows along through the world's 
- * add-item/remove-item events. Ported from v3.
+ * The annotator follows along through the world's add-item/remove-item events.
  */
 export const replaceTileSources = (viewer: ReplaceableViewer, tileSources: TileSources) => {
   viewer.world.removeAll();
