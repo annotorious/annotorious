@@ -1,0 +1,36 @@
+import { dequal } from 'dequal/lite';
+import type { Annotation, AnyAnnotator } from '@annotorious/core';
+import { observeAnnotations } from '../utils/observe-annotations';
+import { useAnnotatorSnapshot, type SnapshotSource } from './internal/use-annotator-snapshot';
+
+const createHoverSource = (anno: AnyAnnotator): SnapshotSource<unknown> => ({
+  subscribe: onChange => {
+    const { hover } = anno.state;
+
+    const observeHovered = () => 
+      observeAnnotations(anno, hover.current ? [hover.current] : [], onChange);
+
+    let unobserve = observeHovered();
+
+    const unlisten = hover.listen(() => {
+      unobserve();
+      unobserve = observeHovered();
+      onChange();
+    });
+
+    return () => {
+      unlisten();
+      unobserve();
+    };
+  },
+  read: () => {
+    const id = anno.state.hover.current;
+    return id ? anno.getAnnotationById(id) : undefined;
+  }
+});
+
+/**
+ * Returns the annotation currently under the pointer, if any.
+ */
+export const useHover = <E = Annotation>(): E | undefined =>
+  useAnnotatorSnapshot(createHoverSource, undefined, dequal) as E | undefined;

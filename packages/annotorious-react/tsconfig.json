@@ -1,0 +1,17 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "./dist/types",
+    "rootDir": "./src",
+    "tsBuildInfoFile": "../../node_modules/.cache/annotorious-react.tsbuildinfo",
+    "emitDeclarationOnly": true,
+    "declarationMap": false,
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "jsx": "react-jsx"
+  },
+  "references": [
+    { "path": "../annotorious-core" },
+    { "path": "../annotorious-image-openseadragon" }
+  ],
+  "include": ["src"]
+}
