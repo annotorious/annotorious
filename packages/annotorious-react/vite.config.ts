@@ -2,8 +2,6 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import pkg from './package.json' with { type: 'json' };
 
-// Never bundle dependencies or peers, including their subpaths
-// (react/jsx-runtime, @annotorious/openseadragon/style.css, ...)
 const externals = [
   ...Object.keys(pkg.dependencies ?? {}),
   ...Object.keys(pkg.peerDependencies ?? {})
@@ -16,7 +14,6 @@ export default defineConfig({
   plugins: [react()],
   build: {
     lib: {
-      // One entry per public subpath export (see package.json "exports")
       entry: {
         'index': 'src/index.ts',
         'openseadragon/index': 'src/openseadragon/index.ts'
