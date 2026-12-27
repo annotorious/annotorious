@@ -10,7 +10,7 @@ import {
   type ReactNode
 } from 'react';
 import { useLatest } from '../hooks/internal/use-latest';
-import { replaceTileSources, type TileSources } from './internal/replace-tile-sources';
+import { replaceTileSources, type TileSources } from './openseadragon-viewer-utils';
 
 const ViewerContext = createContext<{ viewer: OpenSeadragon.Viewer | undefined } | null>(null);
 
