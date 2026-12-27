@@ -1,66 +1,55 @@
-import { useEffect, useRef } from 'react';
-import type { User } from '@annotorious/core';
-import type { AnnotoriousImageOpts, DrawingTool, ImageAnnotation } from '@annotorious/core-image';
+import { useEffect } from 'react';
+import { 
+  UserSelectAction, 
+  type AnnotationFilter, 
+  type DrawingStyleExpression, 
+  type User 
+} from '@annotorious/core';
+import type { 
+  AnnotoriousImageOpts, 
+  DrawingTool, 
+  ImageAnnotation, 
+  RuntimeImageAnnotation, 
+  Shape 
+} from '@annotorious/core-image';
 import { createOpenSeadragonAnnotator, type OpenSeadragonAnnotator } from '@annotorious/openseadragon';
 import { useSyncAnnotations } from '../hooks/internal/use-sync-annotations';
 import { useAnnotatorEvents } from '../hooks/internal/use-annotator-event';
-import { useLatest } from '../hooks/internal/use-latest';
+import { useIsomorphicLayoutEffect, useLatest } from '../hooks/internal/use-latest';
 import { useAnnotator } from '../hooks/use-annotator';
 import type { AnnotationDataProps, AnnotatorEventProps } from '../annotation-layer-props';
 import { useAnnotoriousContext } from '../annotorious';
 import { useViewer } from './openseadragon-viewer';
 
-const IMAGE_OPTS_KEYS = [
-  'adapter',
-  'draftPromotion',
-  'drawingEnabled',
-  'drawingMode',
-  'initialHistory',
-  'modalSelect',
-  'multiSelect',
-  'style',
-  'undoRedoKeys',
-  'userSelectAction'
-] as const satisfies readonly (keyof AnnotoriousImageOpts)[];
+export interface OpenSeadragonAnnotationLayerProps<I extends ImageAnnotation = ImageAnnotation, E = I>
+  extends AnnotoriousImageOpts<I, E>, AnnotationDataProps<E>, AnnotatorEventProps<E> {
 
-type Filter<I extends ImageAnnotation, E> = Parameters<OpenSeadragonAnnotator<I, E>['setFilter']>[0];
-
-type Style<I extends ImageAnnotation, E> = Parameters<OpenSeadragonAnnotator<I, E>['setStyle']>[0];
-
-export type OpenSeadragonAnnotationLayerProps<I extends ImageAnnotation = ImageAnnotation, E = I> = 
-  AnnotoriousImageOpts<I, E> & 
-  AnnotationDataProps<E> & 
-  AnnotatorEventProps<E> & {
-
-  filter?: Filter<I, E>;
+  filter?: AnnotationFilter<Shape>;
 
   tool?: DrawingTool;
 
   user?: User;
 
-  /** Annotations are visible by default. */
+  /** @default true **/
   visible?: boolean;
 
-  /** Typical cause: WebGL is unavailable (e.g. hardware acceleration disabled). */
+  /** 
+   * Typical cause: WebGL is unavailable (e.g. hardware acceleration disabled). 
+   * Errors are logged to the console if there is no handler.
+   */
   onInitError?(error: unknown): void;
 
 }
 
-const pickDefined = <T extends object, K extends keyof T>(obj: T, keys: readonly K[]): Partial<Pick<T, K>> =>
-  keys.reduce((picked, key) => 
-    obj[key] === undefined ? picked : { ...picked, [key]: obj[key] }, {} as Partial<Pick<T, K>>);
-
 /**
  * Attaches a vanilla OpenSeadragonAnnotator to the enclosing <OpenSeadragonViewer>, 
  * and registers it with the enclosing <Annotorious>. Mounting creates the annotator,
- * unmounting destroys it. Renders no DOM of its own.
+ * unmounting destroys it.
  * 
- * Props `adapter`, `draftPromotion`, `initialHistory`, `modalSelect`, `multiSelect` 
- * and `undoRedoKeys` apply on mount only: to re-create the annotator, change the 
- * component's `key`. All other props update the annotator live.
- * 
- * Note: pass stable `style` and `filter` functions (module-level or memoized). 
- * A new function identity re-applies them, which triggers a redraw.
+ * Note: pass stable `style`, `filter` and `userSelectAction` functions (module-level 
+ * or memoized). A new function identity re-applies them. For `style` and `filter`, this 
+ * triggers a redraw. For `userSelectAction`, it re-publishes the selection, which can 
+ * cause an infinite loop if `onSelectionChange` updates state in a parent component.
  */
 export const OpenSeadragonAnnotationLayer = <I extends ImageAnnotation = ImageAnnotation, E = I>(
   props: OpenSeadragonAnnotationLayerProps<I, E>
@@ -71,19 +60,20 @@ export const OpenSeadragonAnnotationLayer = <I extends ImageAnnotation = ImageAn
 
   const annotator = useAnnotator<OpenSeadragonAnnotator<I, E>>();
 
-  const initialOpts = useRef(pickDefined(props, IMAGE_OPTS_KEYS) as AnnotoriousImageOpts<I, E>);
+  const latestProps = useLatest(props);
 
-  const onInitError = useLatest(props.onInitError);
-
-  useEffect(() => {
+  // Layout effect, because its cleanup runs before the cleanup of the effect in 
+  // <OpenSeadragonViewer>: the annotator must be destroyed before the viewer.
+  useIsomorphicLayoutEffect(() => {
     if (!viewer) return;
 
     let anno: OpenSeadragonAnnotator<I, E>;
 
     try {
-      anno = createOpenSeadragonAnnotator<I, E>(viewer, initialOpts.current);
+      anno = createOpenSeadragonAnnotator<I, E>(viewer, latestProps.current);
     } catch (error) {
-      onInitError.current?.(error);
+      const { onInitError = console.error } = latestProps.current;
+      onInitError(error);
       return;
     }
 
@@ -93,21 +83,20 @@ export const OpenSeadragonAnnotationLayer = <I extends ImageAnnotation = ImageAn
       anno.destroy();
       setAnnotator(undefined);
     };
-  }, [viewer, onInitError, setAnnotator]);
+  }, [viewer, latestProps, setAnnotator]);
 
   useSyncAnnotations(annotator, props);
 
   useAnnotatorEvents(annotator, props);
 
-  // Live props
   const { drawingEnabled, drawingMode, filter, style, tool, user, userSelectAction, visible } = props;
 
   useEffect(() => {
-    if (annotator && drawingEnabled !== undefined) annotator.setDrawingEnabled(drawingEnabled);
+    annotator?.setDrawingEnabled(drawingEnabled ?? true);
   }, [annotator, drawingEnabled]);
 
   useEffect(() => {
-    if (annotator && drawingMode) annotator.setDrawingMode(drawingMode);
+    annotator?.setDrawingMode(drawingMode ?? 'drag');
   }, [annotator, drawingMode]);
 
   useEffect(() => {
@@ -115,11 +104,11 @@ export const OpenSeadragonAnnotationLayer = <I extends ImageAnnotation = ImageAn
   }, [annotator, filter]);
 
   useEffect(() => {
-    annotator?.setStyle(style as Style<I, E>);
+    annotator?.setStyle(style as DrawingStyleExpression<RuntimeImageAnnotation> | undefined);
   }, [annotator, style]);
 
   useEffect(() => {
-    if (annotator && tool) annotator.setDrawingTool(tool);
+    annotator?.setDrawingTool(tool ?? 'rectangle');
   }, [annotator, tool]);
 
   useEffect(() => {
@@ -127,7 +116,7 @@ export const OpenSeadragonAnnotationLayer = <I extends ImageAnnotation = ImageAn
   }, [annotator, user]);
 
   useEffect(() => {
-    if (annotator && userSelectAction) annotator.setUserSelectAction(userSelectAction);
+    annotator?.setUserSelectAction(userSelectAction ?? UserSelectAction.EDIT);
   }, [annotator, userSelectAction]);
 
   useEffect(() => {
