@@ -1,5 +1,6 @@
 import { act, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
+import { AnnotoriousContext } from '../src/annotorious';
 import {
   createAnnotationStateStore,
   createAnnotationStore,
@@ -10,7 +11,6 @@ import {
   type Annotator,
   type RuntimeAnnotation
 } from '@annotorious/core';
-import { AnnotoriousContext } from '../src/annotorious';
 
 // Tells React that state updates are wrapped in act()
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
