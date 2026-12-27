@@ -10,7 +10,6 @@ import {
   type ReactNode
 } from 'react';
 import { useCreateOnlyProps } from '../hooks/internal/use-create-only-props';
-import { useDeepStable } from '../hooks/internal/use-deep-stable';
 import { useLatest } from '../hooks/internal/use-latest';
 import { replaceTileSources, type TileSources } from './internal/replace-tile-sources';
 
@@ -83,14 +82,12 @@ export const OpenSeadragonViewer = (props: OpenSeadragonViewerProps) => {
   }, [adopted, options]);
 
   // Apply tileSources changes to the existing viewer
-  const stableTileSources = useDeepStable(tileSources);
-
   useEffect(() => {
-    if (!created || dequal(openTileSources.current, stableTileSources)) return;
+    if (!created || dequal(openTileSources.current, tileSources)) return;
 
-    openTileSources.current = stableTileSources;
-    replaceTileSources(created, stableTileSources);
-  }, [created, stableTileSources]);
+    openTileSources.current = tileSources;
+    replaceTileSources(created, tileSources);
+  }, [created, tileSources]);
 
   // Children render outside the viewer element, which OpenSeadragon manages.
   // (Components that need to render into the viewer should use a portal.)

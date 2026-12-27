@@ -1,7 +1,6 @@
 import { useEffect } from 'react';
 import type { RuntimeAnnotation, StoreChangeEvent, StoreObserveOptions } from '@annotorious/core';
 import type { AnyAnnotator } from '../annotorious-context';
-import { useDeepStable } from './internal/use-deep-stable';
 import { useLatest } from './internal/use-latest';
 import { useAnnotator } from './use-annotator';
 
@@ -21,14 +20,16 @@ export const useStoreObserver = <I extends RuntimeAnnotation = RuntimeAnnotation
 
   const onChangeRef = useLatest(onChange);
 
-  const stableOptions = useDeepStable(options);
+  // Options are small, plain data: compare by value, so inline objects don't re-subscribe
+  const optionsKey = JSON.stringify(options);
 
   useEffect(() => {
     if (!anno) return;
 
     const observer = (event: StoreChangeEvent<I>) => onChangeRef.current(event);
 
-    anno.store.observe(observer, stableOptions);
+    anno.store.observe(observer, options);
     return () => anno.store.unobserve(observer);
-  }, [anno, stableOptions, onChangeRef]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [anno, optionsKey, onChangeRef]);
 }

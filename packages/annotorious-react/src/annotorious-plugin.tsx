@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { AnnotatorPlugin, MountedPlugin } from '@annotorious/core';
 import { useAnnotator } from './hooks/use-annotator';
-import { useDeepStable } from './hooks/internal/use-deep-stable';
 import { useLatest } from './hooks/internal/use-latest';
 
 // Generic over the plugin function itself, so that options and handle types are
@@ -27,7 +26,8 @@ type OptsProps<F extends AnyPlugin> = undefined extends PluginOpts<F>
  * unmounts it on cleanup. Returns the plugin handle, once mounted.
  * 
  * Pass a stable (module-level) plugin function: a new function identity
- * re-mounts the plugin. Options are compared by value.
+ * re-mounts the plugin. Options apply on mount only: to re-mount the plugin 
+ * with new options, change the component's `key`.
  * 
  * @example const sync = usePlugin(mountBroadcastSync, { channel: 'doc-1' });
  */
@@ -37,21 +37,21 @@ export const usePlugin = <F extends AnyPlugin>(
 ): PluginHandle<F> | undefined => {
   const anno = useAnnotator();
 
-  const stableOpts = useDeepStable(opts);
+  const optsRef = useLatest(opts);
 
   const [instance, setInstance] = useState<PluginHandle<F>>();
 
   useEffect(() => {
     if (!anno) return;
 
-    const mounted = plugin(anno, stableOpts) as PluginHandle<F>;
+    const mounted = plugin(anno, optsRef.current) as PluginHandle<F>;
     setInstance(() => mounted);
 
     return () => {
       mounted.unmount();
       setInstance(undefined);
     };
-  }, [anno, plugin, stableOpts]);
+  }, [anno, plugin, optsRef]);
 
   return instance;
 }

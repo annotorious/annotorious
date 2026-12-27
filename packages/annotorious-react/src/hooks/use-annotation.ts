@@ -1,7 +1,6 @@
 import { dequal } from 'dequal/lite';
 import type { Annotation, StoreObserveOptions } from '@annotorious/core';
 import type { AnyAnnotator } from '../annotorious-context';
-import { useDeepStable } from './internal/use-deep-stable';
 import { observeAnnotations } from '../utils/observe-annotations';
 import { useAnnotatorSnapshot, type SnapshotSource } from './internal/use-annotator-snapshot';
 import { useAnnotator } from './use-annotator';
@@ -27,13 +26,12 @@ const createAnnotationSource = (
 export const useAnnotation = <E = Annotation>(id: string, options?: UseAnnotationOptions): E | undefined => {
   const anno = useAnnotator();
 
-  const stableOptions = useDeepStable(options);
-
   return useAnnotatorSnapshot(
     anno, 
-    a => createAnnotationSource(a, id, stableOptions), 
+    a => createAnnotationSource(a, id, options), 
     undefined, 
     dequal, 
-    [id, stableOptions]
+    // Options are small, plain data: compare by value, so inline objects don't re-subscribe
+    [id, JSON.stringify(options)]
   ) as E | undefined;
 }
