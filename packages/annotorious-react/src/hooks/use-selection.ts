@@ -1,6 +1,5 @@
 import { dequal } from 'dequal/lite';
-import type { Annotation } from '@annotorious/core';
-import type { AnyAnnotator } from '../annotorious';
+import type { Annotation, AnyAnnotator } from '@annotorious/core';
 import { observeAnnotations } from '../utils/observe-annotations';
 import type { SnapshotSource } from '../hooks/internal/use-annotator-snapshot';
 import { useAnnotatorSnapshot } from './internal/use-annotator-snapshot';
@@ -13,27 +12,15 @@ export interface SelectedAnnotation<E = Annotation> {
 
 }
 
-/** The selection, with selected IDs resolved to annotations (in external format). */
 export interface ResolvedSelection<E = Annotation> {
 
   selected: SelectedAnnotation<E>[];
 
-  /** 
-   * The selection before the most recent selection change. Tracked per 
-   * component, from the time it mounts.
-   */
   previous: SelectedAnnotation<E>[];
 
   event?: PointerEvent | KeyboardEvent;
 
 }
-
-/**
- * Returns the current selection, resolved to annotations. Re-renders when
- * the selection changes, or when a selected annotation is updated.
- */
-export const useSelection = <E = Annotation>(): ResolvedSelection<E> =>
-  useAnnotatorSnapshot(createSelectionSource, EMPTY_SELECTION, isSameSelection) as ResolvedSelection<E>;
 
 export const EMPTY_SELECTION: ResolvedSelection<never> = { selected: [], previous: [] };
 
@@ -50,8 +37,7 @@ const hasSameIds = (a: SelectedAnnotation<unknown>[], b: SelectedAnnotation<unkn
 export const isSameSelection = (a: ResolvedSelection<unknown>, b: ResolvedSelection<unknown>) =>
   a.event === b.event && isSameSelected(a.selected, b.selected) && isSameSelected(a.previous, b.previous);
 
-/** Resolves the selection to annotations, and derives `previous`. */
-export const createSelectionSource = (anno: AnyAnnotator): SnapshotSource<ResolvedSelection<unknown>> => {
+const createSelectionSource = (anno: AnyAnnotator): SnapshotSource<ResolvedSelection<unknown>> => {
   const { selection } = anno.state;
 
   // Tracks the last value read, to derive `previous`
@@ -97,4 +83,12 @@ export const createSelectionSource = (anno: AnyAnnotator): SnapshotSource<Resolv
     }
   };
 }
+
+/**
+ * Returns the current selection, resolved to annotations. Re-renders when
+ * the selection changes, or when a selected annotation is updated.
+ */
+export const useSelection = <E = Annotation>(): ResolvedSelection<E> =>
+  useAnnotatorSnapshot(createSelectionSource, EMPTY_SELECTION, isSameSelection) as ResolvedSelection<E>;
+
 
