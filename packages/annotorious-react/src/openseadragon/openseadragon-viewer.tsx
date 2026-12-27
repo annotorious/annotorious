@@ -9,7 +9,6 @@ import {
   type CSSProperties,
   type ReactNode
 } from 'react';
-import { useCreateOnlyProps } from '../hooks/internal/use-create-only-props';
 import { useLatest } from '../hooks/internal/use-latest';
 import { replaceTileSources, type TileSources } from './internal/replace-tile-sources';
 
@@ -61,9 +60,7 @@ export const OpenSeadragonViewer = (props: OpenSeadragonViewerProps) => {
 
   const options = useLatest(props.options);
 
-  const { tileSources, ...otherOptions }: CreateViewerProps['options'] = props.options ?? {};
-
-  useCreateOnlyProps('OpenSeadragonViewer', { 'options (except tileSources)': otherOptions });
+  const tileSources = props.options?.tileSources;
 
   // The tile sources currently open in the viewer
   const openTileSources = useRef<TileSources>(undefined);

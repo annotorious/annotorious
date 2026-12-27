@@ -13,8 +13,6 @@ import { useLatest } from '../hooks/internal/use-latest';
 import { useAnnotator } from '../hooks/use-annotator';
 import { useViewer } from './openseadragon-viewer';
 
-const COMPONENT = 'OpenSeadragonAnnotationLayer';
-
 const IMAGE_OPTS_KEYS = [
   'adapter',
   'draftPromotion',
@@ -61,7 +59,8 @@ const pickDefined = <T extends object, K extends keyof T>(obj: T, keys: readonly
  * unmounting destroys it. Renders no DOM of its own.
  * 
  * Props `adapter`, `draftPromotion`, `initialHistory`, `modalSelect`, `multiSelect` 
- * and `undoRedoKeys` apply on mount only. All other props update the annotator live.
+ * and `undoRedoKeys` apply on mount only: to re-create the annotator, change the 
+ * component's `key`. All other props update the annotator live.
  * 
  * Note: pass stable `style` and `filter` functions (module-level or memoized). 
  * A new function identity re-applies them, which triggers a redraw.
@@ -74,15 +73,6 @@ export const OpenSeadragonAnnotationLayer = <I extends ImageAnnotation = ImageAn
   const { setAnnotator } = useAnnotoriousContext();
 
   const annotator = useAnnotator<OpenSeadragonAnnotator<I, E>>();
-
-  // `adapter` is excluded from the warning: it's often created inline
-  useCreateOnlyProps(COMPONENT, {
-    draftPromotion: props.draftPromotion,
-    initialHistory: props.initialHistory,
-    modalSelect: props.modalSelect,
-    multiSelect: props.multiSelect,
-    undoRedoKeys: props.undoRedoKeys
-  });
 
   const initialOpts = useRef(pickDefined(props, IMAGE_OPTS_KEYS) as AnnotoriousImageOpts<I, E>);
 
