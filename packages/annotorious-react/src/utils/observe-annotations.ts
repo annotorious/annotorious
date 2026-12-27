@@ -1,9 +1,7 @@
-import type { StoreObserveOptions } from '@annotorious/core';
-import type { AnyAnnotator } from '../annotorious';
+import type { AnyAnnotator, StoreObserveOptions } from '@annotorious/core';
 
 /** 
- * @internal Observes store changes to the given annotations only (by 
- * default: committed annotations, not drafts). Returns an unobserve function.
+ * Shorthand: observes changes to the given annotations and returns an unobserve function.
  */
 export const observeAnnotations = (
   anno: AnyAnnotator, 
