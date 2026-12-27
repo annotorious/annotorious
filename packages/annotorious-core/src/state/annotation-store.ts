@@ -69,7 +69,8 @@ export const createAnnotationStore = <
       }
     };
 
-    observers.forEach(observer => {
+    // Iterate over a copy: observers may observe/unobserve while being notified
+    [...observers].forEach(observer => {
       if (shouldNotify(observer, event))
         observer.onChange(event);
     });

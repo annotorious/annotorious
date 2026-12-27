@@ -1,7 +1,6 @@
 import type { Annotation, AnyAnnotator } from '@annotorious/core';
 import { useAnnotatorSnapshot, type SnapshotSource } from './internal/use-annotator-snapshot';
 import { debounce } from '../utils/debounce';
-import { useAnnotator } from './use-annotator';
 
 const EMPTY: never[] = [];
 
@@ -29,10 +28,7 @@ const createAnnotationsSource = (anno: AnyAnnotator, debounceMs?: number): Snaps
  * or `useStoreObserver` for those.
  */
 export const useAnnotations = <E = Annotation>(debounce?: number): E[] => {
-  const anno = useAnnotator();
-
   return useAnnotatorSnapshot(
-    anno, 
     a => createAnnotationsSource(a, debounce), 
     EMPTY, 
     Object.is, 

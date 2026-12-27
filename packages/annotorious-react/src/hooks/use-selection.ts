@@ -4,7 +4,6 @@ import type { AnyAnnotator } from '../annotorious';
 import { observeAnnotations } from '../utils/observe-annotations';
 import type { SnapshotSource } from '../hooks/internal/use-annotator-snapshot';
 import { useAnnotatorSnapshot } from './internal/use-annotator-snapshot';
-import { useAnnotator } from './use-annotator';
 
 export interface SelectedAnnotation<E = Annotation> {
 
@@ -33,10 +32,8 @@ export interface ResolvedSelection<E = Annotation> {
  * Returns the current selection, resolved to annotations. Re-renders when
  * the selection changes, or when a selected annotation is updated.
  */
-export const useSelection = <E = Annotation>(): ResolvedSelection<E> => {
-  const anno = useAnnotator();
-  return useAnnotatorSnapshot(anno, createSelectionSource, EMPTY_SELECTION, isSameSelection) as ResolvedSelection<E>;
-}
+export const useSelection = <E = Annotation>(): ResolvedSelection<E> =>
+  useAnnotatorSnapshot(createSelectionSource, EMPTY_SELECTION, isSameSelection) as ResolvedSelection<E>;
 
 export const EMPTY_SELECTION: ResolvedSelection<never> = { selected: [], previous: [] };
 

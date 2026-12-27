@@ -2,7 +2,6 @@ import { dequal } from 'dequal/lite';
 import type { Annotation, AnyAnnotator } from '@annotorious/core';
 import { observeAnnotations } from '../utils/observe-annotations';
 import { useAnnotatorSnapshot, type SnapshotSource } from './internal/use-annotator-snapshot';
-import { useAnnotator } from './use-annotator';
 
 const createHoverSource = (anno: AnyAnnotator): SnapshotSource<unknown> => ({
   subscribe: onChange => {
@@ -33,7 +32,5 @@ const createHoverSource = (anno: AnyAnnotator): SnapshotSource<unknown> => ({
 /**
  * Returns the annotation currently under the pointer, if any.
  */
-export const useHover = <E = Annotation>(): E | undefined => {
-  const anno = useAnnotator();
-  return useAnnotatorSnapshot(anno, createHoverSource, undefined, dequal) as E | undefined;
-}
+export const useHover = <E = Annotation>(): E | undefined =>
+  useAnnotatorSnapshot(createHoverSource, undefined, dequal) as E | undefined;

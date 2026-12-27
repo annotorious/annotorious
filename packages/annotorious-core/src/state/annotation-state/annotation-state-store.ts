@@ -71,8 +71,7 @@ export const createAnnotationStateStore = <
   const subscriptions = new Set<() => void>();
 
   const subscribe = (listener: (change: AnnotatorStateChange<C>) => void) => {
-    if (destroyed)
-      throw new Error('Cannot subscribe to a destroyed annotation state');
+    if (destroyed) return () => {};
 
     const unsubscribeHover = hover.listen(id => listener({ type: 'hover', id }));
 

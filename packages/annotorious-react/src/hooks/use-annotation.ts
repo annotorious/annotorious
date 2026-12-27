@@ -2,7 +2,6 @@ import { dequal } from 'dequal/lite';
 import type { Annotation, AnyAnnotator, StoreObserveOptions } from '@annotorious/core';
 import { observeAnnotations } from '../utils/observe-annotations';
 import { useAnnotatorSnapshot, type SnapshotSource } from './internal/use-annotator-snapshot';
-import { useAnnotator } from './use-annotator';
 
 export type UseAnnotationOptions = Omit<StoreObserveOptions, 'annotations'>;
 
@@ -23,10 +22,7 @@ const createAnnotationSource = (
  * to re-render on target changes only
  */
 export const useAnnotation = <E = Annotation>(id: string, options?: UseAnnotationOptions): E | undefined => {
-  const anno = useAnnotator();
-
   return useAnnotatorSnapshot(
-    anno, 
     a => createAnnotationSource(a, id, options), 
     undefined, 
     dequal, 

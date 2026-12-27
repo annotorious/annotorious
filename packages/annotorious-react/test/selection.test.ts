@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Annotator, SelectedItem } from '@annotorious/core';
-import { createSnapshotStore } from '../src/internal/use-annotator-snapshot';
-import { createSelectionSource } from '../src/internal/selection-source';
+import { createSnapshotStore } from '../src/hooks/internal/use-annotator-snapshot';
+import { createSelectionSource, EMPTY_SELECTION } from '../src/hooks/use-selection';
 
 /** A fake annotator with a mutable selection, and observable store updates. */
 const createSelectableAnnotator = () => {
@@ -52,7 +52,7 @@ describe('useSelection: previous', () => {
   it('holds the selection before the most recent selection change', () => {
     const { annotator, select, update } = createSelectableAnnotator();
 
-    const store = createSnapshotStore(createSelectionSource(annotator));
+    const store = createSnapshotStore(createSelectionSource(annotator), EMPTY_SELECTION);
     store.subscribe(() => {});
 
     expect(store.getSnapshot()).toEqual({ selected: [], previous: [] });

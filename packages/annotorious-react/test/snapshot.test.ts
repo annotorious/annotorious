@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createSnapshotStore, type SnapshotSource } from '../src/internal/use-annotator-snapshot';
+import { createSnapshotStore, type SnapshotSource } from '../src/hooks/internal/use-annotator-snapshot';
 
 const createSource = (initial: number[]) => {
   let value = initial;
@@ -31,7 +31,7 @@ describe('createSnapshotStore', () => {
 
   it('returns the same reference until the source notifies a change', () => {
     const { source, set } = createSource([1, 2]);
-    const store = createSnapshotStore(source);
+    const store = createSnapshotStore(source, []);
     store.subscribe(() => {});
 
     const first = store.getSnapshot();
@@ -45,7 +45,7 @@ describe('createSnapshotStore', () => {
 
   it('re-reads lazily, once per change', () => {
     const fake = createSource([1]);
-    const store = createSnapshotStore(fake.source);
+    const store = createSnapshotStore(fake.source, []);
     store.subscribe(() => {});
 
     store.getSnapshot();
@@ -60,7 +60,7 @@ describe('createSnapshotStore', () => {
 
   it('keeps the previous reference if isEqual says nothing changed', () => {
     const { source, set } = createSource([1, 2]);
-    const store = createSnapshotStore(source, sameNumbers);
+    const store = createSnapshotStore(source, [], sameNumbers);
     store.subscribe(() => {});
 
     const first = store.getSnapshot();
@@ -70,7 +70,7 @@ describe('createSnapshotStore', () => {
 
   it('notifies React subscribers on source changes', () => {
     const { source, set } = createSource([]);
-    const store = createSnapshotStore(source);
+    const store = createSnapshotStore(source, []);
 
     let notified = 0;
     const unsubscribe = store.subscribe(() => notified++);

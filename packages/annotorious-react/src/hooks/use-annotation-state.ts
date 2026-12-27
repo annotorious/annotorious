@@ -3,7 +3,6 @@ import { UserSelectAction, type AnnotationState } from '@annotorious/core';
 import type { AnyAnnotator } from '../annotorious';
 import { observeAnnotations } from '../utils/observe-annotations';
 import { useAnnotatorSnapshot, type SnapshotSource } from './internal/use-annotator-snapshot';
-import { useAnnotator } from './use-annotator';
 
 /** The state of a single annotation, plus how the user may interact with it. */
 export type AnnotationStateWithAction<C = unknown> = AnnotationState<C> & {
@@ -57,10 +56,7 @@ const createAnnotationStateSource = (
  * @example const { selected, hovered, selectAction } = useAnnotationState(id);
  */
 export const useAnnotationState = <C = unknown>(id: string): AnnotationStateWithAction<C> => {
-  const anno = useAnnotator();
-
   return useAnnotatorSnapshot(
-    anno, 
     a => createAnnotationStateSource(a, id), 
     EMPTY, 
     dequal, 
