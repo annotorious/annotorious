@@ -6,3 +6,4 @@ export * from './use-hover';
 export * from './use-lifecycle-event';
 export * from './use-selection';
 export * from './use-store-observer';
+export * from './use-viewport-annotations';

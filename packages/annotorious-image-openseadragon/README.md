@@ -69,6 +69,10 @@ viewer.addHandler('open', () => {
   `[top, right, bottom, left]`, scaled relative to the viewer dimensions as
   in the previous version). Points use maximum zoom. Unknown annotations or
   unresolved images cause an error.
+- The `viewportIntersect` event reports the annotations whose bounding boxes intersect
+  the visible area, across all registered images. It fires when pan, zoom, rotation or
+  resize has finished, and when annotations or images change. Filters and `setVisible`
+  don't affect the result.
 - `loadAnnotations(url, false)` upserts rather than replacing annotations.
   `updateAnnotation(annotation)` returns the previous annotation.
 - Selected annotations remain in Deck.GL unless they are editable and have a

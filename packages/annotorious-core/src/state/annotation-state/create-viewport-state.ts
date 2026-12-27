@@ -1,8 +1,8 @@
 import { atom } from 'nanostores';
 
-export type ViewportObserver= ReturnType<typeof createViewportObserver>;
+export type ViewportState = ReturnType<typeof createViewportState>;
 
-export const createViewportObserver = () => {
+export const createViewportState = () => {
 
   const inViewport = atom<string[]>([]);
 

@@ -2,6 +2,7 @@ import { render } from '@solidjs/web';
 import OpenSeadragon from 'openseadragon';
 import { attachKeyboardCommands } from './keyboard-commands';
 import { attachPointerEvents } from './pointer-events';
+import { attachViewportEvents } from './viewport-events';
 import { EditOverlay, createDeckOverlay } from './overlays';
 import { fitAnnotationBounds, type FitBoundsOptions } from './utils';
 import {
@@ -118,15 +119,15 @@ export const createOpenSeadragonAnnotator = <
     store,
     state,
     undoStack,
-    undefined,
     adapter
   );
 
   const { registry, setOnChange } = buildImageRegistry(viewer, store);
   const imageIndexes = buildAnnotationIndexes(store, registry.resolveSource);
   const deckOverlay = createDeckOverlay(viewer, store, state, registry, imageIndexes, settings);
+  const viewportEvents = attachViewportEvents(viewer, store, state, registry, imageIndexes);
 
-  // Keep source resolution, annotation indexes and Deck rendering in sync with image changes
+  // Keep source resolution, annotation indexes, Deck rendering and viewport state in sync with image changes
   setOnChange((reason, source) => {
     if (reason === 'registered') {
       imageIndexes.rebuild(source);
@@ -149,6 +150,8 @@ export const createOpenSeadragonAnnotator = <
     } else {
       deckOverlay.refreshTransforms();
     }
+
+    viewportEvents.update();
   });
 
   registry.startAutoRegistration();
@@ -260,6 +263,7 @@ export const createOpenSeadragonAnnotator = <
 
   const destroy = () => {
     pointerEvents.destroy();
+    viewportEvents.destroy();
     keyboardCommands.destroy();
     disposeEditLayer();
     annotationContainer.remove();
