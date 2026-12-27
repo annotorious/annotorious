@@ -1,10 +1,9 @@
 import { dequal } from 'dequal/lite';
-import { UserSelectAction, type AnnotationState } from '@annotorious/core';
-import type { AnyAnnotator } from '../annotorious';
+import { UserSelectAction, type AnnotationState, type AnyAnnotator } from '@annotorious/core';
 import { observeAnnotations } from '../utils/observe-annotations';
 import { useAnnotatorSnapshot, type SnapshotSource } from './internal/use-annotator-snapshot';
 
-/** The state of a single annotation, plus how the user may interact with it. */
+/** The state of a single annotation, plus how the user may interact with it **/
 export type AnnotationStateWithAction<C = unknown> = AnnotationState<C> & {
 
   /** 
@@ -40,7 +39,7 @@ const createAnnotationStateSource = (
   read: () => {
     const annotation = anno.store.getAnnotation(id);
 
-    const selectAction = annotation 
+    const selectAction = annotation
       ? anno.state.selection.evalSelectAction(annotation) 
       : UserSelectAction.NONE;
 
