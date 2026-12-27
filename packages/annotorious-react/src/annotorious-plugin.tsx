@@ -3,9 +3,6 @@ import type { AnnotatorPlugin, MountedPlugin } from '@annotorious/core';
 import { useAnnotator } from './hooks/use-annotator';
 import { useLatest } from './hooks/internal/use-latest';
 
-// Generic over the plugin function itself, so that options and handle types are
-// derived from it. (Inferring them separately fails for generic plugin functions.)
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 type AnyPlugin = AnnotatorPlugin<any, any, MountedPlugin>;
 
 type PluginOpts<F extends AnyPlugin> = Parameters<F>[1];
@@ -22,8 +19,7 @@ type OptsProps<F extends AnyPlugin> = undefined extends PluginOpts<F>
   : { opts: PluginOpts<F> };
 
 /**
- * Mounts a plugin on the annotator of the enclosing <Annotorious>, and 
- * unmounts it on cleanup. Returns the plugin handle, once mounted.
+ * Mounts a plugin on the annotator of the enclosing <Annotorious>.
  * 
  * Pass a stable (module-level) plugin function: a new function identity
  * re-mounts the plugin. Options apply on mount only: to re-mount the plugin 
