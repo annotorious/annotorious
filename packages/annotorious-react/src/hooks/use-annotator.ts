@@ -1,5 +1,5 @@
-import type { Annotator } from '@annotorious/core';
-import { useAnnotoriousContext, type AnyAnnotator } from '../annotorious-context';
+import type { Annotator, AnyAnnotator } from '@annotorious/core';
+import { useAnnotoriousContext } from '../annotorious';
 
 /**
  * Returns the vanilla annotator of the enclosing <Annotorious>, or `undefined`
@@ -9,4 +9,4 @@ import { useAnnotoriousContext, type AnyAnnotator } from '../annotorious-context
  * @example const anno = useAnnotator<OpenSeadragonAnnotator>();
  */
 export const useAnnotator = <A extends AnyAnnotator = Annotator>(): A | undefined =>
-  useAnnotoriousContext('useAnnotator').annotator as A | undefined;
+  useAnnotoriousContext().annotator as A | undefined;
