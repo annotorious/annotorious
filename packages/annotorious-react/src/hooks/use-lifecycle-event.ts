@@ -1,5 +1,5 @@
 import type { Annotation, LifecycleEvents } from '@annotorious/core';
-import { useAnnotatorEvent } from './internal/use-annotator-events';
+import { useAnnotatorEvent } from './internal/use-annotator-event';
 import { useAnnotator } from './use-annotator';
 
 /**

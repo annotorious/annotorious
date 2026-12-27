@@ -1,7 +1,6 @@
 import { useEffect } from 'react';
-import type { LifecycleEvents } from '@annotorious/core';
+import type { AnyAnnotator, LifecycleEvents } from '@annotorious/core';
 import type { AnnotatorEventProps } from '../../annotation-layer-props';
-import type { AnyAnnotator } from '../../annotorious-context';
 import { useLatest } from './use-latest';
 
 type AnyCallback = (...args: unknown[]) => void;
@@ -30,7 +29,7 @@ export const useAnnotatorEvent = <E, K extends keyof LifecycleEvents<E>>(
   }, [anno, event, hasCallback, callbackRef]);
 }
 
-/** Wires the lifecycle event props of an annotation layer component. */
+/** Bulk-shortcut: wires all lifecycle event props in one go **/
 export const useAnnotatorEvents = <E>(anno: AnyAnnotator | undefined, props: AnnotatorEventProps<E>) => {
   useAnnotatorEvent<E, 'clickAnnotation'>(anno, 'clickAnnotation', props.onClickAnnotation);
   useAnnotatorEvent<E, 'createAnnotation'>(anno, 'createAnnotation', props.onCreateAnnotation);

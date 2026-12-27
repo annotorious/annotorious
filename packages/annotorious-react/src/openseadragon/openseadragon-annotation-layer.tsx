@@ -7,7 +7,7 @@ import {
 } from '@annotorious/openseadragon';
 import { useAnnotoriousContext } from '../annotorious';
 import { useAnnotationData } from '../hooks/internal/use-annotation-data';
-import { useAnnotatorEvents } from '../hooks/internal/use-annotator-events';
+import { useAnnotatorEvents } from '../hooks/internal/use-annotator-event';
 import type { AnnotationDataProps, AnnotatorEventProps } from '../annotation-layer-props';
 import { useCreateOnlyProps } from '../hooks/internal/use-create-only-props';
 import { useLatest } from '../hooks/internal/use-latest';
