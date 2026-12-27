@@ -1,5 +1,4 @@
-import type { Annotation } from '@annotorious/core';
-import type { AnyAnnotator } from '../annotorious-context';
+import type { Annotation, AnyAnnotator } from '@annotorious/core';
 import { useAnnotatorSnapshot, type SnapshotSource } from './internal/use-annotator-snapshot';
 import { debounce } from '../utils/debounce';
 import { useAnnotator } from './use-annotator';
@@ -28,8 +27,6 @@ const createAnnotationsSource = (anno: AnyAnnotator, debounceMs?: number): Snaps
  * The most convenient hook, but O(n) per change: fine for thousands of 
  * annotations, not for very large sets. Use `useAnnotation`, `useSelection`
  * or `useStoreObserver` for those.
- * 
- * TODO: cache serialized annotations by internal object identity
  */
 export const useAnnotations = <E = Annotation>(debounce?: number): E[] => {
   const anno = useAnnotator();
