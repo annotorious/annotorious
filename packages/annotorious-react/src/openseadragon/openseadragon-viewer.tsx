@@ -1,5 +1,7 @@
 import OpenSeadragon from 'openseadragon';
 import { dequal } from 'dequal/lite';
+import { useLatest } from '../hooks/internal/use-latest';
+import { replaceTileSources, type TileSources } from './openseadragon-viewer-utils';
 import {
   createContext,
   useContext,
@@ -9,18 +11,11 @@ import {
   type CSSProperties,
   type ReactNode
 } from 'react';
-import { useLatest } from '../hooks/internal/use-latest';
-import { replaceTileSources, type TileSources } from './openseadragon-viewer-utils';
 
 const ViewerContext = createContext<{ viewer: OpenSeadragon.Viewer | undefined } | null>(null);
 
 interface CreateViewerProps {
 
-  /** 
-   * Creates a viewer with these options, and destroys it on unmount. Changes to
-   * `tileSources` are applied to the existing viewer. All other options apply
-   * on mount only: to re-create the viewer, change the component's `key`.
-   */
   options: Omit<OpenSeadragon.Options, 'element' | 'id'>;
 
   viewer?: never;
@@ -29,14 +24,12 @@ interface CreateViewerProps {
 
   style?: CSSProperties;
 
-  /** Components that need the viewer, e.g. <OpenSeadragonAnnotationLayer> */
   children?: ReactNode;
 
 }
 
 interface AdoptViewerProps {
 
-  /** Adopts an existing viewer. The viewer is never destroyed by this component. */
   viewer: OpenSeadragon.Viewer;
 
   options?: never;
@@ -62,14 +55,13 @@ export const OpenSeadragonViewer = (props: OpenSeadragonViewerProps) => {
 
   const tileSources = props.options?.tileSources;
 
-  // The tile sources currently open in the viewer
-  const openTileSources = useRef<TileSources>(undefined);
+  const currentTileSources = useRef<TileSources>(undefined);
 
   useEffect(() => {
     if (adopted || !elementRef.current || !options.current) return;
 
     const viewer = OpenSeadragon({ ...options.current, element: elementRef.current });
-    openTileSources.current = options.current.tileSources;
+    currentTileSources.current = options.current.tileSources;
     setCreated(viewer);
 
     return () => {
@@ -80,14 +72,13 @@ export const OpenSeadragonViewer = (props: OpenSeadragonViewerProps) => {
 
   // Apply tileSources changes to the existing viewer
   useEffect(() => {
-    if (!created || dequal(openTileSources.current, tileSources)) return;
+    if (!created || dequal(currentTileSources.current, tileSources)) return;
 
-    openTileSources.current = tileSources;
+    currentTileSources.current = tileSources;
     replaceTileSources(created, tileSources);
   }, [created, tileSources]);
 
-  // Children render outside the viewer element, which OpenSeadragon manages.
-  // (Components that need to render into the viewer should use a portal.)
+  // Children render outside the viewer element
   return (
     <>
       {!adopted && (
@@ -101,7 +92,7 @@ export const OpenSeadragonViewer = (props: OpenSeadragonViewerProps) => {
         {props.children}
       </ViewerContext.Provider>
     </>
-  );
+  )
 }
 
 /**
