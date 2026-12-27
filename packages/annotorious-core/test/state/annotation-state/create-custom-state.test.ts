@@ -59,12 +59,8 @@ describe('custom annotation state', () => {
     state.destroy();
     state.hover.set('after-destroy');
     expect(onChange).toHaveBeenCalledTimes(6);
-
-    // Subscribing after destroy is a no-op
-    const unsubscribe = state.subscribe(onChange);
-    state.hover.set('after-destroy-2');
-    expect(onChange).toHaveBeenCalledTimes(6);
-    expect(() => unsubscribe()).not.toThrow();
+    expect(() => state.subscribe(onChange))
+      .toThrow('Cannot subscribe to a destroyed annotation state');
   });
 
   it('supports removing and clearing values without emitting unchanged removals', () => {
