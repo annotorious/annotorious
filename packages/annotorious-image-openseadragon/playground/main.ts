@@ -3,6 +3,7 @@ import { createOpenSeadragonAnnotator } from '../src';
 import type { DrawingMode, ImageAnnotation } from '@annotorious/core-image';
 
 const IMAGE = 'https://iiif.bodleian.ox.ac.uk/iiif/image/79bf8325-22fa-4696-afe5-7d827d84f393/info.json';
+
 const FIRST_SOURCE = 'image-1';
 const SECOND_SOURCE = 'image-2';
 
