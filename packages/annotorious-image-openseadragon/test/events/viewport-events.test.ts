@@ -2,8 +2,8 @@ import type OpenSeadragon from 'openseadragon';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createViewportState, type RuntimeDraftAnnotation, type ViewportState } from '@annotorious/core';
 import { createImageAnnotationStore, type RuntimeImageAnnotation } from '@annotorious/core-image';
-import { buildAnnotationIndexes, type ImageRegistry } from '../src/state';
-import { attachViewportEvents } from '../src/viewport-events';
+import { buildAnnotationIndexes, type ImageRegistry } from '../../src/state';
+import { attachViewportEvents } from '../../src/events/viewport-events';
 
 vi.mock('openseadragon', () => ({ default: {} }));
 

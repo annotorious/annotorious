@@ -1,7 +1,7 @@
 import type OpenSeadragon from 'openseadragon';
 import type { AnnotationStateStore, RuntimeDraftAnnotation } from '@annotorious/core';
 import type { ImageAnnotationStore, RuntimeImageAnnotation } from '@annotorious/core-image';
-import type { AnnotationIndexes, ImageRegistry } from './state';
+import type { AnnotationIndexes, ImageRegistry } from '../state';
 
 /** 
  * Keeps the viewport state in sync with the annotations that intersect the 

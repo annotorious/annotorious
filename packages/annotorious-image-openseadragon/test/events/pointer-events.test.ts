@@ -7,11 +7,11 @@ import type {
   RuntimeImageAnnotation
 } from '@annotorious/core-image';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { attachPointerEvents } from '../src/pointer-events';
-import type { AnnotationIndexes, ImageRegistry } from '../src/state';
-import { PolygonTool } from '../../annotorious-core-image/src/components/tools/polygon';
+import { attachPointerEvents } from '../../src/events/pointer-events';
+import type { AnnotationIndexes, ImageRegistry } from '../../src/state';
+import { PolygonTool } from '../../../annotorious-core-image/src/components/tools/polygon';
 
-vi.mock('../src/utils/viewer-utils', () => ({
+vi.mock('../../src/utils/viewer-utils', () => ({
   clientToScreenPoint: (_viewer: OpenSeadragon.Viewer, event: PointerEvent) =>
     ({ x: event.clientX, y: event.clientY }),
   canvasEventToScreenPoint: (_viewer: OpenSeadragon.Viewer, event: OpenSeadragon.CanvasEvent) => event.position,

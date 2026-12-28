@@ -1,8 +1,8 @@
 import { render } from '@solidjs/web';
 import OpenSeadragon from 'openseadragon';
-import { attachKeyboardCommands } from './keyboard-commands';
-import { attachPointerEvents } from './pointer-events';
-import { attachViewportEvents } from './viewport-events';
+import { attachKeyboardEvents } from './events/keyboard-events';
+import { attachPointerEvents } from './events/pointer-events';
+import { attachViewportEvents } from './events/viewport-events';
 import { EditOverlay, createDeckOverlay } from './overlays';
 import { fitAnnotationBounds, type FitBoundsOptions } from './utils';
 import {
@@ -175,7 +175,7 @@ export const createOpenSeadragonAnnotator = <
 
   const unsubscribeNavigation = state.selection.subscribe(updateMouseNavigation);
 
-  const keyboardCommands = attachKeyboardCommands(viewer.element, state.selection, undoStack, opts.undoRedoKeys);
+  const keyboardEvents = attachKeyboardEvents(viewer.element, state.selection, undoStack, opts.undoRedoKeys);
 
   const pointerEvents = attachPointerEvents(viewer, store, state, registry, imageIndexes, {
     drawingEnabled: () => settings.drawing.current.enabled,
@@ -265,7 +265,7 @@ export const createOpenSeadragonAnnotator = <
   const destroy = () => {
     pointerEvents.destroy();
     viewportEvents.destroy();
-    keyboardCommands.destroy();
+    keyboardEvents.destroy();
     disposeEditLayer();
     annotationContainer.remove();
     deckOverlay.destroy();
