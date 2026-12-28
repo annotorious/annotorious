@@ -3,7 +3,6 @@ import type { RuntimeImageAnnotation } from '@annotorious/core-image';
 
 export interface KeyboardCommandOptions {
 
-  /** Enables Ctrl+Z/Ctrl+Y (Cmd+Z/Cmd+Shift+Z on macOS) **/
   undoRedoKeys: boolean;
 
   onEscape(): void;
@@ -60,4 +59,4 @@ export const attachKeyboardCommands = (
   return {
     destroy: () => container.removeEventListener('keydown', onKeyDown)
   };
-};
+}
