@@ -1,4 +1,4 @@
-export type AnnotationState<C = undefined> = {
+export type AnnotationState<C = any> = {
 
   selected: boolean;
 

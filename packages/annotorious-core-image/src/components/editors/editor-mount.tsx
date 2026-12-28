@@ -1,5 +1,5 @@
 import { createMemo, omit, Show, type Component } from 'solid-js';
-import type { DrawingStyleExpression, SelectorOf } from '@annotorious/core';
+import type { AnnotationState, DrawingStyleExpression, SelectorOf } from '@annotorious/core';
 import type { EditorConfigOptions } from './editor';
 import type { RegisteredEditor } from './editor-registry';
 import type { RuntimeImageAnnotation, RuntimeImageAnnotationTarget } from '../../model';
@@ -14,6 +14,9 @@ interface EditorMountProps<T extends RuntimeImageAnnotation>
   editor: RegisteredEditor;
 
   style?: DrawingStyleExpression<T>;
+
+  /** Passed to the style function as `state.custom` **/
+  customState?: unknown;
 
 }
 
@@ -38,12 +41,21 @@ export interface EditorImplementationProps<T extends RuntimeImageAnnotation = Ru
 }
 
 export const EditorMount = <T extends RuntimeImageAnnotation>(props: EditorMountProps<T> & EditorImplementationProps<T>) => {
-  const editorProps = omit(props, 'editor', 'style');
+  const editorProps = omit(props, 'editor', 'style', 'customState');
 
-  const computedStyle = createMemo(() =>
-    props.style
-      ? computeStyle(props.annotation, { selected: true, hovered: true }, props.style)
-      : props.computedStyle);
+  const computedStyle = createMemo(() => {
+    if (!props.style) return props.computedStyle;
+
+    const custom = props.customState;
+
+    const state: AnnotationState = {
+      ...(custom === undefined ? {} : { custom }),
+      selected: true,
+      hovered: true
+    };
+
+    return computeStyle(props.annotation, state, props.style);
+  });
 
   return (
     <Show when={props.editor} keyed>

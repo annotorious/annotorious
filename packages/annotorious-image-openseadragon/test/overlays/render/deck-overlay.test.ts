@@ -144,6 +144,18 @@ describe('DeckGL selection rendering', () => {
     store.updateAnnotation({ ...annotation, bodies: [{ id: 'b', annotationId: 'a' }] });
     expect(hoveredFill()).toEqual([255, 0, 0, 64]);
 
+    style = (_annotation, state) => ({
+      fill: state.custom === 'flagged' ? '#ff0000' : '#0000ff'
+    });
+    overlay.setStyle();
+    expect(rows()[0]?.style.fillColor).toEqual([0, 0, 255, 64]);
+    state.custom.set('a', 'flagged');
+    expect(rows()[0]?.style.fillColor).toEqual([255, 0, 0, 64]);
+    expect(hoveredFill()).toEqual([255, 0, 0, 64]);
+    state.custom.clear();
+    expect(rows()[0]?.style.fillColor).toEqual([0, 0, 255, 64]);
+    expect(hoveredFill()).toEqual([0, 0, 255, 64]);
+
     filter = () => false;
     overlay.setFilter();
     expect(rows()).toHaveLength(0);
@@ -157,6 +169,7 @@ describe('DeckGL selection rendering', () => {
     const getAnnotation = vi.spyOn(store, 'getAnnotation');
     state.hover.set(null);
     state.hover.set('a');
+    state.custom.set('a', 'flagged');
     expect(getAnnotation).not.toHaveBeenCalled();
     state.destroy();
     expect(imageIndexes.get('image')?.getAt(10, 10, 1)).toHaveLength(1);
