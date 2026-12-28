@@ -3,12 +3,9 @@ import {
   computeSVGPath,
   multipolygonElementToPath,
   type RectangleGeometry,
-  type Shape,
-  type ShapeOf,
-  type ShapeType
+  type Shape
 } from '@annotorious/core-image';
 
-/** Point radius, in screen pixels **/
 export const POINT_RADIUS = 4;
 
 export interface ShapeElementProps {
@@ -19,13 +16,9 @@ export interface ShapeElementProps {
 
   style?: string | undefined;
 
-  /** Screen pixels per image pixel **/
   viewportScale: number;
 
 }
-
-const ofType = <T extends ShapeType>(shape: Shape, type: T) =>
-  shape.type === type ? shape as ShapeOf<T> : undefined;
 
 const toPoints = (points: [number, number][]) =>
   points.map(xy => xy.join(',')).join(' ');
@@ -34,10 +27,9 @@ const rotation = ({ x, y, w, h, rot }: RectangleGeometry) => rot
   ? `rotate(${rot * 180 / Math.PI} ${x + w / 2} ${y + h / 2})`
   : undefined;
 
-/** Renders the SVG element(s) for a shape, in image pixel coordinates **/
 export const ShapeElement = (props: ShapeElementProps) => (
   <Switch>
-    <Match when={ofType(props.shape, 'RECTANGLE')}>
+    <Match when={props.shape.type === 'RECTANGLE' && props.shape}>
       {rect => (
         <rect
           class={props.class}
@@ -50,7 +42,7 @@ export const ShapeElement = (props: ShapeElementProps) => (
       )}
     </Match>
 
-    <Match when={ofType(props.shape, 'POLYGON')}>
+    <Match when={props.shape.type === 'POLYGON' && props.shape}>
       {polygon => (
         <polygon
           class={props.class}
@@ -59,7 +51,7 @@ export const ShapeElement = (props: ShapeElementProps) => (
       )}
     </Match>
 
-    <Match when={ofType(props.shape, 'ELLIPSE')}>
+    <Match when={props.shape.type === 'ELLIPSE' && props.shape}>
       {ellipse => (
         <ellipse
           class={props.class}
@@ -71,7 +63,7 @@ export const ShapeElement = (props: ShapeElementProps) => (
       )}
     </Match>
 
-    <Match when={ofType(props.shape, 'POINT')}>
+    <Match when={props.shape.type === 'POINT' && props.shape}>
       {point => (
         <circle
           class={props.class}
@@ -82,7 +74,7 @@ export const ShapeElement = (props: ShapeElementProps) => (
       )}
     </Match>
 
-    <Match when={ofType(props.shape, 'MULTIPOLYGON')}>
+    <Match when={props.shape.type === 'MULTIPOLYGON' && props.shape}>
       {multi => (
         <For each={multi().geometry.polygons}>
           {element => (
@@ -96,7 +88,7 @@ export const ShapeElement = (props: ShapeElementProps) => (
       )}
     </Match>
 
-    <Match when={ofType(props.shape, 'POLYLINE')}>
+    <Match when={props.shape.type === 'POLYLINE' && props.shape}>
       {polyline => (
         <path
           class={[props.class, polyline().geometry.closed ? 'closed' : 'open']}
