@@ -1,12 +1,16 @@
 import { UserSelectAction } from '@annotorious/core';
-import type { AnnotationFilter, AnnotationStateStore, RuntimeDraftAnnotation } from '@annotorious/core';
+import { isMultiSelectClick, updateSelection } from '../utils';
+import type { 
+  AnnotationFilter, 
+  AnnotationStateStore, 
+  RuntimeDraftAnnotation
+} from '@annotorious/core';
 import type {
   DrawingMode,
   ImageAnnotationStore,
   RuntimeImageAnnotation,
   Shape
 } from '@annotorious/core-image';
-import { isMultiSelectClick, updateSelection } from '../utils';
 
 /** Max. pointer travel between down and up, in screen pixels, for a click **/
 export const CLICK_THRESHOLD_PX = 5;
@@ -25,7 +29,6 @@ export interface LayerPointerOptions {
 
   drawingEnabled(): boolean;
 
-  /** The effective drawing mode of the active tool **/
   drawingMode(): DrawingMode;
 
   filter(): AnnotationFilter<Shape> | undefined;
