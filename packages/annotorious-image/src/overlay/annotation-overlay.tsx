@@ -1,6 +1,10 @@
 import { createEffect, createMemo, createSignal, For, onCleanup, Show } from 'solid-js';
 import { UserSelectAction } from '@annotorious/core';
 import type { AnnotationStateStore, RuntimeDraftAnnotation } from '@annotorious/core';
+import type { AnnotatorSettingsStore } from '../state';
+import { AnnotationShape, DraftShape } from './shapes';
+import { SelectionLayer } from './selection-layer';
+import { CLICK_THRESHOLD_PX, createLayerPointerHandlers } from '../events/pointer-events';
 import {
   createEditableAnnotations,
   EditorMount,
@@ -14,10 +18,6 @@ import {
   type RuntimeImageAnnotation,
   type RuntimeImageAnnotationTarget
 } from '@annotorious/core-image';
-import type { AnnotatorSettingsStore } from '../state';
-import { AnnotationShape, DraftShape } from './shapes';
-import { SelectionLayer } from './selection-layer';
-import { CLICK_THRESHOLD_PX, createLayerPointerHandlers } from '../events/pointer-events';
 import {
   createAnnotationState,
   createAnnotationList,
