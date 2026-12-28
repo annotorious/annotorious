@@ -1,4 +1,14 @@
-import { createImageAnnotator, type DrawingMode, type ImageAnnotation, type User } from '../src';
+import {
+  CircleDot,
+  createIcons,
+  Eye,
+  Pentagon,
+  RectangleHorizontal,
+  Redo2,
+  Trash2,
+  Undo2
+} from 'lucide';
+import { createImageAnnotator, type ImageAnnotation } from '../src';
 
 const element = <T extends HTMLElement>(selector: string): T => {
   const found = document.querySelector<T>(selector);
@@ -7,36 +17,40 @@ const element = <T extends HTMLElement>(selector: string): T => {
   return found;
 };
 
-const image = element<HTMLImageElement>('#sample-image');
-const tool = element<HTMLSelectElement>('#tool');
-const mode = element<HTMLSelectElement>('#drawing-mode');
+// Replaces all <i data-lucide="..."> placeholders in the page
+createIcons({
+  icons: {
+    CircleDot,
+    Eye,
+    Pentagon,
+    RectangleHorizontal,
+    Redo2,
+    Trash2,
+    Undo2
+  }
+});
+
+const annotationControls = element<HTMLFieldSetElement>('#annotation-controls');
+const viewControls = element<HTMLFieldSetElement>('#view-controls');
+const tools = element<HTMLDivElement>('#tools');
 const undo = element<HTMLButtonElement>('#undo');
 const redo = element<HTMLButtonElement>('#redo');
 const deleteSelected = element<HTMLButtonElement>('#delete-selected');
 const countInput = element<HTMLInputElement>('#annotation-count');
 const generate = element<HTMLButtonElement>('#generate');
-const clear = element<HTMLButtonElement>('#clear');
-const userSelect = element<HTMLSelectElement>('#user');
-const customStyle = element<HTMLInputElement>('#custom-style');
-const mineOnly = element<HTMLInputElement>('#mine-only');
-const visible = element<HTMLInputElement>('#visible');
+const visible = element<HTMLButtonElement>('#visible');
 const size = element<HTMLInputElement>('#size');
 const sizeValue = element<HTMLOutputElement>('#size-value');
-const events = element<HTMLOListElement>('#events');
+const clear = element<HTMLButtonElement>('#clear');
+const image = element<HTMLImageElement>('#image');
 const annotationTotal = element<HTMLSpanElement>('#annotation-total');
+const status = element<HTMLOutputElement>('#status');
 const selectionTotal = element<HTMLSpanElement>('#selection-total');
 
-const ALICE: User = { id: 'alice', name: 'Alice' };
-
-const BOB: User = { id: 'bob', name: 'Bob' };
-
-const USERS: Record<string, User> = { alice: ALICE, bob: BOB };
-
-const rectangle = (id: string, x: number, y: number, w: number, h: number, creator: User): ImageAnnotation => ({
+const rectangle = (id: string, x: number, y: number, w: number, h: number): ImageAnnotation => ({
   id,
   bodies: [],
   target: {
-    creator,
     selector: {
       type: 'RECTANGLE',
       geometry: { x, y, w, h, bounds: { minX: x, minY: y, maxX: x + w, maxY: y + h } }
@@ -44,14 +58,13 @@ const rectangle = (id: string, x: number, y: number, w: number, h: number, creat
   }
 });
 
+// A few different shape types, including an ellipse (which has no drawing tool here)
 const SAMPLES: ImageAnnotation[] = [
-  rectangle('church-tower', 178, 22, 58, 263, ALICE),
-  rectangle('yellow-house', 298, 190, 76, 52, BOB),
+  rectangle('church-tower', 178, 22, 58, 263),
   {
     id: 'mountain',
     bodies: [],
     target: {
-      creator: BOB,
       selector: {
         type: 'POLYGON',
         geometry: {
@@ -65,7 +78,6 @@ const SAMPLES: ImageAnnotation[] = [
     id: 'van',
     bodies: [],
     target: {
-      creator: ALICE,
       selector: {
         type: 'POINT',
         geometry: { x: 113, y: 305, bounds: { minX: 113, minY: 305, maxX: 113, maxY: 305 } }
@@ -76,7 +88,6 @@ const SAMPLES: ImageAnnotation[] = [
     id: 'pine-tree',
     bodies: [],
     target: {
-      creator: ALICE,
       selector: {
         type: 'ELLIPSE',
         geometry: { cx: 590, cy: 200, rx: 45, ry: 110, bounds: { minX: 545, minY: 90, maxX: 635, maxY: 310 } }
@@ -85,138 +96,95 @@ const SAMPLES: ImageAnnotation[] = [
   }
 ];
 
-const log = (message: string) => {
-  const item = document.createElement('li');
-  item.textContent = `${new Date().toLocaleTimeString()} ${message}`;
-  events.prepend(item);
+const annotator = createImageAnnotator(image, { multiSelect: true });
 
-  while (events.children.length > 50)
-    events.lastElementChild?.remove();
+/** Status **/
+
+const updateStatus = () => {
+  const selected = annotator.getSelected().length;
+
+  annotationTotal.textContent = `${annotator.store.getAnnotations().length.toLocaleString()} annotations`;
+  selectionTotal.textContent = `${selected} selected`;
+
+  undo.disabled = !annotator.canUndo();
+  redo.disabled = !annotator.canRedo();
+  deleteSelected.disabled = selected === 0;
 };
 
-const label = (annotation: ImageAnnotation) =>
-  `${annotation.target.selector.type.toLowerCase()} ${annotation.id.slice(0, 8)}`;
+// Deferred, because the undo stack only moves its pointer after the store has
+// changed. Annotation changes only: draft updates fire on every pointer move.
+annotator.store.observe(() => queueMicrotask(updateStatus), { scope: 'annotations' });
+annotator.on('selectionChanged', updateStatus);
 
-const start = async () => {
-  await image.decode();
+/** Annotation controls **/
 
-  const anno = createImageAnnotator(image, { multiSelect: true });
+tools.addEventListener('change', event =>
+  annotator.setDrawingTool((event.target as HTMLInputElement).value));
 
-  anno.on('mouseLeaveAnnotation', a => console.log('leave', a.id));
-  anno.on('mouseEnterAnnotation', a => console.log('enter', a.id));
+undo.addEventListener('click', () => annotator.undo());
+redo.addEventListener('click', () => annotator.redo());
 
-  anno.setUser(ALICE);
-  anno.setAnnotations(SAMPLES);
-
-  const updateStatus = () => {
-    const count = anno.getAnnotations().length;
-    const selected = anno.getSelected().length;
-
-    annotationTotal.textContent = `${count.toLocaleString()} annotations`;
-    selectionTotal.textContent = `${selected} selected`;
-
-    undo.disabled = !anno.canUndo();
-    redo.disabled = !anno.canRedo();
-    deleteSelected.disabled = selected === 0;
-  };
-
-  anno.store.observe(updateStatus);
-
-  anno.on('clickAnnotation', a => log(`click: ${label(a)}`));
-  anno.on('createAnnotation', a => log(`create: ${label(a)}`));
-  anno.on('updateAnnotation', a => log(`update: ${label(a)} (modified by ${a.target.modifiedBy?.name ?? '-'})`));
-  anno.on('deleteAnnotation', a => log(`delete: ${label(a)}`));
-  anno.on('mouseEnterAnnotation', a => log(`enter: ${label(a)}`));
-  anno.on('mouseLeaveAnnotation', a => log(`leave: ${label(a)}`));
-  anno.on('selectionChanged', selected => {
-    log(`selection: [${selected.map(label).join(', ')}]`);
-    updateStatus();
-  });
-
-  const setTool = () => {
-    if (tool.value === 'select') {
-      anno.setDrawingEnabled(false);
-    } else {
-      anno.setDrawingTool(tool.value);
-      anno.setDrawingEnabled(true);
-    }
-  };
-
-  tool.addEventListener('change', setTool);
-  setTool();
-
-  mode.addEventListener('change', () => anno.setDrawingMode(mode.value as DrawingMode));
-
-  undo.addEventListener('click', () => anno.undo());
-  redo.addEventListener('click', () => anno.redo());
-
-  deleteSelected.addEventListener('click', () => {
-    const ids = anno.getSelected().map(a => a.id);
-    anno.cancelSelected();
-    ids.forEach(id => anno.removeAnnotation(id));
-  });
-
-  generate.addEventListener('click', () => {
-    const count = Math.max(0, Math.min(100000, Number(countInput.value) || 0));
-    const { naturalWidth: width, naturalHeight: height } = image;
-    const users = Object.values(USERS);
-
-    const generated = Array.from({ length: count }, () => {
-      const w = 5 + Math.random() * 40;
-      const h = 5 + Math.random() * 30;
-      const x = Math.random() * (width - w);
-      const y = Math.random() * (height - h);
-      return rectangle(crypto.randomUUID(), x, y, w, h, users[Math.floor(Math.random() * users.length)]!);
-    });
-
-    anno.setAnnotations(generated, false);
-    log(`generated ${count} annotations`);
-  });
-
-  clear.addEventListener('click', () => anno.clearAnnotations());
-
-  const applyFilter = () => {
-    const user = anno.getUser();
-    anno.setFilter(mineOnly.checked ? a => a.target.creator?.id === user.id : undefined);
-  };
-
-  userSelect.addEventListener('change', () => {
-    anno.setUser(USERS[userSelect.value]!);
-    applyFilter();
-  });
-
-  mineOnly.addEventListener('change', applyFilter);
-
-  customStyle.addEventListener('change', () => anno.setStyle(customStyle.checked
-    ? (annotation, state) => {
-      const color = annotation.target.creator?.id === 'bob' ? '#e5ad43' : '#2faea5';
-      return {
-        fill: state.selected ? '#d66a4f' : color,
-        fillOpacity: state.hovered ? 0.45 : 0.25,
-        stroke: state.selected ? '#fff' : color,
-        strokeWidth: state.selected ? 3 : 2
-      };
-    }
-    : undefined));
-
-  visible.addEventListener('change', () => anno.setVisible(visible.checked));
-
-  size.addEventListener('input', () => {
-    const scale = Number(size.value);
-    image.style.width = `${Math.round(image.naturalWidth * scale)}px`;
-    sizeValue.value = `${Math.round(scale * 100)}%`;
-  });
-
-  [tool, mode, generate, clear, userSelect, customStyle, mineOnly, visible, size]
-    .forEach(control => control.disabled = false);
-
-  updateStatus();
-
-  // For poking around in the console
-  Object.assign(window, { anno });
-};
-
-start().catch(error => {
-  console.error(error);
-  log(`error: ${error instanceof Error ? error.message : String(error)}`);
+deleteSelected.addEventListener('click', () => {
+  const ids = annotator.getSelected().map(a => a.id);
+  annotator.cancelSelected();
+  ids.forEach(id => annotator.removeAnnotation(id));
 });
+
+generate.addEventListener('click', () => {
+  const count = Number(countInput.value);
+  if (!Number.isInteger(count) || count < 0 || count > 10_000) {
+    status.value = 'Enter a whole number from 0 to 10,000';
+    return;
+  }
+
+  const { naturalWidth: width, naturalHeight: height } = image;
+
+  const annotations = Array.from({ length: count }, () => {
+    const w = 5 + Math.random() * 40;
+    const h = 5 + Math.random() * 30;
+    return rectangle(crypto.randomUUID(), Math.random() * (width - w), Math.random() * (height - h), w, h);
+  });
+
+  const started = performance.now();
+  annotator.setAnnotations(annotations);
+  status.value = `Generated ${count.toLocaleString()} in ${(performance.now() - started).toFixed(0)} ms`;
+});
+
+/** View controls **/
+
+visible.addEventListener('click', () => {
+  const show = visible.getAttribute('aria-pressed') !== 'true';
+  visible.setAttribute('aria-pressed', String(show));
+  annotator.setVisible(show);
+});
+
+const updateSize = () => {
+  const scale = Number(size.value);
+  image.style.width = `${Math.round(image.naturalWidth * scale)}px`;
+  sizeValue.value = `${Math.round(scale * 100)}%`;
+};
+
+size.addEventListener('input', updateSize);
+
+clear.addEventListener('click', () => {
+  annotator.cancelDrawing();
+  annotator.clearAnnotations();
+  status.value = '';
+});
+
+// Browsers may restore form state on reload: sync the annotator with the UI
+annotator.setDrawingTool(element<HTMLInputElement>('#tools input:checked').value);
+
+annotator.setAnnotations(SAMPLES);
+
+image.decode().then(() => {
+  updateSize();
+  status.value = '';
+  annotationControls.disabled = false;
+  viewControls.disabled = false;
+}).catch(() => {
+  status.value = 'Image failed to load';
+});
+
+// For poking around in the console
+Object.assign(window, { annotator });
