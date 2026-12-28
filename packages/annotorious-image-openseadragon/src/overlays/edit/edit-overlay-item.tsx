@@ -1,4 +1,6 @@
 import type OpenSeadragon from 'openseadragon';
+import { buildToolEventListener } from './tool-event-listener';
+import type { ImageRegistry, RegisteredImage } from '../../state';
 import {
   createSelection,
   EditorMount,
@@ -7,8 +9,6 @@ import {
   ToolMount,
   updateSelection
 } from '@annotorious/core-image';
-import { buildToolEventListener } from './tool-event-listener';
-import type { ImageRegistry, RegisteredImage } from '../../state';
 import { 
   createMemo, 
   createSignal, 
