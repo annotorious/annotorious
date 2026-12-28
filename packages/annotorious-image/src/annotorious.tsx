@@ -33,8 +33,8 @@ import {
   type Shape,
   type ShapeType
 } from '@annotorious/core-image';
-import { attachKeyboardCommands } from './keyboard-commands';
-import { AnnotationLayer } from './layer';
+import { attachKeyboardCommands } from './events/keyboard-events';
+import { AnnotationLayer } from './overlay';
 import { buildAnnotatorSettings } from './state';
 import { resolveImage, wrapImage, type AnnotatableImage } from './utils';
 

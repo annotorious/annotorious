@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { attachKeyboardCommands } from '../src/keyboard-commands';
+import { attachKeyboardCommands } from '../../src/events/keyboard-events';
 
 const keydown = (
   target: EventTarget,

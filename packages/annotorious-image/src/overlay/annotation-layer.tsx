@@ -17,7 +17,7 @@ import {
 import type { AnnotatorSettingsStore } from '../state';
 import { AnnotationShape, DraftShape } from './shapes';
 import { SelectionOverlay } from './selection-overlay';
-import { CLICK_THRESHOLD_PX, createLayerPointerHandlers } from './layer-pointer-handlers';
+import { CLICK_THRESHOLD_PX, createLayerPointerHandlers } from '../events/pointer-events';
 import {
   createAnnotationFlags,
   createAnnotationList,
