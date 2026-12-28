@@ -1,7 +1,13 @@
 import type OpenSeadragon from 'openseadragon';
-import { createSelection, EditorMount, getTool, ToolMount } from '@annotorious/core-image';
+import {
+  createSelection,
+  EditorMount,
+  getTool,
+  isMultiSelectClick,
+  ToolMount,
+  updateSelection
+} from '@annotorious/core-image';
 import { buildToolEventListener } from './tool-event-listener';
-import { isMultiSelectClick, updateSelection } from '../../utils';
 import type { ImageRegistry, RegisteredImage } from '../../state';
 import { 
   createMemo, 

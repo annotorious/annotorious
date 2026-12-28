@@ -1,5 +1,5 @@
 import { UserSelectAction } from '@annotorious/core';
-import { isMultiSelectClick, updateSelection } from '../utils';
+import { isMultiSelectClick, updateSelection } from '@annotorious/core-image';
 import type { 
   AnnotationFilter, 
   AnnotationStateStore, 

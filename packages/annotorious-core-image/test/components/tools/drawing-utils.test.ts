@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { RegisteredTool } from '@annotorious/core-image';
-import { resolveDrawingMode } from '../../src/utils';
+import { resolveDrawingMode, type RegisteredTool } from '../../../src/components';
 
 const tool = (opts?: Record<string, unknown>): RegisteredTool => ({
   component: () => null,

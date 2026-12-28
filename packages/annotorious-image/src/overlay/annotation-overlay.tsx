@@ -13,6 +13,8 @@ import {
   getTool,
   isImageAnnotation,
   isImageAnnotationTarget,
+  resolveDrawingMode,
+  stampTargetEdit,
   ToolMount,
   type AnnotationEditorEntry,
   type ImageAnnotationStore,
@@ -28,8 +30,6 @@ import {
 import {
   clientToImagePoint,
   createPointerTransform,
-  resolveDrawingMode,
-  stampTargetEdit,
   type AnnotatableImage
 } from '../utils';
 
