@@ -34,7 +34,7 @@ import {
   type ShapeType
 } from '@annotorious/core-image';
 import { attachKeyboardCommands } from './events/keyboard-events';
-import { AnnotationLayer } from './overlay';
+import { AnnotationOverlay } from './overlay';
 import { buildAnnotatorSettings } from './state';
 import { resolveImage, wrapImage, type AnnotatableImage } from './utils';
 
@@ -130,7 +130,7 @@ export const createImageAnnotator = <
   const { container, unwrap } = wrapImage(img);
 
   const disposeLayer = render(() => (
-    <AnnotationLayer
+    <AnnotationOverlay
       container={container}
       image={img}
       store={store}

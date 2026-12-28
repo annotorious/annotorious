@@ -16,7 +16,7 @@ import {
 } from '@annotorious/core-image';
 import type { AnnotatorSettingsStore } from '../state';
 import { AnnotationShape, DraftShape } from './shapes';
-import { SelectionOverlay } from './selection-overlay';
+import { SelectionLayer } from './selection-layer';
 import { CLICK_THRESHOLD_PX, createLayerPointerHandlers } from '../events/pointer-events';
 import {
   createAnnotationFlags,
@@ -34,7 +34,7 @@ import {
   type AnnotatableImage
 } from '../utils';
 
-export interface AnnotationLayerProps<E> {
+export interface AnnotationOverlayProps<E> {
 
   container: HTMLElement;
 
@@ -50,7 +50,7 @@ export interface AnnotationLayerProps<E> {
 
 }
 
-export const AnnotationLayer = <E,>(props: AnnotationLayerProps<E>) => {
+export const AnnotationOverlay = <E,>(props: AnnotationOverlayProps<E>) => {
   const [svg, setSVG] = createSignal<SVGSVGElement>();
 
   const settings = createLayerSettings(props.settings);
@@ -262,7 +262,7 @@ export const AnnotationLayer = <E,>(props: AnnotationLayerProps<E>) => {
       </g>
 
       <Show when={isMultiSelection()}>
-        <SelectionOverlay selected={multiSelected()} viewportScale={scale()} />
+        <SelectionLayer selected={multiSelected()} viewportScale={scale()} />
       </Show>
 
       <g class="a9s-drawing">

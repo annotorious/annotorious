@@ -1,1 +1,1 @@
-export * from './annotation-layer';
+export * from './annotation-overlay';

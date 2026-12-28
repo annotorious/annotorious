@@ -2,7 +2,7 @@ import { createMemo, For, Show } from 'solid-js';
 import { unionBounds, type RuntimeImageAnnotation } from '@annotorious/core-image';
 import { ShapeElement } from './shapes';
 
-interface SelectionOverlayProps {
+interface SelectionLayerProps {
 
   selected: RuntimeImageAnnotation[];
 
@@ -14,7 +14,7 @@ interface SelectionOverlayProps {
  * Highlights a multi-selection: outlines each selected shape and draws the
  * union bounding box around all of them.
  */
-export const SelectionOverlay = (props: SelectionOverlayProps) => {
+export const SelectionLayer = (props: SelectionLayerProps) => {
   const union = createMemo(() => props.selected.length > 1
     ? unionBounds(props.selected.map(a => a.target.selector.geometry.bounds))
     : undefined);
