@@ -1,8 +1,21 @@
+import {
+  CircleDot,
+  createIcons,
+  Move,
+  Pencil,
+  Pentagon,
+  RectangleHorizontal,
+  RotateCcw,
+  RotateCw,
+  TrianglesCenterlineDashedVertical
+} from 'lucide';
 import OpenSeadragon from 'openseadragon';
 import { createOpenSeadragonAnnotator } from '../src';
-import type { DrawingMode, ImageAnnotation } from '@annotorious/core-image';
+import type { DrawingStyleExpression } from '@annotorious/core';
+import type { ImageAnnotation } from '@annotorious/core-image';
 
 const IMAGE = 'https://iiif.bodleian.ox.ac.uk/iiif/image/79bf8325-22fa-4696-afe5-7d827d84f393/info.json';
+
 const FIRST_SOURCE = 'image-1';
 const SECOND_SOURCE = 'image-2';
 
@@ -13,51 +26,60 @@ const element = <T extends HTMLElement>(selector: string): T => {
   return found;
 };
 
-const tool = element<HTMLSelectElement>('#tool');
-const mode = element<HTMLSelectElement>('#drawing-mode');
-const undo = element<HTMLButtonElement>('#undo');
-const redo = element<HTMLButtonElement>('#redo');
-const deleteSelected = element<HTMLButtonElement>('#delete-selected');
+const annotationControls = element<HTMLFieldSetElement>('#annotation-controls');
+const viewerControls = element<HTMLFieldSetElement>('#viewer-controls');
+const moveOrDraw = element<HTMLButtonElement>('#move-or-draw');
+const modeLabel = element<HTMLSpanElement>('#mode-label');
+const tools = element<HTMLDivElement>('#tools');
 const secondImageButton = element<HTMLButtonElement>('#second-image');
 const countInput = element<HTMLInputElement>('#annotation-count');
 const generate = element<HTMLButtonElement>('#generate');
 const status = element<HTMLOutputElement>('#status');
 const annotationTotal = element<HTMLSpanElement>('#annotation-total');
 const frameRate = element<HTMLSpanElement>('#frame-rate');
-const sourceCount = element<HTMLSpanElement>('#source-count');
 const rotateLeft = element<HTMLButtonElement>('#rotate-left');
 const rotateRight = element<HTMLButtonElement>('#rotate-right');
 const rotation = element<HTMLInputElement>('#rotation');
 const rotationValue = element<HTMLOutputElement>('#rotation-value');
 const flip = element<HTMLButtonElement>('#flip');
-const resetView = element<HTMLButtonElement>('#reset-view');
-const drawerInfo = element<HTMLSpanElement>('#drawer-info');
+const reset = element<HTMLButtonElement>('#reset');
 
-// Use ?drawer=webgl to test with OpenSeadragon's WebGL drawer
-const drawer = new URLSearchParams(window.location.search).get('drawer') === 'webgl' ? 'webgl' : 'canvas';
-drawerInfo.textContent = `Drawer: ${drawer} (switch with ?drawer=${drawer === 'webgl' ? 'canvas' : 'webgl'})`;
+// Replaces all <i data-lucide="..."> placeholders in the page
+createIcons({
+  icons: {
+    CircleDot,
+    Move,
+    Pencil,
+    Pentagon,
+    RectangleHorizontal,
+    RotateCcw,
+    RotateCw,
+    TrianglesCenterlineDashedVertical
+  }
+});
+
+const BASE_STYLE: DrawingStyleExpression<ImageAnnotation> = (_annotation, state) => ({
+  fill: state.hovered ? 'rgba(180, 0, 60, 0.7)' : 'rgba(180, 0, 60, 0.5)',
+  stroke: '#ff0000',
+  strokeOpacity: 0.9,
+  strokeWidth: 3
+});
 
 const viewer = OpenSeadragon({
   element: element<HTMLDivElement>('#viewer'),
   tileSources: IMAGE,
+  crossOriginPolicy: 'Anonymous',
   showNavigationControl: false,
   gestureSettingsMouse: { clickToZoom: false },
   minZoomLevel: 0.1,
-  maxZoomLevel: 100,
-  drawer
+  maxZoomLevel: 100
 });
 
 const annotator = createOpenSeadragonAnnotator(viewer, {
+  drawingEnabled: false,
+  drawingMode: 'click',
   multiSelect: true,
-  style: (annotation, state) => {
-    const color = annotation.target.source === SECOND_SOURCE ? '#e5ad43' : '#2faea5';
-    return {
-      fill: state.selected ? '#d66a4f' : color,
-      fillOpacity: state.selected ? 0.45 : 0.2,
-      stroke: state.selected ? '#fff' : color,
-      strokeWidth: state.selected ? 3 : 1
-    };
-  }
+  style: BASE_STYLE
 });
 
 let firstImage: OpenSeadragon.TiledImage | undefined;
@@ -70,12 +92,8 @@ const registeredImages = () => [
   ...(secondImage ? [{ source: SECOND_SOURCE, tiledImage: secondImage }] : [])
 ];
 
-const updateStatus = () => {
+const updateCount = () => {
   annotationTotal.textContent = `${annotationCount.toLocaleString()} annotations`;
-  sourceCount.textContent = `${registeredImages().length} registered images`;
-  undo.disabled = !annotator.canUndo();
-  redo.disabled = !annotator.canRedo();
-  deleteSelected.disabled = annotator.getSelected().length === 0;
 };
 
 const fitImages = () => {
@@ -87,13 +105,11 @@ const fitImages = () => {
   );
 };
 
-const setTool = () => {
-  if (tool.value === 'select') {
-    annotator.setDrawingEnabled(false);
-  } else {
-    annotator.setDrawingTool(tool.value);
-    annotator.setDrawingEnabled(true);
-  }
+const setDrawing = (enabled: boolean) => {
+  annotator.setDrawingEnabled(enabled);
+  moveOrDraw.dataset.mode = enabled ? 'draw' : 'move';
+  moveOrDraw.title = `Switch to ${enabled ? 'Move' : 'Draw'}`;
+  modeLabel.textContent = enabled ? 'Draw' : 'Move';
 };
 
 const makeAnnotations = (count: number): ImageAnnotation[] => {
@@ -131,30 +147,31 @@ const makeAnnotations = (count: number): ImageAnnotation[] => {
 viewer.addHandler('open', () => {
   firstImage = viewer.world.getItemAt(0);
   annotator.registerImage(firstImage, FIRST_SOURCE);
-  status.value = 'Image ready';
-  tool.disabled = false;
-  mode.disabled = false;
-  secondImageButton.disabled = false;
-  generate.disabled = false;
-  updateStatus();
+  status.value = '';
+  annotationControls.disabled = false;
+  viewerControls.disabled = false;
 });
 
 viewer.addHandler('open-failed', event => {
   status.value = `Image failed to load: ${event.message}`;
 });
 
-tool.addEventListener('change', setTool);
-mode.addEventListener('change', () => annotator.setDrawingMode(mode.value as DrawingMode));
-setTool();
+moveOrDraw.addEventListener('click', () => setDrawing(!annotator.isDrawingEnabled()));
+
+tools.addEventListener('change', event =>
+  annotator.setDrawingTool((event.target as HTMLInputElement).value));
+
+// Browsers may restore form state on reload: sync the annotator with the UI
+annotator.setDrawingTool(element<HTMLInputElement>('#tools input:checked').value);
+setDrawing(false);
 
 secondImageButton.addEventListener('click', () => {
   if (secondImage) {
     viewer.world.removeItem(secondImage);
     secondImage = undefined;
     secondImageButton.textContent = 'Add second image';
-    status.value = 'Image ready';
+    status.value = '';
     fitImages();
-    updateStatus();
     return;
   }
 
@@ -180,9 +197,8 @@ secondImageButton.addEventListener('click', () => {
       }
       secondImageButton.textContent = 'Remove second image';
       secondImageButton.disabled = false;
-      status.value = 'Two images ready';
+      status.value = '';
       fitImages();
-      updateStatus();
     },
     error: error => {
       viewer.world.removeHandler('add-item', onAddItem);
@@ -218,35 +234,22 @@ generate.addEventListener('click', async () => {
   } finally {
     generating = false;
     generate.disabled = false;
-    updateStatus();
+    updateCount();
   }
-});
-
-undo.addEventListener('click', () => annotator.undo());
-redo.addEventListener('click', () => annotator.redo());
-deleteSelected.addEventListener('click', () => {
-  const selected = annotator.getSelected();
-  generating = true;
-  selected.forEach(annotation => annotator.removeAnnotation(annotation.id));
-  annotationCount = Math.max(0, annotationCount - selected.length);
-  annotator.cancelSelected();
-  generating = false;
-  updateStatus();
 });
 
 annotator.on('createAnnotation', () => {
   if (!generating) {
     annotationCount++;
-    updateStatus();
+    updateCount();
   }
 });
 annotator.on('deleteAnnotation', () => {
   if (!generating) {
     annotationCount = Math.max(0, annotationCount - 1);
-    updateStatus();
+    updateCount();
   }
 });
-annotator.on('selectionChanged', updateStatus);
 
 /** Viewer rotation & flip **/
 
@@ -275,7 +278,13 @@ rotation.addEventListener('input', () =>
 
 flip.addEventListener('click', () => viewer.viewport.toggleFlip());
 
-resetView.addEventListener('click', () => {
+reset.addEventListener('click', () => {
+  annotator.cancelDrawing();
+  annotator.clearAnnotations();
+  annotationCount = 0;
+  updateCount();
+  status.value = '';
+
   viewer.viewport.setFlip(false);
   viewer.viewport.setRotation(0, true);
   fitImages();
