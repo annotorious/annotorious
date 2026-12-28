@@ -111,6 +111,12 @@ it('renders source-less annotations after open and requires sources when a secon
     }
   }]);
 
+  // Drawing is disabled by default
+  expect(annotator.isDrawingEnabled()).toBe(false);
+  expect(viewer.setMouseNavEnabled).toHaveBeenLastCalledWith(true);
+  annotator.setDrawingMode('drag');
+  expect(viewer.setMouseNavEnabled).toHaveBeenLastCalledWith(true);
+  annotator.setDrawingEnabled(true);
   expect(viewer.setMouseNavEnabled).toHaveBeenLastCalledWith(false);
   annotator.setDrawingMode('click');
   expect(viewer.setMouseNavEnabled).toHaveBeenLastCalledWith(true);
