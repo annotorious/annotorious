@@ -7,7 +7,6 @@ import {
   type AnnotationStateStore, 
   type StoreChangeEvent, 
   type UndoStack, 
-  type ViewportObserver, 
   type StoreChanges
 } from '../state';
 
@@ -50,15 +49,13 @@ export type Lifecycle<I extends RuntimeAnnotation, E> = {
 export function createLifecycleObserver<I extends RuntimeAnnotation>(
   store: AnnotationStore<I>,
   state: AnnotationStateStore<I, Annotation<SelectorOf<I>, UserOf<I>>>,
-  undoStack: UndoStack<I>,
-  viewport?: ViewportObserver
+  undoStack: UndoStack<I>
 ): Lifecycle<I, I>;
 
 export function createLifecycleObserver<I extends RuntimeAnnotation, E>(
   store: AnnotationStore<I>,
   state: AnnotationStateStore<I, E>,
   undoStack: UndoStack<I>,
-  viewport: ViewportObserver | undefined,
   adapter: FormatAdapter<I, E> | undefined
 ): Lifecycle<I, E>;
 
@@ -66,10 +63,9 @@ export function createLifecycleObserver<I extends RuntimeAnnotation, E>(
   store: AnnotationStore<I>,
   state: AnnotationStateStore<I, E>,
   undoStack: UndoStack<I>,
-  viewport?: ViewportObserver | undefined,
   adapter?: FormatAdapter<I, E> | undefined
 ): Lifecycle<I, E> {
-  const { hover, selection } = state;
+  const { hover, selection, viewport } = state;
 
   const listeners = new Map<keyof LifecycleEvents<E>, Set<LifecycleEvents<E>[keyof LifecycleEvents<E>]>>();
   const pending = new Map<string, I>();
@@ -211,12 +207,12 @@ export function createLifecycleObserver<I extends RuntimeAnnotation, E>(
     }
   });
 
-  const unsubscribeViewport = viewport ? viewport.subscribe(ids => {
+  const unsubscribeViewport = viewport.subscribe(ids => {
     const visible = ids
       .map(id => store.getAnnotation(id))
       .filter((annotation): annotation is I => annotation !== undefined);
     emit('viewportIntersect', visible);
-  }) : undefined;
+  });
 
   const onLocalStoreChange = (event: StoreChangeEvent<I>) => {
     const { created = [], deleted = [], updated = [] } = event.changes;
@@ -289,7 +285,7 @@ export function createLifecycleObserver<I extends RuntimeAnnotation, E>(
     pendingEmissions.length = 0;
     unsubscribeSelection();
     unsubscribeHover();
-    unsubscribeViewport?.();
+    unsubscribeViewport();
     store.unobserve(onLocalStoreChange);
     store.unobserve(onRemoteStoreChange);
     unsubscribeUndo();

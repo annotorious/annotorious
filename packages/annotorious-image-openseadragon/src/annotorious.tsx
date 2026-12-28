@@ -1,7 +1,8 @@
 import { render } from '@solidjs/web';
 import OpenSeadragon from 'openseadragon';
-import { attachKeyboardCommands } from './keyboard-commands';
-import { attachPointerEvents } from './pointer-events';
+import { attachKeyboardEvents } from './events/keyboard-events';
+import { attachPointerEvents } from './events/pointer-events';
+import { attachViewportEvents } from './events/viewport-events';
 import { EditOverlay, createDeckOverlay } from './overlays';
 import { fitAnnotationBounds, type FitBoundsOptions } from './utils';
 import {
@@ -118,7 +119,6 @@ export const createOpenSeadragonAnnotator = <
     store,
     state,
     undoStack,
-    undefined,
     adapter
   );
 
@@ -126,7 +126,9 @@ export const createOpenSeadragonAnnotator = <
   const imageIndexes = buildAnnotationIndexes(store, registry.resolveSource);
   const deckOverlay = createDeckOverlay(viewer, store, state, registry, imageIndexes, settings);
 
-  // Keep source resolution, annotation indexes and Deck rendering in sync with image changes
+  const viewportEvents = attachViewportEvents(viewer, store, state, registry, imageIndexes);
+
+  // Keep source resolution, annotation indexes, Deck rendering and viewport state in sync with image changes
   setOnChange((reason, source) => {
     if (reason === 'registered') {
       imageIndexes.rebuild(source);
@@ -149,6 +151,8 @@ export const createOpenSeadragonAnnotator = <
     } else {
       deckOverlay.refreshTransforms();
     }
+
+    viewportEvents.update();
   });
 
   registry.startAutoRegistration();
@@ -171,7 +175,7 @@ export const createOpenSeadragonAnnotator = <
 
   const unsubscribeNavigation = state.selection.subscribe(updateMouseNavigation);
 
-  const keyboardCommands = attachKeyboardCommands(viewer.element, state.selection, undoStack, opts.undoRedoKeys);
+  const keyboardEvents = attachKeyboardEvents(viewer.element, state.selection, undoStack, opts.undoRedoKeys);
 
   const pointerEvents = attachPointerEvents(viewer, store, state, registry, imageIndexes, {
     drawingEnabled: () => settings.drawing.current.enabled,
@@ -260,7 +264,8 @@ export const createOpenSeadragonAnnotator = <
 
   const destroy = () => {
     pointerEvents.destroy();
-    keyboardCommands.destroy();
+    viewportEvents.destroy();
+    keyboardEvents.destroy();
     disposeEditLayer();
     annotationContainer.remove();
     deckOverlay.destroy();

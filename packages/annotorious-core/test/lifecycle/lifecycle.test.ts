@@ -32,6 +32,7 @@ const createHarness = () => {
     hover: state.hover,
     lifecycle,
     selection: state.selection,
+    state,
     store,
     undoStack
   };
@@ -101,7 +102,7 @@ describe('lifecycle observer', () => {
 
     const state = createAnnotationStateStore<RuntimeAnnotation, ExternalAnnotation>(store);
     const undoStack = createUndoStack(store);
-    const lifecycle = createLifecycleObserver(store, state, undoStack, undefined, adapter);
+    const lifecycle = createLifecycleObserver(store, state, undoStack, adapter);
 
     const onCreate = vi.fn();
     lifecycle.on('createAnnotation', onCreate);
@@ -114,6 +115,22 @@ describe('lifecycle observer', () => {
     lifecycle.destroy();
     state.destroy();
     undoStack.destroy();
+  });
+
+  it('emits the annotations in the viewport, skipping IDs that no longer exist', async () => {
+    vi.useFakeTimers();
+    const { cleanup, lifecycle, state, store } = createHarness();
+    const annotation = makeAnnotation('annotation-1');
+    const onIntersect = vi.fn();
+    lifecycle.on('viewportIntersect', onIntersect);
+
+    store.addAnnotation(annotation);
+    state.viewport.set(['annotation-1', 'missing']);
+    await vi.advanceTimersByTimeAsync(1);
+
+    expect(onIntersect).toHaveBeenCalledOnce();
+    expect(onIntersect).toHaveBeenCalledWith([annotation]);
+    cleanup();
   });
 
   it('emits a leave event with the last known annotation when it is deleted', async () => {
