@@ -125,6 +125,7 @@ export const createOpenSeadragonAnnotator = <
   const { registry, setOnChange } = buildImageRegistry(viewer, store);
   const imageIndexes = buildAnnotationIndexes(store, registry.resolveSource);
   const deckOverlay = createDeckOverlay(viewer, store, state, registry, imageIndexes, settings);
+
   const viewportEvents = attachViewportEvents(viewer, store, state, registry, imageIndexes);
 
   // Keep source resolution, annotation indexes, Deck rendering and viewport state in sync with image changes
