@@ -18,7 +18,7 @@ Most applications only need to touch a few places. At a glance:
 | [User model](#user-model) | `isGuest` removed, optional `type` added | you use `User.isGuest` |
 | [TypeScript types](#typescript-types) | `Annotation` type is now enforced on all relevant API methods | you use TypeScript and customize your annotation data |
 | [Store observation](#store-observation-and-drafts) | Change events include `drafts`; new `scope` option; `state` removed | you observe the internal store |
-| [Store methods](#store-methods) | `all()`, `syncAnnotations()` and the `bulk…` methods renamed; `annotation` field on bodies and targets renamed to `annotationId` | you use the internal store directly |
+| [Store methods](#store-methods) | `all()`, `syncAnnotations()` and the `bulk…` methods renamed; `annotation` field on bodies and targets renamed to `annotationId`; annotation IDs can no longer be changed | you use the internal store directly |
 | [Updating targets](#updating-targets) | `store.updateTarget()` replaces the target instead of merging | you call this method, or its bulk version, with incomplete targets |
 | [Promoting drafts](#promoting-drafts) | New, opt-in: control when drafts become annotations | nothing to do. Only relevant if you want to manage the draft lifecycle yourself |
 
@@ -259,10 +259,32 @@ Several store methods have new names. Methods not listed here have kept theirs.
 | `bulkDeleteBodies(bodies)` | `deleteBodies(bodies)` |
 | `bulkUpdateTargets(targets)` | `updateTargets(targets)` |
 
-**How to migrate:** Rename the method calls. In addition, two methods accept fewer arguments than before:
+**How to migrate:** Rename the method calls. In addition, some methods are stricter about their arguments than before:
 
 - `deleteAnnotation()` and `deleteAnnotations()` only accept annotation IDs, no longer annotation objects.
-- `updateAnnotation()` no longer accepts the old ID as a separate first argument. Changing the ID of an existing annotation is not supported.
+- `updateAnnotation()` no longer accepts the old ID as a separate first argument. See [below](#annotation-ids-can-no-longer-be-changed).
+
+#### Annotation IDs can no longer be changed
+
+In v3, `store.updateAnnotation(oldId, annotation)` could change the ID of an existing annotation, for example to replace a temporary ID with one assigned by your server. In v4, the ID of an annotation is permanent.
+
+**Before (v3)**
+
+```ts
+// Replace the temporary ID after saving
+const { id } = await saveToServer(annotation);
+store.updateAnnotation(annotation.id, { ...annotation, id });
+```
+
+**After (v4)**
+
+```ts
+// With `draftPromotion: 'controlled'`: assign the ID when the annotation is created
+const { id } = await saveToServer(draft);
+store.promoteDraft(draft.draftId, { id });
+```
+
+**How to migrate:** Use [controlled promotion](#promoting-drafts), so that annotations have their final ID from the start. See [Putting it together](#putting-it-together) for a complete example.
 
 #### `annotation` field renamed to `annotationId`
 
