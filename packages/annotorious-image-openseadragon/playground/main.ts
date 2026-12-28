@@ -24,7 +24,6 @@ const generate = element<HTMLButtonElement>('#generate');
 const status = element<HTMLOutputElement>('#status');
 const annotationTotal = element<HTMLSpanElement>('#annotation-total');
 const frameRate = element<HTMLSpanElement>('#frame-rate');
-const sourceCount = element<HTMLSpanElement>('#source-count');
 const rotateLeft = element<HTMLButtonElement>('#rotate-left');
 const rotateRight = element<HTMLButtonElement>('#rotate-right');
 const rotation = element<HTMLInputElement>('#rotation');
@@ -72,7 +71,6 @@ const registeredImages = () => [
 
 const updateStatus = () => {
   annotationTotal.textContent = `${annotationCount.toLocaleString()} annotations`;
-  sourceCount.textContent = `${registeredImages().length} registered images`;
   undo.disabled = !annotator.canUndo();
   redo.disabled = !annotator.canRedo();
   deleteSelected.disabled = annotator.getSelected().length === 0;
