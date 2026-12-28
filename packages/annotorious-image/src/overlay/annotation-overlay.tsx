@@ -6,6 +6,7 @@ import { AnnotationShape, DraftShape } from './shapes';
 import { SelectionLayer } from './selection-layer';
 import { CLICK_THRESHOLD_PX, createLayerPointerHandlers } from '../events/pointer-events';
 import {
+  createAnnotations,
   createEditableAnnotations,
   EditorMount,
   getEditor,
@@ -20,8 +21,6 @@ import {
 } from '@annotorious/core-image';
 import {
   createAnnotationState,
-  createAnnotationList,
-  createDraftList,
   createImageLayout,
   createLayerSettings,
   createToolStore
@@ -59,9 +58,7 @@ export const AnnotationOverlay = <E,>(props: AnnotationOverlayProps<E>) => {
 
   const annotationState = createAnnotationState(props.state);
 
-  const annotations = createAnnotationList(props.store);
-
-  const drafts = createDraftList(props.store);
+  const { annotations, drafts } = createAnnotations(props.store);
 
   const { drawing, toolStore } = createToolStore(props.store);
 

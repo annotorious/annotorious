@@ -46,6 +46,27 @@ describe('createAnnotations', () => {
     dispose();
   });
 
+  it('updates annotations and drafts independently', () => {
+    const { store, drafts, annotations, dispose } = setup();
+
+    store.addAnnotation(annotation('a'));
+    flush();
+
+    const annotationsBefore = annotations();
+    store.startDraft(draft('b'));
+    flush();
+    expect(draftIds(drafts())).toEqual(['b']);
+    expect(annotations()).toBe(annotationsBefore);
+
+    const draftsBefore = drafts();
+    store.addAnnotation(annotation('c'));
+    flush();
+    expect(annotations()).toHaveLength(2);
+    expect(drafts()).toBe(draftsBefore);
+
+    dispose();
+  });
+
   it('stops listening on dispose', () => {
     const { store, annotations, dispose } = setup();
 
