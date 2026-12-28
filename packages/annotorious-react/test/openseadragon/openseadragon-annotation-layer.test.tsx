@@ -10,6 +10,8 @@ vi.mock('openseadragon', () => ({ default: vi.fn() }));
 
 vi.mock('@annotorious/openseadragon', () => ({ createOpenSeadragonAnnotator: vi.fn() }));
 
+vi.mock('@annotorious/core-image', () => ({ isTouch: false }));
+
 const viewer = { destroy: vi.fn() } as unknown as OpenSeadragon.Viewer;
 
 let annotator: OpenSeadragonAnnotator<any, any>;
@@ -77,21 +79,23 @@ describe('<OpenSeadragonAnnotationLayer>', () => {
   });
 
   it('applies prop changes to the existing annotator, and resets removed props', () => {
-    const ui = (isReadOnly: boolean) => (
+    const ui = (isAnnotating: boolean) => (
       <Annotorious>
         <OpenSeadragonViewer viewer={viewer}>
           <OpenSeadragonAnnotationLayer 
-            {...(isReadOnly ? { drawingEnabled: false, userSelectAction: UserSelectAction.NONE } : {})} />
+            {...(isAnnotating ? { drawingEnabled: true, drawingMode: 'drag', userSelectAction: UserSelectAction.NONE } : {})} />
         </OpenSeadragonViewer>
       </Annotorious>
     );
 
     const { rerender } = render(ui(true));
-    expect(annotator.setDrawingEnabled).toHaveBeenLastCalledWith(false);
+    expect(annotator.setDrawingEnabled).toHaveBeenLastCalledWith(true);
+    expect(annotator.setDrawingMode).toHaveBeenLastCalledWith('drag');
     expect(annotator.setUserSelectAction).toHaveBeenLastCalledWith(UserSelectAction.NONE);
 
     rerender(ui(false));
-    expect(annotator.setDrawingEnabled).toHaveBeenLastCalledWith(true);
+    expect(annotator.setDrawingEnabled).toHaveBeenLastCalledWith(false);
+    expect(annotator.setDrawingMode).toHaveBeenLastCalledWith('click');
     expect(annotator.setUserSelectAction).toHaveBeenLastCalledWith(UserSelectAction.EDIT);
 
     expect(createOpenSeadragonAnnotator).toHaveBeenCalledTimes(1);

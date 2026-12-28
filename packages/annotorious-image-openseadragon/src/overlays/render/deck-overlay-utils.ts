@@ -38,17 +38,22 @@ export interface AnnotationRows {
 
 }
 
-const DEFAULT_STYLE: RenderStyle = {
-  fillColor: [255, 200, 0, 60],
-  lineColor: [255, 200, 0, 220],
-  lineWidth: 2
-};
+const DEFAULT_COLOR: ParsedColor = { rgb: [255, 255, 255] };
+const DEFAULT_FILL_OPACITY = 0.25;
+const DEFAULT_STROKE_OPACITY = 1;
+const DEFAULT_STROKE_WIDTH = 1.5;
 
-const parseColor = (
-  value: string | undefined,
-  fallback: [number, number, number, number]
-): [number, number, number, number] => {
-  if (!value) return fallback;
+interface ParsedColor {
+
+  rgb: [number, number, number];
+
+  /** Only set if the color value includes an alpha channel (0 - 1) **/
+  alpha?: number;
+
+}
+
+const parseColor = (value: string | undefined): ParsedColor => {
+  if (!value) return DEFAULT_COLOR;
 
   const hex = /^#([\da-f]{3,8})$/i.exec(value)?.[1];
   if (hex) {
@@ -56,42 +61,49 @@ const parseColor = (
       ? [...hex].map(char => char + char).join('')
       : hex;
     if (expanded.length === 6 || expanded.length === 8) {
-      return [
-        parseInt(expanded.slice(0, 2), 16),
-        parseInt(expanded.slice(2, 4), 16),
-        parseInt(expanded.slice(4, 6), 16),
-        expanded.length === 8 ? parseInt(expanded.slice(6, 8), 16) : 255
-      ];
+      return {
+        rgb: [
+          parseInt(expanded.slice(0, 2), 16),
+          parseInt(expanded.slice(2, 4), 16),
+          parseInt(expanded.slice(4, 6), 16)
+        ],
+        ...(expanded.length === 8 ? { alpha: parseInt(expanded.slice(6, 8), 16) / 255 } : {})
+      };
     }
   }
 
   const rgb = /^rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:\s*[,/]\s*([\d.]+%?))?\s*\)$/i.exec(value);
   if (rgb) {
     const alphaText = rgb[4];
-    const alpha = alphaText
-      ? alphaText.endsWith('%')
-        ? Number(alphaText.slice(0, -1)) * 2.55
-        : Number(alphaText) * 255
-      : 255;
-    return [
-      Number(rgb[1]),
-      Number(rgb[2]),
-      Number(rgb[3]),
-      Math.round(Math.max(0, Math.min(255, alpha)))
-    ];
+    return {
+      rgb: [Number(rgb[1]), Number(rgb[2]), Number(rgb[3])],
+      ...(alphaText ? {
+        alpha: alphaText.endsWith('%')
+          ? Number(alphaText.slice(0, -1)) / 100
+          : Number(alphaText)
+      } : {})
+    };
   }
 
   throw new Error(`Unsupported annotation color: ${value}`);
 }
 
+// An explicit opacity replaces the alpha channel of the color. The
+// default opacity only applies if the style specifies neither.
+const resolveColor = (
+  value: string | undefined,
+  opacity: number | undefined,
+  defaultOpacity: number
+): [number, number, number, number] => {
+  const { rgb, alpha } = parseColor(value);
+  const resolved = opacity ?? alpha ?? defaultOpacity;
+  return [...rgb, Math.round(Math.max(0, Math.min(1, resolved)) * 255)];
+}
+
 export const resolveRenderStyle = (style?: DrawingStyle): RenderStyle => ({
-  fillColor: parseColor(style?.fill, DEFAULT_STYLE.fillColor).map((channel, i) =>
-    i === 3 ? Math.round(channel * (style?.fillOpacity ?? 1)) : channel) as RenderStyle['fillColor'],
-
-  lineColor: parseColor(style?.stroke, DEFAULT_STYLE.lineColor).map((channel, i) =>
-    i === 3 ? Math.round(channel * (style?.strokeOpacity ?? 1)) : channel) as RenderStyle['lineColor'],
-
-  lineWidth: style?.strokeWidth ?? DEFAULT_STYLE.lineWidth
+  fillColor: resolveColor(style?.fill, style?.fillOpacity, DEFAULT_FILL_OPACITY),
+  lineColor: resolveColor(style?.stroke, style?.strokeOpacity, DEFAULT_STROKE_OPACITY),
+  lineWidth: style?.strokeWidth ?? DEFAULT_STROKE_WIDTH
 });
 
 export const createAnnotationRows = (

@@ -10,8 +10,9 @@ export interface RowLocation {
  * Rows live in one flat list (O(1) upsert and swap-remove) but are handed to deck.gl in
  * fixed-size chunks, one layer per chunk. deck.gl compares each layer's `data` by identity,
  * so a chunk's array stays the same until one of its rows changes and is then replaced by a
- * fresh copy. Result: hovering and panning re-tessellate nothing, and editing or removing a
- * row re-tessellates only its chunk, in full. No deck.gl partial-update API is involved, so
+ * fresh copy. Result: panning updates nothing, hovering only re-evaluates the colors and
+ * widths of the affected chunks (no re-tessellation), and editing or removing a row
+ * re-tessellates only its chunk, in full. No deck.gl partial-update API is involved, so
  * it can't go stale whatever the geometry does to the triangulation.
  */
 export const createRowStore = <Row>(idOf: (row: Row) => string, chunkSize = 5000) => {

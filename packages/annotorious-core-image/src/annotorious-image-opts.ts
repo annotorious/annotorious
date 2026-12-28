@@ -29,7 +29,7 @@ export interface AnnotoriousImageOpts<I extends Annotation = ImageAnnotation, E 
    * 
    * **drag** starts drawing on drag, single click always selects.
    * 
-   * @default 'drag'
+   * @default 'click' ('drag' on touch devices)
    */
   drawingMode?: DrawingMode;
 

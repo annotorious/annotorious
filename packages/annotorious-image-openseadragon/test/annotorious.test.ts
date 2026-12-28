@@ -61,6 +61,7 @@ it('renders source-less annotations after open and requires sources when a secon
   const fire = (handlers: Map<string, Set<(event: never) => void>>, name: string, event: object = {}) =>
     handlers.get(name)?.forEach(handler => handler(event as never));
   const items: OpenSeadragon.TiledImage[] = [];
+  const canvasClasses = new Set<string>();
   const viewer = {
     ...events(viewerHandlers),
     isOpen: () => items.length > 0,
@@ -69,7 +70,13 @@ it('renders source-less annotations after open and requires sources when a secon
       getItemCount: () => items.length,
       getItemAt: (index: number) => items[index]
     },
-    canvas: { appendChild: vi.fn() },
+    canvas: {
+      appendChild: vi.fn(),
+      classList: {
+        toggle: (name: string, force: boolean) =>
+          force ? canvasClasses.add(name) : canvasClasses.delete(name)
+      }
+    },
     container: {
       clientWidth: 100,
       clientHeight: 100,
@@ -111,6 +118,12 @@ it('renders source-less annotations after open and requires sources when a secon
     }
   }]);
 
+  // Drawing is disabled by default
+  expect(annotator.isDrawingEnabled()).toBe(false);
+  expect(viewer.setMouseNavEnabled).toHaveBeenLastCalledWith(true);
+  annotator.setDrawingMode('drag');
+  expect(viewer.setMouseNavEnabled).toHaveBeenLastCalledWith(true);
+  annotator.setDrawingEnabled(true);
   expect(viewer.setMouseNavEnabled).toHaveBeenLastCalledWith(false);
   annotator.setDrawingMode('click');
   expect(viewer.setMouseNavEnabled).toHaveBeenLastCalledWith(true);
@@ -150,8 +163,26 @@ it('renders source-less annotations after open and requires sources when a secon
   };
   expect(rows()).toHaveLength(1);
   expect(annotator.getAnnotations()[0]!.target.source).toBeUndefined();
+
+  const hasHoverClass = () => canvasClasses.has('a9s-hover');
+  annotator.setDrawingEnabled(false);
+  expect(hasHoverClass()).toBe(false);
+  annotator.state.hover.set('a');
+  expect(hasHoverClass()).toBe(true);
+  annotator.setVisible(false);
+  expect(hasHoverClass()).toBe(false);
+  annotator.setVisible(true);
+  expect(hasHoverClass()).toBe(true);
+  annotator.setDrawingEnabled(true);
+  annotator.state.hover.set('a');
+  expect(hasHoverClass()).toBe(false);
+  annotator.setDrawingEnabled(false);
+  expect(hasHoverClass()).toBe(true);
+  annotator.state.hover.set(null);
+  expect(hasHoverClass()).toBe(false);
+
   annotator.setStyle(style);
-  expect(rows()[0].style.fillColor).toEqual([255, 0, 0, 255]);
+  expect(rows()[0].style.fillColor).toEqual([255, 0, 0, 64]);
   annotator.setStyle(undefined);
   annotator.setFilter(() => false);
   expect(rows()).toHaveLength(0);
@@ -202,7 +233,10 @@ it('renders source-less annotations after open and requires sources when a secon
   annotator.fitBounds('b');
   expect(second.imageToViewportRectangle).toHaveBeenCalledWith(10, 10, 0, 0);
 
+  annotator.state.hover.set('b');
+  expect(hasHoverClass()).toBe(true);
   annotator.destroy();
+  expect(hasHoverClass()).toBe(false);
   expect(viewer.setMouseNavEnabled).toHaveBeenLastCalledWith(true);
 
   const withoutShortcuts = createOpenSeadragonAnnotator(viewer, { undoRedoKeys: false });
