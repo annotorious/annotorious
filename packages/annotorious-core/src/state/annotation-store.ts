@@ -426,10 +426,7 @@ export const createAnnotationStore = <
     if (oldValue) {
       const newValue = { 
         ...oldValue, 
-        target: {
-          ...oldValue.target,
-          ...target 
-        }
+        target
       };
 
       annotationIndex.set(oldValue.id, newValue);
@@ -445,6 +442,7 @@ export const createAnnotationStore = <
     }
   }
 
+  /** Replaces the annotation target. Fields missing from the new target are removed. **/
   const updateTarget = (target: T['target'], origin = Origin.LOCAL) => {
     const update = updateOneTarget(target);
     if (update)

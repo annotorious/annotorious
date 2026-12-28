@@ -1,4 +1,5 @@
 import type OpenSeadragon from 'openseadragon';
+import { applyModified } from '@annotorious/core';
 import { buildToolEventListener } from './tool-event-listener';
 import type { ImageRegistry, RegisteredImage } from '../../state';
 import {
@@ -26,8 +27,7 @@ import type {
   ImageAnnotationStore,
   AnnotationEditorEntry,
   RuntimeImageAnnotation,
-  RuntimeImageAnnotationTarget,
-  Shape
+  RuntimeImageAnnotationTarget
 } from '@annotorious/core-image';
 import { 
   convertShapeToImage, 
@@ -103,7 +103,7 @@ export const EditOverlayItem = <E,>(props: EditOverlayItemProps<E>) => {
 
   let editStart: {
     annotationId: string;
-    selector: Shape;
+    target: RuntimeImageAnnotationTarget;
     handle?: string;
     x: number;
     y: number;
@@ -112,7 +112,7 @@ export const EditOverlayItem = <E,>(props: EditOverlayItemProps<E>) => {
   const onGrabEditor = (event: PointerEvent, annotation: RuntimeImageAnnotation, handle?: string) => {
     editStart = {
       annotationId: annotation.id,
-      selector: annotation.target.selector,
+      target: annotation.target,
       x: event.clientX,
       y: event.clientY,
       ...(handle === undefined ? {} : { handle })
@@ -151,10 +151,11 @@ export const EditOverlayItem = <E,>(props: EditOverlayItemProps<E>) => {
     const { x: width, y: height } = image.getContentSize();
 
     if (event.type === 'pointercancel' || !shapeIntersectsRect(selector, width, height)) {
-      if (annotation.target.selector !== start.selector)
-        props.store.updateTarget({ ...annotation.target, selector: start.selector });
+      // Restore the full target, so that a reverted edit doesn't count as a modification
+      if (annotation.target.selector !== start.target.selector)
+        props.store.updateTarget(start.target);
     } else if (nextSource !== props.image.source && nextSource !== undefined) {
-      props.store.updateTarget({ ...annotation.target, source: nextSource, selector });
+      updateAnnotation({ ...annotation.target, source: nextSource, selector });
     }
 
     // Editors only exist for a single selection: only a modifier-click changes it
@@ -166,7 +167,7 @@ export const EditOverlayItem = <E,>(props: EditOverlayItemProps<E>) => {
   }
 
   const updateAnnotation = (target: RuntimeImageAnnotationTarget) =>
-    props.store.updateTarget(target);
+    props.store.updateTarget(applyModified(target, props.currentUser));
 
   return (
     <svg

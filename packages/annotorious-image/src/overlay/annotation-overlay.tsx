@@ -1,5 +1,5 @@
 import { createEffect, createMemo, createSignal, For, onCleanup, Show } from 'solid-js';
-import { UserSelectAction } from '@annotorious/core';
+import { applyModified, UserSelectAction } from '@annotorious/core';
 import type { AnnotationStateStore, RuntimeDraftAnnotation } from '@annotorious/core';
 import { CLICK_THRESHOLD_PX, createLayerPointerHandlers } from '../events/pointer-events';
 import type { AnnotatorSettingsStore } from '../state';
@@ -16,7 +16,6 @@ import {
   isImageAnnotation,
   isImageAnnotationTarget,
   resolveDrawingMode,
-  stampTargetEdit,
   ToolMount,
   type AnnotationEditorEntry,
   type ImageAnnotationStore,
@@ -214,7 +213,7 @@ export const AnnotationOverlay = <E,>(props: AnnotationOverlayProps<E>) => {
   });
 
   const onChangeTarget = (target: RuntimeImageAnnotationTarget) =>
-    props.store.updateTarget(stampTargetEdit(target, settings.user()));
+    props.store.updateTarget(applyModified(target, settings.user()));
 
   return (
     <svg

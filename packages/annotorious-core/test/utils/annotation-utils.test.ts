@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Annotation } from '../../src/model';
-import { createBody, diffAnnotations } from '../../src/utils';
+import { applyModified, createBody, diffAnnotations } from '../../src/utils';
 
 const makeAnnotation = (overrides: Partial<Annotation> = {}): Annotation => ({
   id: 'annotation-1',
@@ -95,5 +95,52 @@ describe('diffAnnotations', () => {
     expect(diff.bodiesDeleted).toBeUndefined();
     expect(diff.bodiesUpdated).toBeUndefined();
     expect(diff.targetUpdated).toBeUndefined();
+  });
+});
+
+describe('applyModified', () => {
+  const TEN_MINUTES = 10 * 60 * 1000;
+
+  const alice = { id: 'alice' };
+  const bob = { id: 'bob' };
+
+  const created = new Date('2026-12-23T10:00:00.000Z');
+
+  const target = {
+    annotationId: 'a',
+    selector: { type: 'POINT' },
+    creator: alice,
+    created: created.toISOString()
+  };
+
+  const after = (ms: number) => new Date(created.getTime() + ms);
+
+  it('ignores edits by the creator within 10 minutes after creation', () => {
+    expect(applyModified(target, alice, after(TEN_MINUTES))).toBe(target);
+  });
+
+  it('applies to later edits by the creator', () => {
+    const now = after(TEN_MINUTES + 1);
+    expect(applyModified(target, alice, now)).toEqual({
+      ...target,
+      modified: now.toISOString(),
+      modifiedBy: alice
+    });
+  });
+
+  it('applies to all edits by other users', () => {
+    const now = after(1000);
+    expect(applyModified(target, bob, now)).toEqual({
+      ...target,
+      modified: now.toISOString(),
+      modifiedBy: bob
+    });
+  });
+
+  it('applies if the target has no valid creation info', () => {
+    const now = after(1000);
+    const { created: _, ...noCreated } = target;
+    expect(applyModified(noCreated, alice, now)).toHaveProperty('modifiedBy', alice);
+    expect(applyModified({ ...target, created: 'garbage' }, alice, now)).toHaveProperty('modifiedBy', alice);
   });
 });
