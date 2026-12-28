@@ -25,6 +25,7 @@ import {
   fillDefaults,
   getTool,
   isImageAnnotation,
+  isTouch,
   listDrawingTools,
   type AnnotoriousImageOpts,
   type DrawingMode,
@@ -92,8 +93,8 @@ export const createOpenSeadragonAnnotator = <
 
   const opts = fillDefaults<I, E>(options, {
     draftPromotion: 'auto',
-    drawingEnabled: true,
-    drawingMode: 'drag',
+    drawingEnabled: false,
+    drawingMode: isTouch ? 'drag' : 'click',
     undoRedoKeys: true,
     userSelectAction: UserSelectAction.EDIT
   });

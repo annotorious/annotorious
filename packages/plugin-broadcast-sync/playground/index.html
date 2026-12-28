@@ -3,54 +3,57 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Annotorious Broadcast Sync Playground</title>
+    <title>Annotorious | Broadcast Sync Playground</title>
     <link rel="stylesheet" href="./style.css" />
   </head>
   <body>
     <main>
-      <header>
-        <h1>Broadcast sync playground</h1>
-        <p>Open this page in two or more tabs. Annotations and in-progress drawings sync live between them.</p>
-      </header>
+      <section class="toolbar" aria-label="Controls">
+        <fieldset id="annotation-controls" aria-label="Annotation controls" disabled>
+          <button id="move-or-draw" type="button" data-mode="move">
+            <i class="icon icon-move" data-lucide="move"></i>
+            <i class="icon icon-draw" data-lucide="pencil"></i>
+            <span id="mode-label">Move</span>
+          </button>
 
-      <section class="toolbar" aria-label="Annotation controls">
-        <label for="tool">Tool</label>
-        <select id="tool">
-          <option value="select">Select / edit</option>
-          <option value="rectangle">Box</option>
-          <option value="polygon">Polygon</option>
-          <option value="point">Point</option>
-        </select>
+          <div id="tools" class="segmented" role="radiogroup" aria-label="Drawing tool">
+            <label title="Rectangle">
+              <input type="radio" name="tool" value="rectangle" aria-label="Rectangle" checked />
+              <i class="icon" data-lucide="rectangle-horizontal"></i>
+            </label>
+            <label title="Polygon">
+              <input type="radio" name="tool" value="polygon" aria-label="Polygon" />
+              <i class="icon" data-lucide="pentagon"></i>
+            </label>
+            <label title="Point">
+              <input type="radio" name="tool" value="point" aria-label="Point" />
+              <i class="icon" data-lucide="circle-dot"></i>
+            </label>
+          </div>
 
-        <button id="undo" type="button">Undo</button>
-        <button id="redo" type="button">Redo</button>
-        <button id="delete-selected" type="button">Delete selected</button>
-        <button id="clear" type="button">Clear all</button>
-        <button id="toggle-sync" type="button">Disconnect</button>
+          <span class="separator"></span>
 
-        <span class="peer">Peer <b id="peer-id">…</b></span>
+          <input id="annotation-count" type="number" min="0" max="500000" step="1000" value="10000" aria-label="Number of annotations to generate" />
+          <button id="generate" type="button">Generate annotations</button>
+        </fieldset>
+
+        <fieldset id="sync-controls" aria-label="Sync controls" disabled>
+          <button id="toggle-sync" type="button">Disconnect</button>
+          <button id="clear" type="button">Clear all</button>
+        </fieldset>
       </section>
 
-      <section class="toolbar" aria-label="Performance controls">
-        <label for="annotation-count">Annotations</label>
-        <input id="annotation-count" type="number" min="0" max="500000" step="1000" value="10000" />
-        <button id="generate" type="button" disabled>Generate</button>
-
-        <output id="status" aria-live="polite">Loading image…</output>
-
-        <span class="stats">
-          <span id="annotation-total">0 annotations</span>
-          ·
-          <span id="frame-rate">– fps</span>
-        </span>
-      </section>
-
-      <div class="workspace">
+      <section class="stage" aria-label="Deep zoom image viewer">
         <div id="viewer"></div>
-        <ol id="log" aria-label="Store events"></ol>
-      </div>
-    </main>
+      </section>
 
+      <footer>
+        <span id="annotation-total">0 annotations</span>
+        <output id="status" aria-live="polite">Loading image…</output>
+        <span id="peer-id" title="Open this page in a second tab to see annotations sync live"></span>
+        <span id="frame-rate">-- fps</span>
+      </footer>
+    </main>
     <script type="module" src="./main.ts"></script>
   </body>
 </html>
