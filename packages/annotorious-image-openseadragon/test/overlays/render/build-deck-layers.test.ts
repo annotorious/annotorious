@@ -1,6 +1,6 @@
 import { Matrix4 } from '@math.gl/core';
 import { describe, expect, it } from 'vitest';
-import type { RenderRow } from '../../../src/overlays/render/deck-overlay-utils';
+import type { RenderRow, RenderStyle } from '../../../src/overlays/render/deck-overlay-utils';
 import { buildDeckLayers } from '../../../src/overlays/render/build-deck-layers';
 
 const row: RenderRow = {
@@ -18,28 +18,47 @@ const row: RenderRow = {
 };
 
 describe('Deck.GL layer construction', () => {
-  it('routes hover locations to the matching geometry layers', () => {
-    const layers = buildDeckLayers({
-      source: 'image-1',
-      polygonChunks: [[row]],
-      pathChunks: [[row]],
-      pointChunks: [[row]],
-      modelMatrix: new Matrix4(),
-      polygonHover: { chunk: 0, index: 1 },
-      pathHover: { chunk: 0, index: 2 },
-      pointHover: { chunk: 0, index: 3 }
-    });
+  const other: RenderRow = { ...row, id: 'annotation-2', annotationId: 'annotation-2' };
 
-    expect(layers.map(layer => layer.id)).toEqual([
-      'a9s-polygons-image-1-0',
-      'a9s-paths-image-1-0',
-      'a9s-points-image-1-0'
-    ]);
-    expect(layers.map(layer => layer.props.highlightedObjectIndex)).toEqual([1, 2, 3]);
+  const hovered = {
+    annotationId: 'annotation-1',
+    style: {
+      fillColor: [0, 255, 0, 10],
+      lineColor: [0, 0, 255, 20],
+      lineWidth: 5
+    } satisfies RenderStyle
+  };
+
+  it('renders all rows of the hovered annotation in the hover style', () => {
+    const parts = [row, { ...row, id: 'annotation-1:part' }, other];
+
+    const [polygons, paths, points] = buildDeckLayers({
+      source: 'image-1',
+      polygonChunks: [parts],
+      pathChunks: [parts],
+      pointChunks: [parts],
+      modelMatrix: new Matrix4(),
+      hovered,
+      hoveredPolygonChunks: [0],
+      hoveredPathChunks: [0],
+      hoveredPointChunks: [0]
+    }).map(layer => layer.props as unknown as Record<string, (row: RenderRow) => unknown>);
+
+    const { style } = hovered;
+    const evaluate = (accessor: unknown) => parts.map(accessor as (row: RenderRow) => unknown);
+    const fills = [style.fillColor, style.fillColor, other.style.fillColor];
+    const lines = [style.lineColor, style.lineColor, other.style.lineColor];
+
+    expect(evaluate(polygons!.getFillColor)).toEqual(fills);
+    expect(evaluate(paths!.getColor)).toEqual(lines);
+    expect(evaluate(paths!.getWidth)).toEqual([5, 5, 2]);
+    expect(evaluate(points!.getFillColor)).toEqual(fills);
+    expect(evaluate(points!.getLineColor)).toEqual(lines);
+    expect(evaluate(points!.getLineWidth)).toEqual([5, 5, 2]);
   });
 
-  it('creates one layer per chunk and highlights only in the hovered chunk', () => {
-    const chunk0 = [row, row];
+  it('creates one layer per chunk and updates only the hovered chunk', () => {
+    const chunk0 = [other, other];
     const chunk1 = [row];
 
     const layers = buildDeckLayers({
@@ -48,13 +67,14 @@ describe('Deck.GL layer construction', () => {
       pathChunks: [],
       pointChunks: [],
       modelMatrix: new Matrix4(),
-      polygonHover: { chunk: 1, index: 0 }
+      hovered,
+      hoveredPolygonChunks: [1]
     });
 
     expect(layers.map(layer => layer.id)).toEqual(['a9s-polygons--0', 'a9s-polygons--1']);
     expect(layers[0]?.props.data).toBe(chunk0);
     expect(layers[1]?.props.data).toBe(chunk1);
-    expect(layers.map(layer => layer.props.highlightedObjectIndex)).toEqual([null, 0]);
+    expect(layers.map(layer => layer.props.updateTriggers.getFillColor)).toEqual([null, hovered]);
   });
 
   it('creates no layers for empty sources', () => {
