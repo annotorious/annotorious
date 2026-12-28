@@ -1,7 +1,16 @@
 import OpenSeadragon from 'openseadragon';
 import { createOpenSeadragonAnnotator } from '@annotorious/openseadragon';
-import type { RuntimeImageAnnotation } from '@annotorious/core-image';
+import type { DrawingStyleExpression } from '@annotorious/core';
+import type { ImageAnnotation, RuntimeImageAnnotation } from '@annotorious/core-image';
 import { mountBroadcastSync, type MountedSync } from '../src';
+import {
+  CircleDot,
+  createIcons,
+  Move,
+  Pencil,
+  Pentagon,
+  RectangleHorizontal
+} from 'lucide';
 
 import '@annotorious/openseadragon/style.css';
 
@@ -10,9 +19,6 @@ const IMAGE = 'https://iiif.bodleian.ox.ac.uk/iiif/image/79bf8325-22fa-4696-afe5
 // A real app would use one channel per document, e.g. derived from the image URL
 const CHANNEL = 'annotorious-broadcast-sync-playground';
 
-// Bulk events with more items than this get a single summary line in the log
-const LOG_DETAIL_LIMIT = 5;
-
 const element = <T extends HTMLElement>(selector: string): T => {
   const found = document.querySelector<T>(selector);
   if (!found)
@@ -20,28 +26,54 @@ const element = <T extends HTMLElement>(selector: string): T => {
   return found;
 };
 
-const tool = element<HTMLSelectElement>('#tool');
-const undo = element<HTMLButtonElement>('#undo');
-const redo = element<HTMLButtonElement>('#redo');
-const deleteSelected = element<HTMLButtonElement>('#delete-selected');
-const clear = element<HTMLButtonElement>('#clear');
-const toggleSync = element<HTMLButtonElement>('#toggle-sync');
-const peerId = element<HTMLElement>('#peer-id');
+// Replaces all <i data-lucide="..."> placeholders in the page
+createIcons({
+  icons: {
+    CircleDot,
+    Move,
+    Pencil,
+    Pentagon,
+    RectangleHorizontal
+  }
+});
+
+const annotationControls = element<HTMLFieldSetElement>('#annotation-controls');
+const syncControls = element<HTMLFieldSetElement>('#sync-controls');
+const moveOrDraw = element<HTMLButtonElement>('#move-or-draw');
+const modeLabel = element<HTMLSpanElement>('#mode-label');
+const tools = element<HTMLDivElement>('#tools');
 const countInput = element<HTMLInputElement>('#annotation-count');
 const generate = element<HTMLButtonElement>('#generate');
-const status = element<HTMLOutputElement>('#status');
+const toggleSync = element<HTMLButtonElement>('#toggle-sync');
+const clear = element<HTMLButtonElement>('#clear');
 const annotationTotal = element<HTMLSpanElement>('#annotation-total');
+const status = element<HTMLOutputElement>('#status');
+const peerId = element<HTMLSpanElement>('#peer-id');
 const frameRate = element<HTMLSpanElement>('#frame-rate');
-const log = element<HTMLOListElement>('#log');
+
+const BASE_STYLE: DrawingStyleExpression<ImageAnnotation> = (_annotation, state) => ({
+  fill: state.hovered ? 'rgba(180, 0, 60, 0.7)' : 'rgba(180, 0, 60, 0.5)',
+  stroke: '#ff0000',
+  strokeOpacity: 0.9,
+  strokeWidth: 3
+});
 
 const viewer = OpenSeadragon({
   element: element<HTMLDivElement>('#viewer'),
   tileSources: IMAGE,
+  crossOriginPolicy: 'Anonymous',
   showNavigationControl: false,
-  gestureSettingsMouse: { clickToZoom: false }
+  gestureSettingsMouse: { clickToZoom: false },
+  minZoomLevel: 0.1,
+  maxZoomLevel: 100
 });
 
-const annotator = createOpenSeadragonAnnotator(viewer, { multiSelect: true });
+const annotator = createOpenSeadragonAnnotator(viewer, {
+  drawingEnabled: false,
+  drawingMode: 'click',
+  multiSelect: true,
+  style: BASE_STYLE
+});
 
 /** Sync **/
 
@@ -49,63 +81,27 @@ let sync: MountedSync | undefined;
 
 const connect = () => {
   sync = mountBroadcastSync(annotator, { channel: CHANNEL });
-  peerId.textContent = sync.peerId.slice(0, 8);
+  peerId.textContent = `Peer ${sync.peerId.slice(0, 8)}`;
   toggleSync.textContent = 'Disconnect';
 };
 
 const disconnect = () => {
   sync?.unmount();
   sync = undefined;
-  peerId.textContent = 'offline';
+  peerId.textContent = 'Offline';
   toggleSync.textContent = 'Connect';
 };
 
-/** Event log **/
+/** Status **/
 
-const short = (id: string) => id.slice(0, 8);
-
-const write = (origin: string, text: string) => {
-  const item = document.createElement('li');
-  item.className = origin;
-  item.textContent = `${origin === 'REMOTE' ? '←' : '→'} ${text}`;
-  log.prepend(item);
-  while (log.childElementCount > 100) log.lastChild?.remove();
-};
-
-const writeAll = <T>(origin: string, label: string, items: T[], getId: (item: T) => string) => {
-  if (items.length > LOG_DETAIL_LIMIT)
-    write(origin, `${label} ${items.length.toLocaleString()} annotations`);
-  else
-    items.forEach(item => write(origin, `${label} ${short(getId(item))}`));
+const updateCount = () => {
+  annotationTotal.textContent = `${annotator.store.getAnnotations().length.toLocaleString()} annotations`;
 };
 
 // Observes the store directly, rather than using annotator.on(...): lifecycle
-// events only fire for local changes, so synced-in changes wouldn't show up.
-annotator.store.observe(({ origin, changes }) => {
-  const { created, updated, deleted, drafts } = changes;
-
-  writeAll(origin, 'created', created, a => a.id);
-  writeAll(origin, 'updated', updated, u => u.newValue.id);
-  writeAll(origin, 'deleted', deleted, a => a.id);
-
-  drafts.started.forEach(d => write(origin, `draft started ${short(d.draftId)}`));
-  drafts.completed.forEach(d => write(origin, `draft completed ${short(d.draftId)}`));
-  drafts.canceled.forEach(d => write(origin, `draft canceled ${short(d.draftId)}`));
-  drafts.promoted.forEach(p => write(origin, `draft promoted ${short(p.draft.draftId)}`));
-});
-
-/** Status **/
-
-const updateStatus = () => {
-  annotationTotal.textContent = `${annotator.store.getAnnotations().length.toLocaleString()} annotations`;
-  undo.disabled = !annotator.canUndo();
-  redo.disabled = !annotator.canRedo();
-  deleteSelected.disabled = annotator.getSelected().length === 0;
-};
-
-// Annotation changes only: draft updates fire on every pointer move
-annotator.store.observe(updateStatus, { scope: 'annotations' });
-annotator.on('selectionChanged', updateStatus);
+// events only fire for local changes, so synced-in changes wouldn't be counted.
+// Annotation changes only: draft updates fire on every pointer move.
+annotator.store.observe(updateCount, { scope: 'annotations' });
 
 let frames = 0;
 let lastReport = performance.now();
@@ -183,8 +179,9 @@ generate.addEventListener('click', async () => {
 });
 
 viewer.addHandler('open', () => {
-  status.value = 'Image ready';
-  generate.disabled = false;
+  status.value = '';
+  annotationControls.disabled = false;
+  syncControls.disabled = false;
 });
 
 viewer.addHandler('open-failed', event => {
@@ -193,27 +190,27 @@ viewer.addHandler('open-failed', event => {
 
 /** Controls **/
 
-tool.addEventListener('change', () => {
-  if (tool.value === 'select') {
-    annotator.setDrawingEnabled(false);
-  } else {
-    annotator.setDrawingTool(tool.value);
-    annotator.setDrawingEnabled(true);
-  }
-});
+const setDrawing = (enabled: boolean) => {
+  annotator.setDrawingEnabled(enabled);
+  moveOrDraw.dataset.mode = enabled ? 'draw' : 'move';
+  moveOrDraw.title = `Switch to ${enabled ? 'Move' : 'Draw'}`;
+  modeLabel.textContent = enabled ? 'Draw' : 'Move';
+};
 
-undo.addEventListener('click', () => annotator.undo());
-redo.addEventListener('click', () => annotator.redo());
+moveOrDraw.addEventListener('click', () => setDrawing(!annotator.isDrawingEnabled()));
 
-deleteSelected.addEventListener('click', () => {
-  annotator.getSelected().forEach(a => annotator.removeAnnotation(a.id));
-  annotator.cancelSelected();
-});
-
-clear.addEventListener('click', () => annotator.clearAnnotations());
+tools.addEventListener('change', event =>
+  annotator.setDrawingTool((event.target as HTMLInputElement).value));
 
 toggleSync.addEventListener('click', () => sync ? disconnect() : connect());
 
-annotator.setDrawingEnabled(false);
-updateStatus();
+clear.addEventListener('click', () => {
+  annotator.clearAnnotations();
+  status.value = '';
+});
+
+// Browsers may restore form state on reload: sync the annotator with the UI
+annotator.setDrawingTool(element<HTMLInputElement>('#tools input:checked').value);
+setDrawing(false);
+
 connect();
