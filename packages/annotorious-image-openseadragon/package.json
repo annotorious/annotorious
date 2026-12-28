@@ -40,6 +40,7 @@
     "@solidjs/vite-plugin": "^3.0.1",
     "@solidjs/web": "^2.0.5",
     "@types/rbush": "^4.0.0",
+    "lucide": "^1.96.0",
     "solid-js": "^2.0.5",
     "typescript": "^7.0.2",
     "vite": "^8.4.4",

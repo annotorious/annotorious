@@ -9,44 +9,55 @@
   <body>
     <main>
       <section class="toolbar" aria-label="Controls">
-        <div>
-          <label for="tool">Tool</label>
-          <select id="tool" disabled>
-            <option value="select">Select / edit</option>
-            <option value="rectangle">Box</option>
-            <option value="polygon">Polygon</option>
-            <option value="point">Point</option>
-          </select>
+        <fieldset id="annotation-controls" aria-label="Annotation controls" disabled>
+          <button id="move-or-draw" type="button" data-mode="move">
+            <i class="icon icon-move" data-lucide="move"></i>
+            <i class="icon icon-draw" data-lucide="pencil"></i>
+            <span id="mode-label">Move</span>
+          </button>
 
-          <label for="drawing-mode">Mode</label>
-          <select id="drawing-mode" disabled>
-            <option value="drag">Drag</option>
-            <option value="click">Click</option>
-          </select>
+          <div id="tools" class="segmented" role="radiogroup" aria-label="Drawing tool">
+            <label title="Rectangle">
+              <input type="radio" name="tool" value="rectangle" aria-label="Rectangle" checked />
+              <i class="icon" data-lucide="rectangle-horizontal"></i>
+            </label>
+            <label title="Polygon">
+              <input type="radio" name="tool" value="polygon" aria-label="Polygon" />
+              <i class="icon" data-lucide="pentagon"></i>
+            </label>
+            <label title="Point">
+              <input type="radio" name="tool" value="point" aria-label="Point" />
+              <i class="icon" data-lucide="circle-dot"></i>
+            </label>
+          </div>
 
-          <button id="undo" type="button" disabled>Undo</button>
-          <button id="redo" type="button" disabled>Redo</button>
-          <button id="delete-selected" type="button" disabled>Delete selected</button>
-          <button id="second-image" type="button" disabled>Add second image</button>
+          <span class="separator"></span>
 
-          <label for="annotation-count">Annotations</label>
-          <input id="annotation-count" type="number" min="0" max="100000" step="1000" value="10000" />
-          <button id="generate" type="button" disabled>Generate</button>
+          <button id="second-image" type="button">Add second image</button>
 
-          <output id="status" aria-live="polite">Loading image…</output>
-        </div>
+          <span class="separator"></span>
 
-        <div class="toolbar" aria-label="Viewer controls">
-          <span class="group-label">View</span>
-          <button id="rotate-left" type="button" title="Rotate 90° counter-clockwise">⟲ 90°</button>
-          <button id="rotate-right" type="button" title="Rotate 90° clockwise">⟳ 90°</button>
-          <label for="rotation">Rotation</label>
-          <input id="rotation" type="range" min="-180" max="180" step="1" value="0" />
+          <input id="annotation-count" type="number" min="0" max="500000" step="1000" value="10000" aria-label="Number of annotations to generate" />
+          <button id="generate" type="button">Generate annotations</button>
+        </fieldset>
+
+        <fieldset id="viewer-controls" aria-label="Viewer controls" disabled>
+          <button id="rotate-left" class="icon-only" type="button" title="Rotate 90° counter-clockwise" aria-label="Rotate 90° counter-clockwise">
+            <i class="icon" data-lucide="rotate-ccw"></i>
+          </button>
+          <button id="rotate-right" class="icon-only" type="button" title="Rotate 90° clockwise" aria-label="Rotate 90° clockwise">
+            <i class="icon" data-lucide="rotate-cw"></i>
+          </button>
+          <input id="rotation" type="range" min="-180" max="180" step="1" value="0" title="Free rotation" aria-label="Rotation" />
           <output id="rotation-value" for="rotation">0°</output>
-          <button id="flip" type="button" aria-pressed="false">Flip</button>
-          <button id="reset-view" type="button">Reset view</button>
-          <span id="drawer-info" class="hint"></span>
-        </div>
+
+          <span class="separator"></span>
+
+          <button id="flip" class="icon-only" type="button" title="Flip horizontally" aria-label="Flip horizontally" aria-pressed="false">
+            <i class="icon" data-lucide="triangles-centerline-dashed-vertical"></i>
+          </button>
+          <button id="reset" type="button" title="Reset view and clear all annotations">Reset</button>
+        </fieldset>
       </section>
 
       <section class="stage" aria-label="Deep zoom image viewer">
@@ -55,6 +66,7 @@
 
       <footer>
         <span id="annotation-total">0 annotations</span>
+        <output id="status" aria-live="polite">Loading image…</output>
         <span id="frame-rate">-- fps</span>
       </footer>
     </main>
