@@ -30,6 +30,11 @@
   pointer-events: all;
 }
 
+.a9s-osd-image-layer .a9s-outer {
+  stroke: rgba(0, 0, 0, 0.35);
+  stroke-width: 3px;
+}
+
 .a9s-osd-image-layer .a9s-inner {
   fill: rgba(255, 255, 255, 0.15);
   stroke: #fff;

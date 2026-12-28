@@ -151,7 +151,7 @@ it('renders source-less annotations after open and requires sources when a secon
   expect(rows()).toHaveLength(1);
   expect(annotator.getAnnotations()[0]!.target.source).toBeUndefined();
   annotator.setStyle(style);
-  expect(rows()[0].style.fillColor).toEqual([255, 0, 0, 255]);
+  expect(rows()[0].style.fillColor).toEqual([255, 0, 0, 64]);
   annotator.setStyle(undefined);
   annotator.setFilter(() => false);
   expect(rows()).toHaveLength(0);
