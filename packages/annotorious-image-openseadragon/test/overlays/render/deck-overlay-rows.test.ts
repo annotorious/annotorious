@@ -32,19 +32,19 @@ describe('render row manager', () => {
 
     const before = manager.layerData('image', 'c');
     expect(ids(before.pointChunks)).toEqual([['a', 'b'], ['c']]);
-    expect(before.pointHover).toEqual({ chunk: 1, index: 0 });
+    expect(before.hoveredPointChunks).toEqual([1]);
     const [beforeFirst, beforeSecond] = before.pointChunks;
 
     manager.write('b', 'image', () => pointRows('b', 20));
     const updated = manager.layerData('image', 'b');
     expect(updated.pointChunks[0]).not.toBe(beforeFirst);
     expect(updated.pointChunks[1]).toBe(beforeSecond);
-    expect(updated.pointHover).toEqual({ chunk: 0, index: 1 });
+    expect(updated.hoveredPointChunks).toEqual([0]);
 
     manager.remove('a');
     const remaining = manager.layerData('image', 'c');
     expect(ids(remaining.pointChunks)).toEqual([['c', 'b']]);
-    expect(remaining.pointHover).toEqual({ chunk: 0, index: 0 });
+    expect(remaining.hoveredPointChunks).toEqual([0]);
   });
 
   it('replaces geometry rows and moves drafts between sources', () => {
@@ -54,12 +54,12 @@ describe('render row manager', () => {
     const changed = manager.layerData(undefined, 'draft:d');
     expect(count(changed.pointChunks)).toBe(0);
     expect(count(changed.polygonChunks)).toBe(1);
-    expect(changed.pathHover).toEqual({ chunk: 0, index: 0 });
-    expect(changed.pointHover).toBeNull();
+    expect(changed.hoveredPathChunks).toEqual([0]);
+    expect(changed.hoveredPointChunks).toEqual([]);
 
     manager.write('draft:d', 'image', () => pointRows('draft:d'));
     expect(count(manager.layerData(undefined, 'draft:d').polygonChunks)).toBe(0);
-    expect(manager.layerData('image', 'draft:d').pointHover).toEqual({ chunk: 0, index: 0 });
+    expect(manager.layerData('image', 'draft:d').hoveredPointChunks).toEqual([0]);
     manager.remove('draft:d');
     expect(count(manager.layerData('image', 'draft:d').pointChunks)).toBe(0);
   });
@@ -71,8 +71,24 @@ describe('render row manager', () => {
     manager.clearSource('first');
 
     expect(count(manager.layerData('first', 'a').pointChunks)).toBe(0);
-    expect(manager.layerData('second', 'b').pointHover).toEqual({ chunk: 0, index: 0 });
+    expect(manager.layerData('second', 'b').hoveredPointChunks).toEqual([0]);
     manager.write('a', 'second', () => pointRows('a'));
-    expect(manager.layerData('second', 'a').pointHover).toEqual({ chunk: 0, index: 1 });
+    expect(manager.layerData('second', 'a').hoveredPointChunks).toEqual([0]);
+  });
+
+  it('reports every chunk that contains a part of the hovered annotation', () => {
+    const manager = createOverlayRows(2);
+    const bounds = { minX: 0, minY: 0, maxX: 10, maxY: 10 };
+    const polygon = { rings: [{ points: [[0, 0], [10, 0], [10, 10]] as [number, number][] }], bounds };
+
+    manager.write('a', 'image', () => rectangleRows('a'));
+    manager.write('m', 'image', () => createAnnotationRows('m', {
+      type: 'MULTIPOLYGON',
+      geometry: { polygons: [polygon, polygon], bounds }
+    }, resolveRenderStyle()));
+
+    const { hoveredPolygonChunks, hoveredPathChunks } = manager.layerData('image', 'm');
+    expect(hoveredPolygonChunks).toEqual([0, 1]);
+    expect(hoveredPathChunks).toEqual([0, 1]);
   });
 });

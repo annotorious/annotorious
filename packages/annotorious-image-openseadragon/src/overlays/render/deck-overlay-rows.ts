@@ -1,5 +1,5 @@
 import type { AnnotationRows, RenderRow } from './deck-overlay-utils';
-import { createRowStore, type RowLocation } from './row-store';
+import { createRowStore } from './row-store';
 
 interface SourceRows {
 
@@ -120,8 +120,9 @@ export const createOverlayRows = (chunkSize?: number) => {
     }
   }
 
-  const firstLocation = (ids: string[] | undefined, rows: SourceRows['points']): RowLocation | null =>
-    ids?.map(id => rows.locate(id)).find(location => location !== undefined) ?? null;
+  // An annotation can have multiple rows (e.g. MultiPolygons), possibly across chunks
+  const chunksOf = (ids: string[] | undefined, rows: SourceRows['points']): number[] =>
+    [...new Set(ids?.flatMap(id => rows.locate(id)?.chunk ?? []))];
 
   const layerData = (source: string | undefined, hoveredId: string | undefined) => {
     const rows = rowsFor(source);
@@ -132,9 +133,9 @@ export const createOverlayRows = (chunkSize?: number) => {
       polygonChunks: rows.polygons.chunks(),
       pathChunks: rows.paths.chunks(),
       pointChunks: rows.points.chunks(),
-      polygonHover: firstLocation(hoverRows?.polygons, rows.polygons),
-      pathHover: firstLocation(hoverRows?.paths, rows.paths),
-      pointHover: firstLocation(hoverRows?.points, rows.points)
+      hoveredPolygonChunks: chunksOf(hoverRows?.polygons, rows.polygons),
+      hoveredPathChunks: chunksOf(hoverRows?.paths, rows.paths),
+      hoveredPointChunks: chunksOf(hoverRows?.points, rows.points)
     };
   }
 

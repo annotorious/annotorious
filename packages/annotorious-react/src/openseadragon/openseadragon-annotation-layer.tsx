@@ -5,12 +5,13 @@ import {
   type DrawingStyleExpression, 
   type User 
 } from '@annotorious/core';
-import type { 
-  AnnotoriousImageOpts, 
-  DrawingTool, 
-  ImageAnnotation, 
-  RuntimeImageAnnotation, 
-  Shape 
+import { 
+  isTouch, 
+  type AnnotoriousImageOpts, 
+  type DrawingTool, 
+  type ImageAnnotation, 
+  type RuntimeImageAnnotation, 
+  type Shape 
 } from '@annotorious/core-image';
 import { createOpenSeadragonAnnotator, type OpenSeadragonAnnotator } from '@annotorious/openseadragon';
 import { useSyncAnnotations } from '../hooks/internal/use-sync-annotations';
@@ -92,11 +93,11 @@ export const OpenSeadragonAnnotationLayer = <I extends ImageAnnotation = ImageAn
   const { drawingEnabled, drawingMode, filter, style, tool, user, userSelectAction, visible } = props;
 
   useEffect(() => {
-    annotator?.setDrawingEnabled(drawingEnabled ?? true);
+    annotator?.setDrawingEnabled(drawingEnabled ?? false);
   }, [annotator, drawingEnabled]);
 
   useEffect(() => {
-    annotator?.setDrawingMode(drawingMode ?? 'drag');
+    annotator?.setDrawingMode(drawingMode ?? (isTouch ? 'drag' : 'click'));
   }, [annotator, drawingMode]);
 
   useEffect(() => {

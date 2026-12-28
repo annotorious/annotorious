@@ -91,13 +91,20 @@ describe('DeckGL selection rendering', () => {
       return layers?.find((layer: { id: string }) => layer.id === 'a9s-points-image-0')?.props.data ?? [];
     };
 
+    // Fill color of the first row as rendered, i.e. including the hover style
+    const hoveredFill = () => {
+      const layers = deck.setProps.mock.calls.at(-1)?.[0].layers;
+      const { data, getFillColor } = layers.find((layer: { id: string }) => layer.id === 'a9s-points-image-0').props;
+      return getFillColor(data[0]);
+    };
+
     expect(rows()[0]?.style.fillColor).toEqual([255, 0, 0, 64]);
     state.selection.clear();
     expect(rows()[0]?.style.fillColor).toEqual([0, 0, 255, 64]);
     state.hover.set('a');
     state.selection.setSelected('a', false);
     expect(rows()[0]?.style.fillColor).toEqual([255, 0, 0, 64]);
-    expect(deck.setProps.mock.calls.at(-1)?.[0].layers[0].props.highlightColor).toEqual([255, 0, 0, 64]);
+    expect(hoveredFill()).toEqual([255, 0, 0, 64]);
 
     state.selection.setSelected('a', true);
     expect(rows()).toHaveLength(0);
@@ -124,12 +131,18 @@ describe('DeckGL selection rendering', () => {
     style = { fill: '#00ff00' };
     overlay.setStyle();
     expect(rows()[0]?.style.fillColor).toEqual([0, 255, 0, 64]);
-    expect(deck.setProps.mock.calls.at(-1)?.[0].layers[0].props.highlightColor).toEqual([0, 255, 0, 64]);
+    expect(hoveredFill()).toEqual([0, 255, 0, 64]);
 
     style = (_annotation, state) => ({ fill: state.hovered ? '#ff0000' : '#0000ff' });
     overlay.setStyle();
     expect(rows()[0]?.style.fillColor).toEqual([0, 0, 255, 64]);
-    expect(deck.setProps.mock.calls.at(-1)?.[0].layers[0].props.highlightColor).toEqual([255, 0, 0, 64]);
+    expect(hoveredFill()).toEqual([255, 0, 0, 64]);
+
+    style = (annotation, state) => ({ fill: state.hovered && annotation.bodies.length > 0 ? '#ff0000' : '#0000ff' });
+    overlay.setStyle();
+    expect(hoveredFill()).toEqual([0, 0, 255, 64]);
+    store.updateAnnotation({ ...annotation, bodies: [{ id: 'b', annotationId: 'a' }] });
+    expect(hoveredFill()).toEqual([255, 0, 0, 64]);
 
     filter = () => false;
     overlay.setFilter();

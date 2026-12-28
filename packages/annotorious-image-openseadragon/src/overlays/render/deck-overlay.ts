@@ -5,10 +5,10 @@ import { getEditor, isImageAnnotationTarget } from '@annotorious/core-image';
 import type { AnnotationIndexes, ImageRegistry } from '../../state';
 import { getImageToViewportTransform, getViewportOrientationMatrix } from '../../utils';
 import { OrientedOrthographicView } from './oriented-orthographic-view';
-import { buildDeckLayers } from './build-deck-layers';
+import { buildDeckLayers, type HoveredAnnotation } from './build-deck-layers';
 import { createOverlayRows } from './deck-overlay-rows';
 import { createAnnotationRows, resolveRenderStyle } from './deck-overlay-utils';
-import type { AnnotationRows, RenderStyle } from './deck-overlay-utils';
+import type { AnnotationRows } from './deck-overlay-utils';
 import type {
   AnnotationFilter,
   AnnotationState,
@@ -69,7 +69,7 @@ export const createDeckOverlay = <E>(
   let editableIds = new Set<string>();
 
   let hoveredId: string | undefined;
-  let hoveredStyle: RenderStyle | undefined;
+  let hovered: HoveredAnnotation | undefined;
 
   let destroyed = false;
 
@@ -238,7 +238,7 @@ export const createDeckOverlay = <E>(
         source,
         ...rowManager.layerData(source, hoveredId),
         modelMatrix,
-        hoverStyle: hoveredStyle
+        hovered
       });
     });
 
@@ -265,6 +265,10 @@ export const createDeckOverlay = <E>(
     drafts.started.forEach(writeDraft);
     drafts.updated.forEach(({ newValue }) => writeDraft(newValue));
     ([...drafts.canceled, ...drafts.promoted.map(d => d.draft)]).forEach(removeDraft);
+
+    // The style may depend on annotation content
+    if (annotations.updated.some(({ newValue }) => newValue.id === hoveredId))
+      updateHoveredStyle();
 
     submitLayers();
   }
@@ -293,8 +297,8 @@ export const createDeckOverlay = <E>(
 
   const updateHoveredStyle = () => {
     const annotation = hoveredId ? store.getAnnotation(hoveredId) : undefined;
-    hoveredStyle = annotation
-      ? resolveRenderStyle(styleFor(annotation, true))
+    hovered = annotation
+      ? { annotationId: annotation.id, style: resolveRenderStyle(styleFor(annotation, true)) }
       : undefined;
   }
 
