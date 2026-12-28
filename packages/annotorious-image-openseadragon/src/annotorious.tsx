@@ -176,6 +176,15 @@ export const createOpenSeadragonAnnotator = <
 
   const unsubscribeNavigation = state.selection.subscribe(updateMouseNavigation);
 
+  let isVisible = true;
+
+  // Show a pointer cursor over annotations, except while drawing. The class goes on
+  // `viewer.canvas` because the host app owns (and may re-render) `viewer.element`.
+  const updateHoverClass = () => viewer.canvas.classList.toggle('a9s-hover',
+    isVisible && !settings.drawing.current.enabled && state.hover.current !== null);
+
+  const unsubscribeHover = state.hover.subscribe(updateHoverClass);
+
   const keyboardEvents = attachKeyboardEvents(viewer.element, state.selection, undoStack, opts.undoRedoKeys);
 
   const pointerEvents = attachPointerEvents(viewer, store, state, registry, imageIndexes, {
@@ -231,6 +240,7 @@ export const createOpenSeadragonAnnotator = <
       state.selection.clear();
     }
     updateMouseNavigation();
+    updateHoverClass();
   }
 
   const setDrawingMode = (mode: DrawingMode) => {
@@ -259,6 +269,8 @@ export const createOpenSeadragonAnnotator = <
   }
 
   const setVisible = (visible: boolean) => {
+    isVisible = visible;
+    updateHoverClass();
     deckOverlay.setVisible(visible);
     annotationContainer.style.display = visible ? '' : 'none';
   }
@@ -275,6 +287,7 @@ export const createOpenSeadragonAnnotator = <
     lifecycle.destroy();
     undoStack.destroy();
     unsubscribeNavigation();
+    unsubscribeHover();
     viewer.setMouseNavEnabled(true);
     state.destroy();
   }
