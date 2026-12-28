@@ -38,8 +38,7 @@ import {
   buildAnnotationIndexes,
   buildAnnotatorSettings,
   buildImageRegistry,
-  isSourceLessDraft,
-  type ImageRegistry
+  isSourceLessDraft
 } from './state';
 
 import '@annotorious/core-image/style.css';
