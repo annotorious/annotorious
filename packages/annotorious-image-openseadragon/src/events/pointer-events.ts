@@ -1,8 +1,8 @@
 import type OpenSeadragon from 'openseadragon';
 import { UserSelectAction } from '@annotorious/core';
 import type { AnnotationFilter, AnnotationStateStore, RuntimeDraftAnnotation } from '@annotorious/core';
-import type { AnnotationIndexes, ImageRegistry } from './state';
-import { updateSelection } from './utils/selection-utils';
+import type { AnnotationIndexes, ImageRegistry } from '../state';
+import { updateSelection } from '../utils/selection-utils';
 import type {
   DrawingMode,
   ImageAnnotationStore,
@@ -13,7 +13,7 @@ import {
   getImageScreenLayout, 
   clientToScreenPoint, 
   screenToImagePoint
-} from './utils/viewer-utils';
+} from '../utils/viewer-utils';
 
 const CLICK_THRESHOLD_PX = 5;
 

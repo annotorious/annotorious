@@ -187,9 +187,7 @@ Hooks now **must** be used inside `<Annotorious>`. v3 returned empty values outs
 | `useAnnotationStore()` | – | Removed, see below |
 | `useAnnotatorUser()` | – | Removed, see below |
 | `useAnnotationSelectAction(id)` | `useAnnotationState(id).selectAction` | See below |
-| `useViewportState(debounce?)` | – | `useViewportState(debounce?)` |
-
-<!-- TODO: useViewportState will be replaced by useViewportAnnotations, once annotators expose viewport state -->
+| `useViewportState(debounce?)` | `useViewportAnnotations(debounce?)` | Renamed. Returns annotations in the annotator's external format |
 
 #### `useAnnotationStore` removed
 

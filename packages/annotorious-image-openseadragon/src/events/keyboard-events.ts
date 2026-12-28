@@ -1,7 +1,7 @@
 import type { SelectionState, UndoStack } from '@annotorious/core';
 import type { RuntimeImageAnnotation } from '@annotorious/core-image';
 
-export const attachKeyboardCommands = <E>(
+export const attachKeyboardEvents = <E>(
   container: HTMLElement,
   selection: Pick<SelectionState<RuntimeImageAnnotation, E>, 'isEmpty' | 'clear'>,
   undoStack: Pick<UndoStack<RuntimeImageAnnotation>, 'undo' | 'redo'>,

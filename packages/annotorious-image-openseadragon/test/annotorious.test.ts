@@ -77,6 +77,7 @@ it('renders source-less annotations after open and requires sources when a secon
     },
     element: new EventTarget(),
     viewport: {
+      getBounds: () => ({ getBoundingBox: () => ({ x: 0, y: 0, width: 100, height: 100 }) }),
       getBoundsNoRotate: () => ({ width: 100 }),
       getFlip: () => false,
       getRotation: () => 0,
@@ -93,6 +94,7 @@ it('renders source-less annotations after open and requires sources when a secon
     viewer,
     getRotation: () => 0,
     imageToViewportCoordinates: (point: OpenSeadragon.Point) => point,
+    viewportToImageRectangle: (rect: OpenSeadragon.Rect) => rect,
     imageToViewportRectangle: vi.fn(() => ({ getCenter: () => ({ x: 10, y: 10 }) })),
     addHandler: vi.fn(),
     removeHandler: vi.fn()

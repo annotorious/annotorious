@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { attachKeyboardCommands } from '../src/keyboard-commands';
+import { attachKeyboardEvents } from '../../src/events/keyboard-events';
 
 class EditableElement {
 
@@ -34,7 +34,7 @@ const setup = (userAgent: string, undoRedoKeys = true) => {
   const viewer = new EventTarget();
   const selection = { isEmpty: vi.fn(() => false), clear: vi.fn() };
   const undoStack = { undo: vi.fn(), redo: vi.fn() };
-  const keyboard = attachKeyboardCommands(viewer as HTMLElement, selection, undoStack, undoRedoKeys);
+  const keyboard = attachKeyboardEvents(viewer as HTMLElement, selection, undoStack, undoRedoKeys);
   return { viewer, selection, undoStack, keyboard };
 };
 

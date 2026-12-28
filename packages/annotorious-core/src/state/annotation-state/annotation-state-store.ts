@@ -1,6 +1,7 @@
 import type { AnnotationStore } from '../annotation-store';
 import { createCustomState, type CustomState, type CustomStateChange } from './create-custom-state';
 import { createHoverState, type HoverState } from './create-hover-state';
+import { createViewportState, type ViewportState } from './create-viewport-state';
 import type { 
   Annotation, 
   AnnotationState,  
@@ -41,6 +42,8 @@ export interface AnnotationStateStore<
 
   custom: CustomState<C>;
 
+  viewport: ViewportState;
+
   get(id: string): AnnotationState<C>;
 
   subscribe(listener: (change: AnnotatorStateChange<C>) => void): () => void;
@@ -66,6 +69,8 @@ export const createAnnotationStateStore = <
 
   const custom = createCustomState<I, C>(store);
 
+  const viewport = createViewportState();
+
   let destroyed = false;
 
   const subscriptions = new Set<() => void>();
@@ -82,6 +87,9 @@ export const createAnnotationStateStore = <
     const unsubscribeCustom = custom.listen(change =>
       listener({ type: 'custom', ...change }));
 
+    const unsubscribeViewport = viewport.listen(
+      inViewport => listener({ type: 'viewport', inViewport }));
+
     const unsubscribe = () => {
       if (!subscriptions.delete(unsubscribe))
         return;
@@ -89,6 +97,7 @@ export const createAnnotationStateStore = <
       unsubscribeHover();
       unsubscribeSelection();
       unsubscribeCustom();
+      unsubscribeViewport();
     }
 
     subscriptions.add(unsubscribe);
@@ -122,6 +131,7 @@ export const createAnnotationStateStore = <
     hover,
     selection,
     custom,
+    viewport,
     get,
     subscribe,
     destroy
