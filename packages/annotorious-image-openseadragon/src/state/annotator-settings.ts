@@ -78,6 +78,7 @@ export const buildAnnotatorSettings = ({
   };
 
   return {
+    get current() { return values.get(); },
     subscribe: values.subscribe.bind(values),
     drawing: {
       get current() { return values.get().drawing; },

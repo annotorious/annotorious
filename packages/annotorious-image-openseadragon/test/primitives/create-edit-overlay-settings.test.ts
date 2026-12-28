@@ -51,3 +51,40 @@ it('updates the overlay view without remounting the tool for unrelated changes',
   view.dispose();
   await vi.waitFor(() => expect(unsubscribe).toHaveBeenCalledOnce());
 });
+
+it('applies settings changes on a synchronous flush', () => {
+  const settings = buildAnnotatorSettings({
+    draftPromotion: 'auto',
+    drawingEnabled: false,
+    drawingMode: 'drag',
+    style: undefined
+  });
+
+  const view = createRoot(dispose => ({ ...createEditOverlaySettings(settings), dispose }));
+  flush();
+  expect(view.drawing.tool()).toBe('rectangle');
+
+  // No awaits: each change must be visible right after flush()
+  settings.drawing.setTool('polygon');
+  flush();
+  expect(view.drawing.tool()).toBe('polygon');
+
+  settings.drawing.setMode('click');
+  flush();
+  expect(view.drawing.mode()).toBe('click');
+
+  settings.drawing.setEnabled(true);
+  flush();
+  expect(view.drawing.enabled()).toBe(true);
+
+  settings.drawing.cancel();
+  flush();
+  expect(view.drawing.cancelVersion()).toBe(1);
+
+  const style = { fill: '#ff0000' } as const;
+  settings.setStyle(style);
+  flush();
+  expect(view.style()).toBe(style);
+
+  view.dispose();
+});
