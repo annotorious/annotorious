@@ -124,7 +124,6 @@ export const createImageAnnotator = <
     store,
     state,
     undoStack,
-    undefined,
     adapter
   );
 

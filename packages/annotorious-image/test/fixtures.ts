@@ -67,18 +67,34 @@ export const teardown = () => {
   active.forEach(anno => anno.destroy());
   active.clear();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
   document.body.innerHTML = '';
 }
 
 /** Waits for lifecycle events, which are emitted asynchronously **/
 export const tick = () => new Promise(resolve => setTimeout(resolve, 10));
 
-export const setup = <I extends ImageAnnotation = ImageAnnotation, E = I>(opts: AnnotoriousImageOpts<I, E> = {}) => {
+interface SetupOptions {
+
+  /** Set to false to create the annotator before the image has loaded **/
+  loaded?: boolean;
+
+}
+
+export const setup = <I extends ImageAnnotation = ImageAnnotation, E = I>(
+  opts: AnnotoriousImageOpts<I, E> = {},
+  { loaded = true }: SetupOptions = {}
+) => {
   document.body.innerHTML = '<main><p>before</p><img id="image" alt="test"><p>after</p></main>';
 
   const img = document.getElementById('image') as HTMLImageElement;
-  Object.defineProperty(img, 'naturalWidth', { configurable: true, value: IMAGE_SIZE.width });
-  Object.defineProperty(img, 'naturalHeight', { configurable: true, value: IMAGE_SIZE.height });
+
+  const setNaturalSize = ({ width, height }: typeof IMAGE_SIZE) => {
+    Object.defineProperty(img, 'naturalWidth', { configurable: true, value: width });
+    Object.defineProperty(img, 'naturalHeight', { configurable: true, value: height });
+  }
+
+  if (loaded) setNaturalSize(IMAGE_SIZE);
 
   vi.spyOn(SVGSVGElement.prototype, 'getBoundingClientRect').mockReturnValue({
     x: 0, y: 0, left: 0, top: 0, right: IMAGE_SIZE.width * SCALE, bottom: IMAGE_SIZE.height * SCALE,
@@ -90,6 +106,13 @@ export const setup = <I extends ImageAnnotation = ImageAnnotation, E = I>(opts: 
   flush();
 
   const svg = anno.element.querySelector('svg.a9s-annotationlayer') as SVGSVGElement;
+
+  /** Simulates the image (re-)loading with the given natural size **/
+  const load = (size = IMAGE_SIZE) => {
+    setNaturalSize(size);
+    img.dispatchEvent(new Event('load'));
+    flush();
+  }
 
   /** Dispatches a pointer event at the given image coordinates **/
   const pointer = (
@@ -141,5 +164,5 @@ export const setup = <I extends ImageAnnotation = ImageAnnotation, E = I>(opts: 
 
   const editors = () => [...svg.querySelectorAll('.a9s-editor')];
 
-  return { anno, img, svg, pointer, click, drag, key, shapes, shape, editors };
+  return { anno, img, svg, load, pointer, click, drag, key, shapes, shape, editors };
 }

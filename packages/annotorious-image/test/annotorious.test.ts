@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { flush } from 'solid-js';
 import { Origin, UserSelectAction, W3CImageFormat, type RectangleGeometry, type W3CImageAnnotation } from '../src';
-import { ALL_SHAPES, annotation, point, rect, setup, teardown, tick } from './fixtures';
+import { ALL_SHAPES, annotation, point, rect, SCALE, setup, teardown, tick } from './fixtures';
 
 afterEach(teardown);
 
@@ -76,15 +76,67 @@ describe('createImageAnnotator', () => {
       expect(onClick.mock.calls[0]![0]).toMatchObject({ id: 'w3c-1', type: 'Annotation' });
     });
 
-    it('updates the coordinate space when the image loads', () => {
-      const { img, svg } = setup();
+    it('emits lifecycle events in the format of the adapter', async () => {
+      const { anno, drag } = setup({ adapter: W3CImageFormat('https://example.com/image.jpg') });
 
-      Object.defineProperty(img, 'naturalWidth', { configurable: true, value: 1280 });
-      Object.defineProperty(img, 'naturalHeight', { configurable: true, value: 800 });
-      img.dispatchEvent(new Event('load'));
-      flush();
+      const onCreate = vi.fn();
+      anno.on('createAnnotation', onCreate);
+
+      drag([100, 100], [300, 200]);
+      await tick();
+
+      expect(onCreate).toHaveBeenCalledOnce();
+      expect(onCreate.mock.calls[0]![0]).toMatchObject({
+        type: 'Annotation',
+        target: {
+          source: 'https://example.com/image.jpg',
+          selector: { type: 'FragmentSelector' }
+        }
+      });
+    });
+
+    it('updates the coordinate space when the image loads', () => {
+      const { load, svg } = setup();
+
+      load({ width: 1280, height: 800 });
 
       expect(svg.getAttribute('viewBox')).toBe('0 0 1280 800');
+    });
+
+    // Regression test: in v3, handles had zero radius if the image was resized
+    // before it had loaded, because loading didn't update the scale (#602)
+    it('sizes editor handles correctly if the image loads after init', () => {
+      let onResize!: () => void;
+
+      vi.stubGlobal('ResizeObserver', class {
+        constructor(callback: () => void) { onResize = callback; }
+        observe() {}
+        disconnect() {}
+      });
+
+      const { anno, load, svg } = setup({}, { loaded: false });
+
+      const handleRadii = () => [...svg.querySelectorAll('.a9s-handle-dot')]
+        .map(handle => Number(handle.getAttribute('r')));
+
+      anno.setAnnotations([A]);
+      anno.setSelected('a');
+
+      // Browsers may lay out the image before it has loaded...
+      onResize();
+      flush();
+
+      expect(svg.getAttribute('viewBox')).toBe('0 0 0 0');
+
+      const before = handleRadii();
+      expect(before.length).toBeGreaterThan(0);
+      expect(before.every(r => r > 0 && Number.isFinite(r))).toBe(true);
+
+      // ...in which case there is no further resize after loading
+      load();
+
+      expect(svg.getAttribute('viewBox')).toBe('0 0 640 400');
+      expect(handleRadii()).toEqual(before.map(r => r / SCALE));
     });
 
   });
