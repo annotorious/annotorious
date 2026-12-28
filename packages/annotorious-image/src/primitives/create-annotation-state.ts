@@ -18,7 +18,7 @@ const syncKeys = (draft: Record<string, true>, ids: Iterable<string>) => {
  * by annotation ID, so that a hover or selection change only notifies the
  * annotations whose state actually flipped, not every rendered annotation.
  */
-export const createAnnotationFlags = <E,>(
+export const createAnnotationState = <E,>(
   state: Pick<AnnotationStateStore<RuntimeImageAnnotation, E>, 'hover' | 'selection'>
 ) => {
   const selected = createSelection(state);
@@ -37,14 +37,10 @@ export const createAnnotationFlags = <E,>(
     syncKeys(draft, id ? [id] : []);
   }, {});
 
-  const isSelected = (id: string) => Boolean(selectedById[id]);
-
-  const isHovered = (id: string) => Boolean(hoveredById[id]);
-
   const get = (id: string): AnnotationState => ({
-    selected: isSelected(id),
-    hovered: isHovered(id)
+    selected: Boolean(selectedById[id]),
+    hovered: Boolean(hoveredById[id])
   });
 
-  return { get, hovered, isHovered, isSelected, selected };
+  return { get, hovered, selected };
 }

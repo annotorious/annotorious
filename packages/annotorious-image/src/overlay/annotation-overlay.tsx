@@ -19,7 +19,7 @@ import { AnnotationShape, DraftShape } from './shapes';
 import { SelectionLayer } from './selection-layer';
 import { CLICK_THRESHOLD_PX, createLayerPointerHandlers } from '../events/pointer-events';
 import {
-  createAnnotationFlags,
+  createAnnotationState,
   createAnnotationList,
   createDraftList,
   createImageLayout,
@@ -57,7 +57,7 @@ export const AnnotationOverlay = <E,>(props: AnnotationOverlayProps<E>) => {
 
   const { size, scale } = createImageLayout(props.image, svg);
 
-  const flags = createAnnotationFlags(props.state);
+  const annotationState = createAnnotationState(props.state);
 
   const annotations = createAnnotationList(props.store);
 
@@ -72,7 +72,7 @@ export const AnnotationOverlay = <E,>(props: AnnotationOverlayProps<E>) => {
   // With multi-select enabled, multiple selected annotations get one shared
   // highlight instead of individual editors
   const isMultiSelection = createMemo(() =>
-    settings.multiSelect() && flags.selected().length > 1);
+    settings.multiSelect() && annotationState.selected().length > 1);
 
   const editors = createMemo<AnnotationEditorEntry[]>(() => {
     // Re-resolve when editors get registered through the annotator
@@ -105,7 +105,7 @@ export const AnnotationOverlay = <E,>(props: AnnotationOverlayProps<E>) => {
   const multiSelected = createMemo(() => {
     if (!isMultiSelection()) return [];
 
-    const ids = new Set(flags.selected().map(({ id }) => id));
+    const ids = new Set(annotationState.selected().map(({ id }) => id));
     const filter = settings.filter();
 
     return annotations().filter(annotation =>
@@ -184,8 +184,8 @@ export const AnnotationOverlay = <E,>(props: AnnotationOverlayProps<E>) => {
 
   // Show a pointer cursor only if a click would select the hovered annotation
   const isHoverSelectable = createMemo(() => {
-    const id = flags.hovered();
-    if (!id || (settings.modalSelect() && flags.selected().length > 0)) return false;
+    const id = annotationState.hovered();
+    if (!id || (settings.modalSelect() && annotationState.selected().length > 0)) return false;
 
     const annotation = props.store.getAnnotation(id);
     return annotation
@@ -243,7 +243,7 @@ export const AnnotationOverlay = <E,>(props: AnnotationOverlayProps<E>) => {
           {annotation => (
             <AnnotationShape
               annotation={annotation()}
-              state={flags.get(annotation().id)}
+              state={annotationState.get(annotation().id)}
               style={settings.style()}
               viewportScale={scale()} />
           )}
