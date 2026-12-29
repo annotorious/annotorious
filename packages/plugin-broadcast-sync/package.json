@@ -54,8 +54,8 @@
     "@annotorious/openseadragon": "^4.0.0-preview.1",
     "lucide": "^1.96.0",
     "openseadragon": "^6.1.1",
-    "typescript": "^7.0.2",
-    "vite": "^8.4.4",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
     "vitest": "^5.1.2"
   }
 }
