@@ -1,5 +1,9 @@
 import { render } from '@solidjs/web';
 import type { Component } from 'solid-js';
+import { attachKeyboardCommands } from './events/keyboard-events';
+import { AnnotationOverlay } from './overlay';
+import { buildAnnotatorSettings } from './state';
+import { resolveImage, wrapImage, type AnnotatableImage } from './utils';
 import {
   createAnnotationStateStore,
   createBaseAnnotator,
@@ -33,10 +37,6 @@ import {
   type Shape,
   type ShapeType
 } from '@annotorious/core-image';
-import { attachKeyboardCommands } from './events/keyboard-events';
-import { AnnotationOverlay } from './overlay';
-import { buildAnnotatorSettings } from './state';
-import { resolveImage, wrapImage, type AnnotatableImage } from './utils';
 
 import '@annotorious/core-image/style.css';
 import './annotorious.css';
