@@ -1,7 +1,12 @@
-// A click that should add to / toggle the selection rather than replace it
+/** A click that should add to / toggle the selection rather than replace it **/
 export const isMultiSelectClick = (event: PointerEvent, multiSelect?: boolean) =>
   Boolean(multiSelect) && (event.shiftKey || event.ctrlKey || event.metaKey);
 
+/**
+ * Computes the next selection after the user clicked an annotation (or empty
+ * space, if id is undefined). Returns undefined if the selection should stay
+ * as it is.
+ */
 export const updateSelection = (
   id: string | undefined,
   event: PointerEvent,

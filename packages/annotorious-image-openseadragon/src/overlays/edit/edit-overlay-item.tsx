@@ -1,8 +1,15 @@
 import type OpenSeadragon from 'openseadragon';
-import { createSelection, EditorMount, getTool, ToolMount } from '@annotorious/core-image';
+import { applyModified } from '@annotorious/core';
 import { buildToolEventListener } from './tool-event-listener';
-import { isMultiSelectClick, updateSelection } from '../../utils';
 import type { ImageRegistry, RegisteredImage } from '../../state';
+import {
+  createSelection,
+  EditorMount,
+  getTool,
+  isMultiSelectClick,
+  ToolMount,
+  updateSelection
+} from '@annotorious/core-image';
 import { 
   createMemo, 
   createSignal, 
@@ -20,8 +27,7 @@ import type {
   ImageAnnotationStore,
   AnnotationEditorEntry,
   RuntimeImageAnnotation,
-  RuntimeImageAnnotationTarget,
-  Shape
+  RuntimeImageAnnotationTarget
 } from '@annotorious/core-image';
 import { 
   convertShapeToImage, 
@@ -97,7 +103,7 @@ export const EditOverlayItem = <E,>(props: EditOverlayItemProps<E>) => {
 
   let editStart: {
     annotationId: string;
-    selector: Shape;
+    target: RuntimeImageAnnotationTarget;
     handle?: string;
     x: number;
     y: number;
@@ -106,7 +112,7 @@ export const EditOverlayItem = <E,>(props: EditOverlayItemProps<E>) => {
   const onGrabEditor = (event: PointerEvent, annotation: RuntimeImageAnnotation, handle?: string) => {
     editStart = {
       annotationId: annotation.id,
-      selector: annotation.target.selector,
+      target: annotation.target,
       x: event.clientX,
       y: event.clientY,
       ...(handle === undefined ? {} : { handle })
@@ -145,10 +151,11 @@ export const EditOverlayItem = <E,>(props: EditOverlayItemProps<E>) => {
     const { x: width, y: height } = image.getContentSize();
 
     if (event.type === 'pointercancel' || !shapeIntersectsRect(selector, width, height)) {
-      if (annotation.target.selector !== start.selector)
-        props.store.updateTarget({ ...annotation.target, selector: start.selector });
+      // Restore the full target, so that a reverted edit doesn't count as a modification
+      if (annotation.target.selector !== start.target.selector)
+        props.store.updateTarget(start.target);
     } else if (nextSource !== props.image.source && nextSource !== undefined) {
-      props.store.updateTarget({ ...annotation.target, source: nextSource, selector });
+      onChangeTarget({ ...annotation.target, source: nextSource, selector });
     }
 
     // Editors only exist for a single selection: only a modifier-click changes it
@@ -159,8 +166,8 @@ export const EditOverlayItem = <E,>(props: EditOverlayItemProps<E>) => {
     }
   }
 
-  const updateAnnotation = (target: RuntimeImageAnnotationTarget) =>
-    props.store.updateTarget(target);
+  const onChangeTarget = (target: RuntimeImageAnnotationTarget) =>
+    props.store.updateTarget(applyModified(target, props.currentUser));
 
   return (
     <svg
@@ -207,7 +214,7 @@ export const EditOverlayItem = <E,>(props: EditOverlayItemProps<E>) => {
               {...(props.style === undefined ? {} : { style: props.style })}
               onGrab={(event, handle) => onGrabEditor(event, item().annotation, handle)}
               onRelease={onReleaseEditor}
-              onChange={updateAnnotation} />
+              onChange={onChangeTarget} />
           )}
         </For>
       </Show>

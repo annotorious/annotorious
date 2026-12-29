@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Annotorious | Image Playground</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <main>
+      <section class="toolbar" aria-label="Controls">
+        <fieldset id="annotation-controls" aria-label="Annotation controls" disabled>
+          <div id="tools" class="segmented" role="radiogroup" aria-label="Drawing tool">
+            <label title="Rectangle">
+              <input type="radio" name="tool" value="rectangle" aria-label="Rectangle" checked />
+              <i class="icon" data-lucide="rectangle-horizontal"></i>
+            </label>
+            <label title="Polygon">
+              <input type="radio" name="tool" value="polygon" aria-label="Polygon" />
+              <i class="icon" data-lucide="pentagon"></i>
+            </label>
+            <label title="Point">
+              <input type="radio" name="tool" value="point" aria-label="Point" />
+              <i class="icon" data-lucide="circle-dot"></i>
+            </label>
+          </div>
+
+          <span class="separator"></span>
+
+          <button id="undo" class="icon-only" type="button" title="Undo" aria-label="Undo" disabled>
+            <i class="icon" data-lucide="undo-2"></i>
+          </button>
+          <button id="redo" class="icon-only" type="button" title="Redo" aria-label="Redo" disabled>
+            <i class="icon" data-lucide="redo-2"></i>
+          </button>
+          <button id="delete-selected" class="icon-only" type="button" title="Delete selected" aria-label="Delete selected" disabled>
+            <i class="icon" data-lucide="trash-2"></i>
+          </button>
+
+          <span class="separator"></span>
+
+          <input id="annotation-count" type="number" min="0" max="10000" step="100" value="500" aria-label="Number of annotations to generate" />
+          <button id="generate" type="button">Generate annotations</button>
+        </fieldset>
+
+        <fieldset id="view-controls" aria-label="View controls" disabled>
+          <button id="visible" class="icon-only" type="button" title="Show annotations" aria-label="Show annotations" aria-pressed="true">
+            <i class="icon" data-lucide="eye"></i>
+          </button>
+          <input id="size" type="range" min="0.5" max="2" step="0.05" value="1" title="Image size" aria-label="Image size" />
+          <output id="size-value" for="size">100%</output>
+
+          <span class="separator"></span>
+
+          <button id="clear" type="button">Clear all</button>
+        </fieldset>
+      </section>
+
+      <section class="stage" aria-label="Image annotation area">
+        <div id="viewer">
+          <img id="image" src="./hallstatt-640px.jpg" alt="Hallstatt, Austria" />
+        </div>
+      </section>
+
+      <footer>
+        <span id="annotation-total">0 annotations</span>
+        <output id="status" aria-live="polite">Loading image…</output>
+        <span id="selection-total">0 selected</span>
+      </footer>
+    </main>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

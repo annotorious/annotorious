@@ -18,6 +18,8 @@ Most applications only need to touch a few places. At a glance:
 | [User model](#user-model) | `isGuest` removed, optional `type` added | you use `User.isGuest` |
 | [TypeScript types](#typescript-types) | `Annotation` type is now enforced on all relevant API methods | you use TypeScript and customize your annotation data |
 | [Store observation](#store-observation-and-drafts) | Change events include `drafts`; new `scope` option; `state` removed | you observe the internal store |
+| [Store methods](#store-methods) | `all()`, `syncAnnotations()` and the `bulk…` methods renamed; `annotation` field on bodies and targets renamed to `annotationId`; annotation IDs can no longer be changed | you use the internal store directly |
+| [Updating targets](#updating-targets) | `store.updateTarget()` replaces the target instead of merging | you call this method, or its bulk version, with incomplete targets |
 | [Promoting drafts](#promoting-drafts) | New, opt-in: control when drafts become annotations | nothing to do. Only relevant if you want to manage the draft lifecycle yourself |
 
 ## Upgrading
@@ -236,7 +238,90 @@ store.observe(onChange, { scope: 'annotations' });
 
 The `state` field, which returned all annotations in the store at the time, was removed from the `StoreChangeEvent`.
 
-**How to migrate:** if you need to access the current annotations at the time the event handler gets called, use `store.all()` inside the handler.
+**How to migrate:** if you need to access the current annotations at the time the event handler gets called, use `store.getAnnotations()` inside the handler.
+
+### Store methods
+
+#### Renamed methods
+
+Several store methods have new names. Methods not listed here have kept theirs.
+
+| v3 | v4 |
+| --- | --- |
+| `all()` | `getAnnotations()` |
+| `syncAnnotations(annotations)` | `replaceAnnotations(annotations)` |
+| `bulkAddAnnotations(annotations)` | `replaceAnnotations(annotations)` |
+| `bulkAddAnnotations(annotations, false)` | `upsertAnnotations(annotations)` |
+| `bulkUpsertAnnotations(annotations)` | `upsertAnnotations(annotations)` |
+| `bulkUpdateAnnotations(annotations)` | `updateAnnotations(annotations)` |
+| `bulkDeleteAnnotations(annotationsOrIds)` | `deleteAnnotations(ids)` |
+| `bulkUpdateBodies(bodies)` | `updateBodies(bodies)` |
+| `bulkDeleteBodies(bodies)` | `deleteBodies(bodies)` |
+| `bulkUpdateTargets(targets)` | `updateTargets(targets)` |
+
+**How to migrate:** Rename the method calls. In addition, some methods are stricter about their arguments than before:
+
+- `deleteAnnotation()` and `deleteAnnotations()` only accept annotation IDs, no longer annotation objects.
+- `updateAnnotation()` no longer accepts the old ID as a separate first argument. See [below](#annotation-ids-can-no-longer-be-changed).
+
+#### Annotation IDs can no longer be changed
+
+In v3, `store.updateAnnotation(oldId, annotation)` could change the ID of an existing annotation, for example to replace a temporary ID with one assigned by your server. In v4, the ID of an annotation is permanent.
+
+**Before (v3)**
+
+```ts
+// Replace the temporary ID after saving
+const { id } = await saveToServer(annotation);
+store.updateAnnotation(annotation.id, { ...annotation, id });
+```
+
+**After (v4)**
+
+```ts
+// With `draftPromotion: 'controlled'`: assign the ID when the annotation is created
+const { id } = await saveToServer(draft);
+store.promoteDraft(draft.draftId, { id });
+```
+
+**How to migrate:** Use [controlled promotion](#promoting-drafts), so that annotations have their final ID from the start. See [Putting it together](#putting-it-together) for a complete example.
+
+#### `annotation` field renamed to `annotationId`
+
+In the store, bodies and targets refer to the annotation they belong to. This field is now called `annotationId`.
+
+**Before (v3)**
+
+```ts
+store.addBody({ id: bodyId, annotation: annotation.id, value: 'My comment' });
+```
+
+**After (v4)**
+
+```ts
+store.addBody({ id: bodyId, annotationId: annotation.id, value: 'My comment' });
+```
+
+**How to migrate:** Rename the field wherever you pass bodies or targets to store methods, or read it from them. When you add a complete annotation, Annotorious sets the field for you.
+
+### Updating targets
+
+`store.updateTarget()` and `store.updateTargets()` (`bulkUpdateTargets()` in v3) now **replace** the annotation's target. In v3, they merged the new target into the existing one, which made it impossible to remove a field. The new behavior is consistent with the other update methods, such as `updateAnnotation()` and `updateBody()`.
+
+**Before (v3)**
+
+```ts
+// Other target fields, such as `creator` and `created`, were kept
+store.updateTarget({ annotation: annotation.id, selector });
+```
+
+**After (v4)**
+
+```ts
+store.updateTarget({ ...annotation.target, selector });
+```
+
+**How to migrate:** If you already pass complete targets, no change is needed. Otherwise, spread the existing target first, as shown above. Any fields you leave out will be removed from the annotation.
 
 ## Promoting drafts
 
@@ -312,12 +397,13 @@ A typical controlled workflow: wait for a completed draft, check it, save it to 
 store.observe(async ({ changes }) => {
   for (const draft of changes.drafts.completed) {
     if (!isValid(draft)) {
-      // Reject: delete the draft instead of promoting it
+      // Reject: cancel the draft instead of promoting it
+      store.cancelDraft(draft.draftId);
       continue;
     }
 
     const { id } = await saveToServer(draft);
-    store.promoteDraft(draft.id, { id });
+    store.promoteDraft(draft.draftId, { id });
   }
 }, { scope: 'drafts' });
 ```

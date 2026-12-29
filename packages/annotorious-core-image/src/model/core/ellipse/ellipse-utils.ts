@@ -1,7 +1,7 @@
 import type { Ellipse } from './ellipse';
 import { registerShapeUtil, type ShapeUtil } from '../shape-utils';
 
-const EllipseUtil: ShapeUtil<Ellipse> = {
+export const EllipseUtil: ShapeUtil<Ellipse> = {
   area: (e: Ellipse): number => Math.PI * e.geometry.rx * e.geometry.ry,
 
   intersects: (e: Ellipse, x: number, y: number): boolean => {
