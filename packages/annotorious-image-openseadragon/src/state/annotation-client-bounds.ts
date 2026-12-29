@@ -34,13 +34,11 @@ export const buildClientBoundsObserver = (
     if (observers.has(update)) update();
   });
 
-  // Listeners are attached only while there are observers
   const attach = () => {
     viewer.addHandler('update-viewport', refresh);
     window.addEventListener('scroll', refresh, true);
     window.addEventListener('resize', refresh);
 
-    // Ignore drafts - they can't be observed, and change on every pointer move
     store.observe(refresh, { scope: 'annotations' });
   }
 
@@ -48,6 +46,7 @@ export const buildClientBoundsObserver = (
     viewer.removeHandler('update-viewport', refresh);
     window.removeEventListener('scroll', refresh, true);
     window.removeEventListener('resize', refresh);
+    
     store.unobserve(refresh);
   }
 
