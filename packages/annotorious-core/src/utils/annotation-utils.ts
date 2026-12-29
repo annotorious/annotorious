@@ -1,5 +1,5 @@
 import { dequal } from 'dequal/lite';
-import type { Annotation, RuntimeAnnotationBody, User } from '../model';
+import type { Annotation, AnnotationTarget, RuntimeAnnotationBody, User } from '../model';
 import type { Update } from '../state';
 
 // Returns all users listed as creators or modifiers in any part of this annotation.
@@ -40,6 +40,29 @@ export const createBody = (
   ...(options.creator === undefined ? {} : { creator: options.creator }),
   annotationId: typeof annotationOrId === 'string' ? annotationOrId : annotationOrId.id
 });
+
+// Edits by the creator within this period after creation are considered
+// part of the creation, not modifications.
+const GRACE_PERIOD_MS = 10 * 60 * 1000;
+
+// Sets `modified` and `modifiedBy` on an edited target, unless the edit is by
+// the target's creator within the grace period after creation.
+export const applyModified = <T extends AnnotationTarget<unknown, User>>(
+  target: T,
+  user: User,
+  now = new Date()
+): T => {
+  const created = target.created ? Date.parse(target.created) : NaN;
+
+  const isCreatorWithinGracePeriod =
+    target.creator?.id === user.id &&
+    !isNaN(created) &&
+    now.getTime() - created <= GRACE_PERIOD_MS;
+
+  return isCreatorWithinGracePeriod
+    ? target
+    : { ...target, modified: now.toISOString(), modifiedBy: user };
+}
 
 const getAddedBodies = (oldValue: Annotation, newValue: Annotation) => {
   const oldBodyIds = new Set(oldValue.bodies.map(b => b.id));

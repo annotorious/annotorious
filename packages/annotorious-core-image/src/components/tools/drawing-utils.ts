@@ -1,4 +1,5 @@
-import type { DrawingMode, RegisteredTool } from '@annotorious/core-image';
+import type { DrawingMode } from './drawing-tool';
+import type { RegisteredTool } from './tool-registry';
 
 const isDrawingMode = (value: unknown): value is DrawingMode =>
   value === 'click' || value === 'drag';

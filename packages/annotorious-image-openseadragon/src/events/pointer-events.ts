@@ -2,7 +2,7 @@ import type OpenSeadragon from 'openseadragon';
 import { UserSelectAction } from '@annotorious/core';
 import type { AnnotationFilter, AnnotationStateStore, RuntimeDraftAnnotation } from '@annotorious/core';
 import type { AnnotationIndexes, ImageRegistry } from '../state';
-import { updateSelection } from '../utils/selection-utils';
+import { updateSelection } from '@annotorious/core-image';
 import type {
   DrawingMode,
   ImageAnnotationStore,

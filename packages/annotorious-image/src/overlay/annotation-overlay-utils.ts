@@ -1,5 +1,5 @@
 import type { Transform } from '@annotorious/core-image';
-import type { ImageSize } from './image-utils';
+import type { ImageSize } from '../utils';
 
 const clamp = (value: number, max: number) => Math.min(Math.max(value, 0), max);
 
@@ -30,12 +30,12 @@ export const clientToImagePoint = (
 }
 
 /**
- * Creates the pointer Transform for tools and editors. Drawing tools should
+ * Builds the pointer Transform for tools and editors. Drawing tools should
  * use clampToImage = true, so that shapes can't be drawn outside the image.
  * Editors should not: handles may sit outside the image (e.g. the rectangle
  * rotation handle), and clamping would make them jump when grabbed.
  */
-export const createPointerTransform = (
+export const buildPointerTransform = (
   layer: () => Element | undefined,
   size: () => ImageSize,
   clampToImage: boolean

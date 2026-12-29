@@ -1,38 +1,33 @@
 import { createEffect, createMemo, createSignal, For, onCleanup, Show } from 'solid-js';
-import { UserSelectAction } from '@annotorious/core';
+import { applyModified, UserSelectAction } from '@annotorious/core';
 import type { AnnotationStateStore, RuntimeDraftAnnotation } from '@annotorious/core';
+import { CLICK_THRESHOLD_PX, createLayerPointerHandlers } from '../events/pointer-events';
+import type { AnnotatorSettingsStore } from '../state';
+import type { AnnotatableImage } from '../utils';
+import { AnnotationShape, DraftShape } from './shapes';
+import { buildPointerTransform } from './annotation-overlay-utils';
+import { SelectionLayer } from './selection-layer';
 import {
+  createAnnotations,
   createEditableAnnotations,
   EditorMount,
   getEditor,
   getTool,
   isImageAnnotation,
   isImageAnnotationTarget,
+  resolveDrawingMode,
   ToolMount,
   type AnnotationEditorEntry,
   type ImageAnnotationStore,
   type RuntimeImageAnnotation,
   type RuntimeImageAnnotationTarget
 } from '@annotorious/core-image';
-import type { AnnotatorSettingsStore } from '../state';
-import { AnnotationShape, DraftShape } from './shapes';
-import { SelectionLayer } from './selection-layer';
-import { CLICK_THRESHOLD_PX, createLayerPointerHandlers } from '../events/pointer-events';
 import {
   createAnnotationState,
-  createAnnotationList,
-  createDraftList,
   createImageLayout,
   createLayerSettings,
   createToolStore
 } from '../primitives';
-import {
-  clientToImagePoint,
-  createPointerTransform,
-  resolveDrawingMode,
-  stampTargetEdit,
-  type AnnotatableImage
-} from '../utils';
 
 export interface AnnotationOverlayProps<E> {
 
@@ -59,9 +54,7 @@ export const AnnotationOverlay = <E,>(props: AnnotationOverlayProps<E>) => {
 
   const annotationState = createAnnotationState(props.state);
 
-  const annotations = createAnnotationList(props.store);
-
-  const drafts = createDraftList(props.store);
+  const { annotations, drafts } = createAnnotations(props.store);
 
   const { drawing, toolStore } = createToolStore(props.store);
 
@@ -141,9 +134,9 @@ export const AnnotationOverlay = <E,>(props: AnnotationOverlayProps<E>) => {
 
   const drawingMode = createMemo(() => activeTool()?.mode ?? settings.drawing.mode());
 
-  const toolTransform = createPointerTransform(svg, size, true);
+  const toolTransform = buildPointerTransform(svg, size, true);
 
-  const editorTransform = createPointerTransform(svg, size, false);
+  const pointerTransform = buildPointerTransform(svg, size, false);
 
   const addToolEventListener = (type: string, listener: EventListener, capture?: boolean) => {
     const el = svg();
@@ -167,10 +160,7 @@ export const AnnotationOverlay = <E,>(props: AnnotationOverlayProps<E>) => {
   /** Pointer interaction **/
 
   const pointer = createLayerPointerHandlers(props.store, props.state, {
-    toImagePoint: event => {
-      const el = svg();
-      return el ? clientToImagePoint(el, size(), event) : [NaN, NaN];
-    },
+    toImagePoint: pointerTransform.toImageCoordinates,
     viewportScale: scale,
     drawingEnabled: () => activeTool() !== undefined,
     drawingMode,
@@ -223,7 +213,7 @@ export const AnnotationOverlay = <E,>(props: AnnotationOverlayProps<E>) => {
   });
 
   const onChangeTarget = (target: RuntimeImageAnnotationTarget) =>
-    props.store.updateTarget(stampTargetEdit(target, settings.user()));
+    props.store.updateTarget(applyModified(target, settings.user()));
 
   return (
     <svg
@@ -291,7 +281,7 @@ export const AnnotationOverlay = <E,>(props: AnnotationOverlayProps<E>) => {
                 <EditorMount
                   editor={item().editor}
                   annotation={item().annotation}
-                  transform={editorTransform}
+                  transform={pointerTransform}
                   viewportScale={scale()}
                   {...editorStyle()}
                   customState={annotationState.getCustom(item().annotation.id)}

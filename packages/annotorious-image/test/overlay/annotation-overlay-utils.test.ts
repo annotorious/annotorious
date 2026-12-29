@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clientToImagePoint, createPointerTransform } from '../../src/utils';
+import { clientToImagePoint, buildPointerTransform } from '../../src/overlay/annotation-overlay-utils';
 
 // A layer rendered at 50% scale, at (100, 20) on screen
 const layer = {
@@ -25,10 +25,10 @@ describe('clientToImagePoint', () => {
   });
 });
 
-describe('createPointerTransform', () => {
+describe('buildPointerTransform', () => {
   it('converts pointer events, clamped or unclamped', () => {
     const event = new PointerEvent('pointermove', { clientX: 900, clientY: 120 });
-    expect(createPointerTransform(() => layer, () => size, true).toImageCoordinates(event)).toEqual([640, 200]);
-    expect(createPointerTransform(() => layer, () => size, false).toImageCoordinates(event)).toEqual([1600, 200]);
+    expect(buildPointerTransform(() => layer, () => size, true).toImageCoordinates(event)).toEqual([640, 200]);
+    expect(buildPointerTransform(() => layer, () => size, false).toImageCoordinates(event)).toEqual([1600, 200]);
   });
 });

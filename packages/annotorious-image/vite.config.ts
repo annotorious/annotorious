@@ -14,9 +14,6 @@ export default defineConfig({
       cssFileName: 'image'
     },
     rollupOptions: {
-      // Note that @annotorious/core-image/style.css is not external:
-      // it gets bundled into image.css, so that users only need to
-      // import a single stylesheet.
       external: [
         '@annotorious/core',
         '@annotorious/core-image',

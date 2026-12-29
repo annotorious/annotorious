@@ -1,8 +1,6 @@
 # @annotorious/image
 
-Annotorious for plain images: draw, select, and edit annotations on an `<img>`
-(or `<canvas>`) element in your page. Shapes render as an SVG layer on top of
-the image.
+Annotorious for plain images. Shapes render as an SVG layer on top of the image.
 
 ## Usage
 
@@ -34,9 +32,9 @@ anno.on('createAnnotation', annotation => console.log('created', annotation));
 ```
 
 The first argument is an `HTMLImageElement`, an `HTMLCanvasElement`, or the ID
-of one. The element must already be in the document. Annotations are in the
-image's natural pixel coordinates (`naturalWidth` × `naturalHeight`; for a canvas,
-its `width` × `height`), regardless of the size the image is displayed at.
+of one. Annotations are in the image's natural pixel coordinates (`naturalWidth` × 
+`naturalHeight`; for a canvas, its `width` × `height`), regardless of the size 
+the image is displayed at.
 
 Use the `W3CImageFormat` adapter to read and write W3C Web Annotations:
 
@@ -82,33 +80,6 @@ Beyond the shared Annotorious API (`setAnnotations`, `getSelected`, `setSelected
 - `setUser(user)`, `getUser()`
 - `destroy()`: removes the annotation layer and puts the image back in place
 
-## Interaction
-
-- Click an annotation to select it. With overlapping annotations, the smallest
-  one under the pointer wins. A click on empty space clears the selection.
-- Annotations open in an editor when selected (with the default `EDIT` select
-  action). A click on the edited shape selects a smaller annotation inside it.
-- When a multi-selection holds more than one annotation, the annotations are
-  highlighted with a shared bounding box instead of individual editors.
-- In `'click'` drawing mode, clicks are for drawing only, and don't select.
-- Escape clears the selection or, if nothing is selected, cancels the current
-  drawing. Ctrl+Z/Ctrl+Y (Cmd+Z/Cmd+Shift+Z on macOS) undo and redo. Keyboard
-  shortcuts work while the annotation layer has focus; it takes focus on the
-  first click.
-- The annotator stamps `modified` and `modifiedBy` on shape edits. Edits by the
-  creator within 10 minutes of creation count as part of the creation.
-- Drafts that other parties create in the store (e.g. remote peers in a
-  collaborative session, or completed drafts under `'controlled'` promotion)
-  render with the `a9s-draft` class.
-
-## Styling
-
-Without a `style`, each shape renders as two SVG elements, `.a9s-outer` and
-`.a9s-inner`, which you can style with CSS. Hovered and selected annotations get
-`.hovered` and `.selected` classes on their `.a9s-annotation` group. With a
-`style`, the inner element gets the computed style inline, and the outer element
-is hidden.
-
 ## Layout notes
 
 - The annotator wraps the image in a `div.a9s-annotator` (`inline-block`,
@@ -120,13 +91,5 @@ is hidden.
 - Responsive images (e.g. `max-width: 100%`) work, as long as their parent
   constrains the width. The layer follows size changes, and points and handles
   keep their size on screen.
-- Annotations render as SVG: expect a few thousand annotations on one image to
-  remain interactive, not tens of thousands.
-
-## Development
-
-```sh
-npm start        # playground at /playground/index.html
-npm test         # type check and unit tests
-npm run build
-```
+- Annotations render as SVG: expect a few hundred annotations on one image to
+  remain interactive, not thousands.

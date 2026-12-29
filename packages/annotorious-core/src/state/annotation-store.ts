@@ -426,10 +426,7 @@ export const createAnnotationStore = <
     if (oldValue) {
       const newValue = { 
         ...oldValue, 
-        target: {
-          ...oldValue.target,
-          ...target 
-        }
+        target
       };
 
       annotationIndex.set(oldValue.id, newValue);

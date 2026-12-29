@@ -510,6 +510,47 @@ describe('draft lifecycle', () => {
   });
 });
 
+describe('updating targets', () => {
+  const buildModified = (id: string): RuntimeAnnotation => {
+    const annotation = buildAnnotation(id);
+    return { ...annotation, target: { ...annotation.target, modifiedBy: { id: 'alice' } } };
+  };
+
+  it('replaces the target, and reports it in the change event', () => {
+    const store = createStore();
+    const before = store.addAnnotation(buildModified('a'));
+    const onChange = vi.fn();
+    store.observe(onChange);
+
+    const target = { annotationId: 'a', selector: { x: 3, y: 4 } };
+    store.updateTarget(target);
+
+    const after = store.getAnnotation('a')!;
+    expect(after.target).toEqual(target);
+    expect(after.target).not.toHaveProperty('modifiedBy');
+    expect(after.bodies).toEqual(before.bodies);
+
+    expect(onChange.mock.lastCall![0].changes).toEqual(expectedChanges({
+      updated: [{
+        oldValue: before,
+        newValue: after,
+        targetUpdated: { oldTarget: before.target, newTarget: after.target }
+      }]
+    }));
+  });
+
+  it('replaces targets in bulk', () => {
+    const store = createStore();
+    store.addAnnotation(buildModified('a'));
+    store.addAnnotation(buildModified('b'));
+
+    const targets = ['a', 'b'].map(annotationId => ({ annotationId, selector: { x: 3, y: 4 } }));
+    store.updateTargets(targets);
+
+    expect(store.getAnnotations().map(a => a.target)).toEqual(targets);
+  });
+});
+
 describe('origins', () => {
   const setup = () => {
     const store = createStore();
