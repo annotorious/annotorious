@@ -48,6 +48,7 @@
   },
   "dependencies": {
     "@annotorious/core": "4.0.0-preview.1",
+    "@floating-ui/react": "^0.27.20",
     "dequal": "^2.0.3"
   },
   "peerDependencies": {

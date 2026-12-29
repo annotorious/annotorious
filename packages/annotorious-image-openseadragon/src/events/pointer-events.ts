@@ -71,8 +71,18 @@ export const attachPointerEvents = <E>(
     }
   }
 
+  // The viewer element may contain other UI on top of the canvas, such as 
+  // OSD's navigation buttons, or popups added by the host app.
+  const isOnCanvas = (event: PointerEvent) => viewer.canvas.contains(event.target as Node);
+
   const onPointerMove = (event: PointerEvent) => {
     if (pointerDown) return;
+
+    if (!isOnCanvas(event)) {
+      lastPointerEvent = undefined;
+      hover.set(null);
+      return;
+    }
 
     lastPointerEvent = event;
 
@@ -81,7 +91,7 @@ export const attachPointerEvents = <E>(
   }
 
   const onPointerDown = (event: PointerEvent) => {
-    if (event.button !== 0 || !event.isPrimary) return;
+    if (event.button !== 0 || !event.isPrimary || !isOnCanvas(event)) return;
     if ((event.target as Element).closest('.a9s-editor')) return;
 
     if (hover.current) {

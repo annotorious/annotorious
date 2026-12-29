@@ -69,6 +69,9 @@ viewer.addHandler('open', () => {
   `[top, right, bottom, left]`, scaled relative to the viewer dimensions as
   in the previous version). Points use maximum zoom. Unknown annotations or
   unresolved images cause an error.
+- `getClientBounds(id)` returns the current bounding box of an annotation in the
+  browser window, as a `DOMRect` (e.g. to position a popup), or `undefined` if the
+  annotation or its image is not in the viewer. The ID can also be supplied as `{ id }`.
 - The `viewportIntersect` event reports the annotations whose bounding boxes intersect
   the visible area, across all registered images. It fires when pan, zoom, rotation or
   resize has finished, and when annotations or images change. Filters and `setVisible`

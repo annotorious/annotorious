@@ -4,7 +4,13 @@ import { attachKeyboardEvents } from './events/keyboard-events';
 import { attachPointerEvents } from './events/pointer-events';
 import { attachViewportEvents } from './events/viewport-events';
 import { EditOverlay, createDeckOverlay } from './overlays';
-import { fitAnnotationBounds, type FitBoundsOptions } from './utils';
+import { 
+  fitAnnotationBounds, 
+  getImageScreenLayout, 
+  layoutToScreenBounds, 
+  screenToClientRect, 
+  type FitBoundsOptions 
+} from './utils';
 import {
   createAnnotationStateStore,
   createBaseAnnotator,
@@ -58,6 +64,14 @@ export interface OpenSeadragonAnnotator<
   fitBounds(arg: { id: string } | string, options?: FitBoundsOptions): void;
 
   fitBoundsWithConstraints(arg: { id: string } | string, options?: FitBoundsOptions): void;
+
+  /**
+   * The current bounding box of an annotation in the browser window (like 
+   * `Element.getBoundingClientRect`), e.g. to position a popup next to it. 
+   * Returns undefined if the annotation doesn't exist, or its image is not 
+   * in the viewer.
+   */
+  getClientBounds(arg: { id: string } | string): DOMRect | undefined;
 
   getDrawingTool(): string;
 
@@ -233,6 +247,18 @@ export const createOpenSeadragonAnnotator = <
   const fitBoundsWithConstraints = (arg: { id: string } | string, options?: FitBoundsOptions) =>
     fitBounds(arg, options, true);
 
+  const getClientBounds = (arg: { id: string } | string): DOMRect | undefined => {
+    const annotation = store.getAnnotation(typeof arg === 'string' ? arg : arg.id);
+    if (!annotation || !isImageAnnotation(annotation)) return;
+
+    const source = registry.resolveSource(annotation.target.source);
+    const image = source === null ? undefined : registry.get(source);
+    if (!image) return;
+
+    const { bounds } = annotation.target.selector.geometry;
+    return screenToClientRect(viewer, layoutToScreenBounds(getImageScreenLayout(image), bounds));
+  }
+
   const setDrawingEnabled = (enabled: boolean) => {
     settings.drawing.setEnabled(enabled);
     if (enabled) {
@@ -299,6 +325,7 @@ export const createOpenSeadragonAnnotator = <
     destroy,
     fitBounds,
     fitBoundsWithConstraints,
+    getClientBounds,
     getDrawingTool: () => settings.drawing.current.tool,
     getUser: () => settings.user() as U,
     isDrawingEnabled: () => settings.drawing.current.enabled,

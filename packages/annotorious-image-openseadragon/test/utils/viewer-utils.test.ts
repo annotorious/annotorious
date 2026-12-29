@@ -1,5 +1,5 @@
 import type OpenSeadragon from 'openseadragon';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Shape } from '@annotorious/core-image';
 import {
   convertShapeToImage,
@@ -11,7 +11,9 @@ import {
   getViewportOrientationMatrix,
   imageToScreenPoint,
   layoutToCSSTransform,
+  layoutToScreenBounds,
   layoutToScreenPoint,
+  screenToClientRect,
   screenToImagePoint
 } from '../../src/utils/viewer-utils';
 
@@ -26,6 +28,8 @@ vi.mock('openseadragon', () => ({
 const point = (x: number, y: number) => ({ x, y } as OpenSeadragon.Point);
 
 describe('OpenSeadragon coordinate transforms', () => {
+  afterEach(() => { vi.unstubAllGlobals(); });
+
   it('converts pointer coordinates relative to the viewer container', () => {
     const viewer = {
       container: { getBoundingClientRect: () => ({ left: 30, top: 50 }) }
@@ -48,6 +52,24 @@ describe('OpenSeadragon coordinate transforms', () => {
     expect(clientToScreenPoint(viewer, { clientX: 330, clientY: 125 })).toEqual(point(200, 150));
     expect(clientToScreenPoint(viewer, { clientX: 30, clientY: 50 })).toEqual(point(0, 0));
     expect(clientToScreenPoint(viewer, { clientX: 630, clientY: 200 })).toEqual(point(400, 300));
+  });
+
+  it('converts screen bounds to client rects under ancestor CSS transforms', () => {
+    // Not available in Node
+    vi.stubGlobal('DOMRect', class {
+      constructor(public x: number, public y: number, public width: number, public height: number) {}
+    });
+
+    const viewer = {
+      container: {
+        offsetWidth: 400,
+        offsetHeight: 300,
+        getBoundingClientRect: () => ({ left: 30, top: 50, width: 600, height: 150 })
+      }
+    } as unknown as OpenSeadragon.Viewer;
+
+    expect(screenToClientRect(viewer, { minX: 200, minY: 150, maxX: 400, maxY: 300 }))
+      .toEqual({ x: 330, y: 125, width: 300, height: 75 });
   });
 
   it('derives canvas event points from client coordinates, not OSD positions', () => {
@@ -179,6 +201,20 @@ describe('OpenSeadragon coordinate transforms', () => {
     // Image origin is at viewport (0, 0) -> screen (0, 0) unflipped -> (400, 0) flipped
     expect(imageToScreenPoint(tiledImage, 0, 0)).toEqual(point(400, 0));
     expect(getImageScreenLayout(tiledImage).orientation.map(v => Math.round(v))).toEqual([-1, 0, 0, 1]);
+  });
+
+  it.each([
+    [0, false, { minX: 40, minY: 80, maxX: 120, maxY: 120 }],
+    [0, true, { minX: 280, minY: 80, maxX: 360, maxY: 120 }],
+    [90, false, { minX: 280, minY: 40, maxX: 320, maxY: 120 }]
+  ])('computes screen-aligned bounds for rotation %s° and flip %s', (rotation, flipped, expected) => {
+    const layout = getImageScreenLayout(createOrientedImage(rotation, flipped));
+    const bounds = layoutToScreenBounds(layout, { minX: 10, minY: 20, maxX: 30, maxY: 30 });
+
+    expect(bounds.minX).toBeCloseTo(expected.minX);
+    expect(bounds.minY).toBeCloseTo(expected.minY);
+    expect(bounds.maxX).toBeCloseTo(expected.maxX);
+    expect(bounds.maxY).toBeCloseTo(expected.maxY);
   });
 
   it('uses exact viewport orientation values for multiples of 90°', () => {
