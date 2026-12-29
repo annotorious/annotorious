@@ -1,14 +1,8 @@
 import type { Annotation, AnnotationBody } from '@annotorious/core';
 
-/** 
- * Props passed to the content of an annotation popup.
- * 
- * Body changes are written to the annotator store right away. Bodies are always
- * core `AnnotationBody` objects, even if the annotator uses a format adapter.
- */
+/** Props passed to the content of an annotation popup **/
 export interface PopupProps<E = Annotation> {
 
-  /** The selected annotation, in the annotator's external format **/
   annotation: E;
 
   editable?: boolean;
