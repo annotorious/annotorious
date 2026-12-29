@@ -325,7 +325,7 @@ If your app creates its own OpenSeadragon viewer, pass it to `<OpenSeadragonView
 
 ### Custom popups
 
-`<OpenSeadragonAnnotationPopup>` positions the popup with [Floating UI](https://floating-ui.com). To use a different library, or none, build your own popup with `useAnnotationClientBounds(id)`. It returns the current bounding box of an annotation in the browser window, as a `DOMRect`.
+`<OpenSeadragonAnnotationPopup>` positions the popup with [Floating UI](https://floating-ui.com). To use a different library, or none, build your own popup with `useAnnotationClientBounds(id)`. It returns the current bounding box of an annotation in the browser window, as a `DOMRect`. To edit the annotation's bodies, use `useBodyActions(id)`. It provides the same functionality as the callbacks of the built-in popup.
 
 ```tsx
 const MyPopup = () => {
@@ -333,19 +333,32 @@ const MyPopup = () => {
 
   const { selected } = useSelection<ImageAnnotation>();
 
-  const bounds = useAnnotationClientBounds(selected[0]?.annotation.id);
-  if (!anno || !bounds) return null;
+  const annotation = selected[0]?.annotation;
+
+  const bounds = useAnnotationClientBounds(annotation?.id);
+
+  const { addBody, deleteBody } = useBodyActions(annotation?.id);
+
+  if (!anno || !annotation || !bounds) return null;
 
   return createPortal(
     <div style={{ position: 'fixed', left: bounds.left, top: bounds.bottom }}>
-      {selected[0]?.annotation.id}
+      {annotation.bodies.map(body => (
+        <button key={body.id} onClick={() => deleteBody(body.id)}>
+          Delete "{body.value}"
+        </button>
+      ))}
+
+      <button onClick={() => addBody({ purpose: 'commenting', value: 'Hello' })}>
+        Add comment
+      </button>
     </div>,
     anno.element
   );
 }
 ```
 
-The hook re-renders whenever the bounds change, i.e. on every frame while the user pans or zooms. Use it in a small component. Rendering into `anno.element` (the viewer element) keeps the popup visible in fullscreen mode. For positioning libraries, pass `{ getBoundingClientRect: () => bounds }` as the reference element.
+`useAnnotationClientBounds` re-renders whenever the bounds change, i.e. on every frame while the user pans or zooms: use it in a small component. Rendering into `anno.element` (the viewer element) keeps the popup visible in fullscreen mode. For positioning libraries, pass `{ getBoundingClientRect: () => bounds }` as the reference element.
 
 ### New hooks
 
@@ -355,4 +368,5 @@ The hook re-renders whenever the bounds change, i.e. on every frame while the us
 | `useStoreObserver(onChange, options?)` | Observe store changes without re-rendering. For large annotation sets and realtime use cases |
 | `useLifecycleEvent(event, callback)` | Subscribe to a lifecycle event, anywhere inside `<Annotorious>` |
 | `usePlugin(plugin, opts?)` | Mount a plugin, and get its instance |
+| `useBodyActions(id)` | Add, update and delete the bodies of an annotation, as the current user |
 | `useAnnotationClientBounds(id)` | The bounding box of an annotation in the browser window, to build [custom popups](#custom-popups). From `@annotorious/react/openseadragon` |

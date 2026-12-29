@@ -1,11 +1,11 @@
-import { useRef, type ReactNode } from 'react';
+import { useCallback, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import type { ImageAnnotation } from '@annotorious/core-image';
 import type { OpenSeadragonAnnotator } from '@annotorious/openseadragon';
 import { useIsomorphicLayoutEffect } from '../hooks/internal/use-latest';
 import { useAnnotator } from '../hooks/use-annotator';
+import { useBodyActions } from '../hooks/use-body-actions';
 import { useSelection, type SelectedAnnotation } from '../hooks/use-selection';
-import { createBodyActions } from '../utils/create-body-actions';
 import type { PopupProps } from '../popup-props';
 import { useAnnotationClientBounds } from './use-annotation-client-bounds';
 import {
@@ -52,6 +52,13 @@ const FloatingPopup = <E extends { id: string }>(props: FloatingPopupProps<E>) =
   const { element } = anno;
 
   const { annotation, editable } = props.selected;
+
+  const { addBody, deleteBody, updateBody } = useBodyActions(annotation.id);
+
+  const onUpdateBody = useCallback<PopupProps['onUpdateBody']>(
+    (current, next) => updateBody(current.id, next), 
+    [updateBody]
+  );
 
   const { padding: arrowPadding = 5, ...arrowProps } = props.arrowProps ?? {};
 
@@ -102,7 +109,9 @@ const FloatingPopup = <E extends { id: string }>(props: FloatingPopupProps<E>) =
         annotation,
         ...(editable === undefined ? {} : { editable }),
         ...(event === undefined ? {} : { event }),
-        ...createBodyActions(anno, annotation.id)
+        onCreateBody: addBody,
+        onDeleteBody: deleteBody,
+        onUpdateBody
       })}
     </div>
   );
