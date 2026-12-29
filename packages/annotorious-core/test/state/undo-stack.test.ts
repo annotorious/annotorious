@@ -118,4 +118,31 @@ describe('undo stack', () => {
       time.mockRestore();
     }
   });
+
+  it('keeps a merged body in the index after merge, undo and redo', () => {
+    // Redo applies the update before the deletion, so that both annotations briefly share the body
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      const store = createAnnotationStore<RuntimeAnnotation, RuntimeDraftAnnotation>();
+      const a = buildAnnotation('a', 'a');
+      const b = buildAnnotation('b', 'b');
+      store.addAnnotation(a);
+      store.addAnnotation(b);
+      const undoStack = createUndoStack(store);
+
+      store.deleteAnnotation('b');
+      store.updateAnnotation({ ...a, bodies: [...a.bodies, ...b.bodies] });
+      expect(store.getBody('b-body')?.annotationId).toBe('a');
+
+      undoStack.undo();
+      expect(store.getBody('b-body')?.annotationId).toBe('b');
+
+      undoStack.redo();
+      expect(store.getAnnotations().map(({ id }) => id)).toEqual(['a']);
+      expect(store.getBody('b-body')?.annotationId).toBe('a');
+      undoStack.destroy();
+    } finally {
+      error.mockRestore();
+    }
+  });
 });

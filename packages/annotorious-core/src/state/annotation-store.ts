@@ -28,6 +28,8 @@ export const createAnnotationStore = <
 >() => {
   const annotationIndex = new Map<string, T>();
 
+  // Maps body ID to annotation ID. A body belongs to exactly one annotation, 
+  // and body IDs must be unique across all annotations.
   const bodyIndex = new Map<string, string>();
 
   const observers: StoreObserver<T, D>[] = [];
@@ -160,11 +162,27 @@ export const createAnnotationStore = <
     return promoted;
   }
 
+  /** Body index **/
+
+  const indexBody = (bodyId: string, annotationId: string) => {
+    const owner = bodyIndex.get(bodyId);
+    if (owner !== undefined && owner !== annotationId)
+      console.error(`Store integrity error: body ${bodyId} added to annotation ${annotationId}, but already belongs to ${owner}`);
+
+    bodyIndex.set(bodyId, annotationId);
+  }
+
+  // Keeps the entry if the body ID was since re-used by another annotation
+  const unindexBody = (bodyId: string, annotationId: string) => {
+    if (bodyIndex.get(bodyId) === annotationId)
+      bodyIndex.delete(bodyId);
+  }
+
   /** Annotations **/
 
   const insertOneAnnotation = (annotation: T) => {
     annotationIndex.set(annotation.id, annotation);
-    annotation.bodies.forEach(b => bodyIndex.set(b.id, annotation.id));
+    annotation.bodies.forEach(b => indexBody(b.id, annotation.id));
   }
 
   const addAnnotation = (
@@ -191,7 +209,7 @@ export const createAnnotationStore = <
 
       annotationIndex.set(oldValue.id, newValue);
 
-      bodyIndex.set(body.id, newValue.id);
+      indexBody(body.id, newValue.id);
 
       const update: Update<T> = {
         oldValue, newValue, bodiesCreated: [ body ]
@@ -219,7 +237,7 @@ export const createAnnotationStore = <
     const existing = annotationIndex.get(id);
     if (existing) {
       annotationIndex.delete(id);
-      existing.bodies.forEach(b => bodyIndex.delete(b.id));
+      existing.bodies.forEach(b => unindexBody(b.id, id));
       return existing;
     } else {
       console.warn(`Attempt to delete missing annotation: ${id}`);
@@ -249,7 +267,7 @@ export const createAnnotationStore = <
       const oldBody = oldAnnotation.bodies.find(b => b.id === body.id);
 
       if (oldBody) {
-        bodyIndex.delete(oldBody.id);
+        unindexBody(oldBody.id, oldAnnotation.id);
 
         const newAnnotation = {
           ...oldAnnotation,
@@ -352,8 +370,8 @@ export const createAnnotationStore = <
 
       annotationIndex.set(updated.id, updated);
 
-      oldValue.bodies.forEach(b => bodyIndex.delete(b.id));
-      updated.bodies.forEach(b => bodyIndex.set(b.id, updated.id));
+      oldValue.bodies.forEach(b => unindexBody(b.id, oldValue.id));
+      updated.bodies.forEach(b => indexBody(b.id, updated.id));
 
       return update;
     } else {
@@ -393,8 +411,8 @@ export const createAnnotationStore = <
       annotationIndex.set(oldAnnotation.id, newAnnotation);
 
       if (oldBody.id !== newBody.id) {
-        bodyIndex.delete(oldBody.id);
-        bodyIndex.set(newBody.id, newAnnotation.id);
+        unindexBody(oldBody.id, oldAnnotation.id);
+        indexBody(newBody.id, newAnnotation.id);
       }
 
       return {
