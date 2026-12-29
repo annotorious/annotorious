@@ -2,6 +2,12 @@ import { useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import type { ImageAnnotation } from '@annotorious/core-image';
 import type { OpenSeadragonAnnotator } from '@annotorious/openseadragon';
+import { useIsomorphicLayoutEffect } from '../hooks/internal/use-latest';
+import { useAnnotator } from '../hooks/use-annotator';
+import { useSelection, type SelectedAnnotation } from '../hooks/use-selection';
+import { createBodyActions } from '../utils/create-body-actions';
+import type { PopupProps } from '../popup-props';
+import { useAnnotationClientBounds } from './use-annotation-client-bounds';
 import {
   arrow,
   autoUpdate,
@@ -13,16 +19,9 @@ import {
   type FloatingArrowProps,
   type Placement
 } from '@floating-ui/react';
-import { useIsomorphicLayoutEffect } from '../hooks/internal/use-latest';
-import { useAnnotator } from '../hooks/use-annotator';
-import { useSelection, type SelectedAnnotation } from '../hooks/use-selection';
-import type { PopupProps } from '../popup-props';
-import { createBodyActions } from '../utils/create-body-actions';
-import { useAnnotationClientBounds } from './use-annotation-client-bounds';
 
 export interface OpenSeadragonAnnotationPopupProps<E extends { id: string } = ImageAnnotation> {
 
-  /** Show an arrow that points to the annotation **/
   arrow?: boolean;
 
   /** `padding` is the minimum distance between the arrow and the popup corners **/
@@ -113,8 +112,6 @@ const FloatingPopup = <E extends { id: string }>(props: FloatingPopupProps<E>) =
  * Shows a popup next to the selected annotation. Hidden if more than one 
  * annotation is selected. Can be used anywhere inside <Annotorious>.
  * 
- * To build your own popup without Floating UI, see `useAnnotationClientBounds`.
- * 
  * @example <OpenSeadragonAnnotationPopup popup={({ annotation }) => <div>{annotation.id}</div>} />
  */
 export const OpenSeadragonAnnotationPopup = <E extends { id: string } = ImageAnnotation>(
@@ -134,5 +131,6 @@ export const OpenSeadragonAnnotationPopup = <E extends { id: string } = ImageAnn
   return createPortal(
     <FloatingPopup {...props} anno={anno} bounds={bounds} event={event} selected={single} />,
     anno.element
-  );
+  )
+  
 }
