@@ -29,9 +29,9 @@
   "dependencies": {
     "@annotorious/core": "4.0.0-preview.1",
     "@annotorious/core-image": "4.0.0-preview.1",
-    "@deck.gl/core": "^9.4.3",
-    "@deck.gl/layers": "^9.4.3",
-    "@math.gl/core": "^4.1.1",
+    "@deck.gl/core": "^10.0.0",
+    "@deck.gl/layers": "^10.0.0",
+    "@math.gl/core": "^5.0.6",
     "nanostores": "^1.5.5",
     "openseadragon": "^6.1.1",
     "rbush": "^4.0.1"

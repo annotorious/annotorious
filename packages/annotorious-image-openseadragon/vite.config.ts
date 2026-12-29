@@ -19,7 +19,7 @@ export default defineConfig({
         '@annotorious/core-image/style.css',
         '@deck.gl/core',
         '@deck.gl/layers',
-        '@math.gl/core',
+        '@math.gl/core/matrix',
         'openseadragon',
         /^solid-js/,
         /^@solidjs\//

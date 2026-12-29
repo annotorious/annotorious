@@ -57,6 +57,9 @@ export const createDeckOverlay = <E>(
 
   const deck = new Deck<OrientedOrthographicView>({
     parent: canvas,
+    // Deck.GL prefers WebGPU by default, but its WebGPU canvas isn't multisampled,
+    // i.e. shape outlines and polygon edges would lose antialiasing.
+    deviceProps: { type: 'webgl' },
     views: new OrientedOrthographicView(),
     controller: false,
     width: deckWidth,

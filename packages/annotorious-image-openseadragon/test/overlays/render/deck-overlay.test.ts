@@ -1,5 +1,5 @@
 import type OpenSeadragon from 'openseadragon';
-import { Matrix4 } from '@math.gl/core';
+import { Matrix4 } from '@math.gl/core/matrix';
 import { createAnnotationStateStore, type AnnotationFilter, type DrawingStyleExpression, type RuntimeDraftAnnotation } from '@annotorious/core';
 import { createImageAnnotationStore, type RuntimeImageAnnotation, type Shape } from '@annotorious/core-image';
 import { afterEach, describe, expect, it, vi } from 'vitest';
