@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DraftAnnotation, RuntimeAnnotation, RuntimeDraftAnnotation } from '../../src/model';
 import {
   createAnnotationStore,
@@ -640,5 +640,79 @@ describe('origins', () => {
 
     expect(regular).not.toHaveBeenCalled();
     expect(silent).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('body index', () => {
+  const BODY_ID = 'b-body';
+
+  const setup = () => {
+    const store = createStore();
+    store.addAnnotation(buildAnnotation('a'));
+    store.addAnnotation(buildAnnotation('b'));
+    return store;
+  }
+
+  /** Annotation a, with the body of annotation b added to it */
+  const withBothBodies = (): RuntimeAnnotation => {
+    const a = buildAnnotation('a');
+    return { ...a, bodies: [...a.bodies, ...buildAnnotation('b').bodies] };
+  }
+
+  const error = vi.spyOn(console, 'error');
+
+  beforeEach(() => { error.mockReset(); });
+
+  afterAll(() => { error.mockRestore(); });
+
+  it('logs an error if a body ID is already used by another annotation', () => {
+    const store = setup();
+    expect(error).not.toHaveBeenCalled();
+
+    store.updateAnnotation(withBothBodies());
+    expect(error).toHaveBeenCalledOnce();
+    expect(error).toHaveBeenCalledWith(expect.stringContaining(BODY_ID));
+  });
+
+  it('does not log an error for regular edits', () => {
+    const store = setup();
+    store.updateAnnotation(buildAnnotation('a'));
+    store.addBody({ id: 'extra', annotationId: 'a' });
+    store.updateBody({ id: 'extra', annotationId: 'a' }, { id: 'renamed', annotationId: 'a' });
+    store.deleteAnnotation('b');
+    store.addAnnotation(buildAnnotation('b'));
+    store.replaceAnnotations([buildAnnotation('b'), buildAnnotation('c')]);
+
+    expect(error).not.toHaveBeenCalled();
+  });
+
+  it.each<[string, (store: TestStore) => void]>([
+    ['deleting the previous owner', store => {
+      store.updateAnnotation(withBothBodies());
+      store.deleteAnnotation('b');
+    }],
+    ['updating the previous owner in the same batch', store =>
+      store.updateAnnotations([withBothBodies(), { ...buildAnnotation('b'), bodies: [] }])
+    ],
+    ['deleting the body from the previous owner', store => {
+      store.updateAnnotation(withBothBodies());
+      store.deleteBody({ id: BODY_ID, annotationId: 'b' });
+    }],
+    ['changing the body ID on the previous owner', store => {
+      store.updateAnnotation(withBothBodies());
+      store.updateBody({ id: BODY_ID, annotationId: 'b' }, { id: 'renamed', annotationId: 'b' });
+    }]
+  ])('still finds a moved body after %s', (_, move) => {
+    const store = setup();
+    move(store);
+    expect(store.getBody(BODY_ID)).toMatchObject({ id: BODY_ID, annotationId: 'a' });
+  });
+
+  it('forgets a body once its only owner is deleted', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const store = setup();
+    store.deleteAnnotation('b');
+    expect(store.getBody(BODY_ID)).toBeUndefined();
+    warn.mockRestore();
   });
 });
