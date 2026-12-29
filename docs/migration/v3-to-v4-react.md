@@ -144,7 +144,7 @@ Unmounting the layer removes the annotator, but keeps the viewer intact. The vie
 - **Multi-selection:** the popup is hidden while more than one annotation is selected. v3 showed it for the first selected annotation.
 - **Body format:** `onCreateBody` and `onUpdateBody` use the v4 body model, with `annotationId`, `modified`/`modifiedBy`, and ISO 8601 strings instead of `Date` objects. See the [main guide](./v3-to-v4.md#timestamps).
 - **Updating bodies:** `onUpdateBody(current, next)` merges `next` into the current body, and keeps the body ID. v3 replaced the body, and generated a new ID if `next` had none.
-- **Format adapters:** if you use an adapter (e.g. W3C), `annotation` is now in the adapter's external format. The body callbacks always use core annotation bodies. W3C bodies without an `id` can't be updated or deleted through the callbacks.
+- **Format adapters:** if you use an adapter (e.g. W3C), `annotation` is now in the adapter's external format. The body callbacks always use core annotation bodies.
 - **Types:** `PopupProps` defaults to `Annotation`. Use `PopupProps<ImageAnnotation>` where you relied on the default.
 
 ```tsx
