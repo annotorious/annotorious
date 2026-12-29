@@ -376,7 +376,7 @@ promoteDraft(
 store.promoteDraft(draftId);
 ```
 
-**Promote with overrides.** Pass a partial annotation as the second argument. Its fields are merged onto the draft, so you only need to specify what you want to change, such as a custom `id` (for example one assigned by your server), a `bodies` payload, or custom properties. If you leave out `id`, a new UUID is generated. Each field you pass replaces the draft's field as a whole: for example, `bodies` replaces all bodies of the draft.
+**Promote with overrides.** Pass a partial annotation as the second argument. Its fields are merged onto the draft, so you only need to specify what you want to change, such as a custom `id` (for example one assigned by your server), a `bodies` payload, or custom properties. If you leave out `id`, a new UUID is generated.
 
 ```ts
 store.promoteDraft(draftId, {
