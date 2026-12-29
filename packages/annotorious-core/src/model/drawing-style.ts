@@ -26,13 +26,13 @@ export interface DrawingStyle<C = Color> {
 export type DrawingStyleExpression<
   T extends Annotation = Annotation,
   D extends DrawingStyle<unknown> = DrawingStyle,
-  C = undefined
+  C = any
 > = D | ((annotation: T, state: AnnotationState<C>) => D | undefined);
 
 export const evalStyle = <
   T extends Annotation = Annotation,
   D extends DrawingStyle<unknown> = DrawingStyle,
-  C = undefined
+  C = any
 >(
   annotation: T,
   style: DrawingStyleExpression<T, D, C>,
@@ -44,7 +44,7 @@ export const evalStyle = <
 export const chainStyles = <
   T extends Annotation = Annotation,
   D extends DrawingStyle<unknown> = DrawingStyle,
-  S = undefined
+  S = any
 >(
   applyFirst: DrawingStyleExpression<T, D, S>,
   applySecond: DrawingStyleExpression<T, D, S>

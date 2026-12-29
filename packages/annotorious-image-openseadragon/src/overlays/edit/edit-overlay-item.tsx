@@ -3,6 +3,7 @@ import { applyModified } from '@annotorious/core';
 import { buildToolEventListener } from './tool-event-listener';
 import type { ImageRegistry, RegisteredImage } from '../../state';
 import {
+  createCustomStateLookup,
   createSelection,
   EditorMount,
   getTool,
@@ -69,6 +70,8 @@ export const EditOverlayItem = <E,>(props: EditOverlayItemProps<E>) => {
   const [svg, setSVG] = createSignal<SVGSVGElement>();
 
   const selected = createSelection(props.state);
+
+  const getCustomState = createCustomStateLookup(props.state);
   
   const size = props.image.tiledImage.getContentSize();
 
@@ -212,6 +215,7 @@ export const EditOverlayItem = <E,>(props: EditOverlayItemProps<E>) => {
               transform={pointerTransform}
               viewportScale={layout().scale || 1}
               {...(props.style === undefined ? {} : { style: props.style })}
+              customState={getCustomState(item().annotation.id)}
               onGrab={(event, handle) => onGrabEditor(event, item().annotation, handle)}
               onRelease={onReleaseEditor}
               onChange={onChangeTarget} />

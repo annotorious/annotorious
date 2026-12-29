@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { flush } from 'solid-js';
+import type { AnnotationState, DrawingStyle } from '@annotorious/core';
 import { Origin, UserSelectAction, W3CImageFormat, type RectangleGeometry, type W3CImageAnnotation } from '../src';
 import { ALL_SHAPES, annotation, point, rect, SCALE, setup, teardown, tick } from './fixtures';
 
@@ -200,6 +201,46 @@ describe('createImageAnnotator', () => {
       flush();
 
       expect(shape('a')!.querySelector('.a9s-inner')!.getAttribute('style')).toBeNull();
+    });
+
+    it('passes custom state to the style function', () => {
+      const { anno, editors, shape, svg } = setup();
+
+      const style = vi.fn((_: unknown, state: AnnotationState) =>
+        ({ fill: state.custom?.color ?? '#0000ff' }) as DrawingStyle);
+
+      const fill = (id: string) =>
+        shape(id)!.querySelector('.a9s-inner')!.getAttribute('style');
+
+      anno.setAnnotations([A, C]);
+      anno.setStyle(style);
+      flush();
+      expect(fill('a')).toContain('fill: rgb(0, 0, 255)');
+
+      // Only the affected annotation is restyled, with the original value
+      style.mockClear();
+      const custom = { color: '#ff0000' };
+      anno.state.custom.set('a', custom);
+      flush();
+      expect(fill('a')).toContain('fill: rgb(255, 0, 0)');
+      expect(fill('c')).toContain('fill: rgb(0, 0, 255)');
+      expect(style.mock.calls.every(([a]) => (a as { id: string }).id === 'a')).toBe(true);
+      expect(style.mock.lastCall![1].custom).toBe(custom);
+
+      // Custom state also applies while editing
+      anno.setSelected('a');
+      flush();
+      expect(editors()).toHaveLength(1);
+      expect(svg.querySelector('.a9s-editor')!.innerHTML).toContain('fill: rgb(255, 0, 0)');
+
+      anno.state.custom.set('a', { color: '#00ff00' });
+      flush();
+      expect(svg.querySelector('.a9s-editor')!.innerHTML).toContain('fill: rgb(0, 255, 0)');
+
+      anno.setSelected();
+      anno.state.custom.clear();
+      flush();
+      expect(fill('a')).toContain('fill: rgb(0, 0, 255)');
     });
 
     it('applies a filter', () => {

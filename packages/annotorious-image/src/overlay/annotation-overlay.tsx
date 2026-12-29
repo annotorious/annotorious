@@ -284,6 +284,7 @@ export const AnnotationOverlay = <E,>(props: AnnotationOverlayProps<E>) => {
                   transform={pointerTransform}
                   viewportScale={scale()}
                   {...editorStyle()}
+                  customState={annotationState.getCustom(item().annotation.id)}
                   onGrab={(event, handle) => onGrabEditor(event, item().annotation, handle)}
                   onRelease={onReleaseEditor}
                   onChange={onChangeTarget} />

@@ -35,7 +35,7 @@ export interface DeckOverlayOptions {
 export const createDeckOverlay = <E>(
   viewer: OpenSeadragon.Viewer,
   store: ImageAnnotationStore<RuntimeImageAnnotation, RuntimeDraftAnnotation>,
-  state: Pick<AnnotationStateStore<RuntimeImageAnnotation, E>, 'selection' | 'hover'>,
+  state: Pick<AnnotationStateStore<RuntimeImageAnnotation, E>, 'custom' | 'hover' | 'selection'>,
   registry: ImageRegistry,
   imageIndexes: AnnotationIndexes,
   opts: DeckOverlayOptions
@@ -83,10 +83,15 @@ export const createDeckOverlay = <E>(
       (!filter || filter(annotation));
   }
 
-  const stateFor = (id: string, hovered = false): AnnotationState => ({
-    selected: selectedIds.has(id),
-    hovered
-  });
+  const stateFor = (id: string, hovered = false): AnnotationState => {
+    const custom = state.custom.get(id);
+
+    return {
+      ...(custom === undefined ? {} : { custom }),
+      selected: selectedIds.has(id),
+      hovered
+    };
+  }
 
   const styleFor = (annotation: RuntimeImageAnnotation, hovered = false) => {
     const style = opts.style();
@@ -321,6 +326,27 @@ export const createDeckOverlay = <E>(
     submitLayers();
   }
 
+  const setCustomState = (
+    values: ReadonlyMap<string, unknown>,
+    previous: ReadonlyMap<string, unknown> = values
+  ) => {
+    // Custom state only affects rendering through style functions
+    if (typeof opts.style() !== 'function') return;
+
+    const changed = [...new Set([...previous.keys(), ...values.keys()])]
+      .filter(id => !Object.is(previous.get(id), values.get(id)));
+
+    if (changed.length === 0) return;
+
+    changed.forEach(id => {
+      const annotation = store.getAnnotation(id);
+      if (annotation) writeAnnotation(annotation);
+    });
+
+    updateHoveredStyle();
+    submitLayers();
+  }
+
   const setFilter = () => rebuildAll();
 
   const setStyle = () => {
@@ -336,6 +362,7 @@ export const createDeckOverlay = <E>(
     destroyed = true;
     unsubscribeSelection();
     unsubscribeHover();
+    unsubscribeCustomState();
     store.unobserve(onStoreChange);
     viewer.removeHandler('update-viewport', onViewportChanged);
     viewer.removeHandler('open', onOpen);
@@ -349,6 +376,7 @@ export const createDeckOverlay = <E>(
 
   const unsubscribeSelection = state.selection.subscribe(({ selected }) => setSelected(selected));
   const unsubscribeHover = state.hover.subscribe(setHovered);
+  const unsubscribeCustomState = state.custom.subscribe(setCustomState);
 
   return {
     destroy,
