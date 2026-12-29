@@ -1,6 +1,6 @@
 import { OrthographicView, Viewport } from '@deck.gl/core';
 import type { OrthographicViewport } from '@deck.gl/core';
-import { Matrix4 } from '@math.gl/core';
+import { Matrix4 } from '@math.gl/core/matrix';
 import type { OrientationMatrix } from '../../utils';
 
 type OrientedOrthographicViewportOptions = NonNullable<ConstructorParameters<typeof Viewport>[0]> & {
@@ -30,8 +30,6 @@ class OrientedOrthographicViewport extends Viewport {
 
   constructor(props: OrientedOrthographicViewportOptions) {
     const {
-      longitude: _longitude,
-      latitude: _latitude,
       width = 1,
       height = 1,
       near = 0.1,

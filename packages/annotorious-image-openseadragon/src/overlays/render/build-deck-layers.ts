@@ -1,6 +1,6 @@
 import type { Layer } from '@deck.gl/core';
 import { PathLayer, ScatterplotLayer, SolidPolygonLayer } from '@deck.gl/layers';
-import type { Matrix4 } from '@math.gl/core';
+import type { Matrix4 } from '@math.gl/core/matrix';
 import type { RenderRow, RenderStyle } from './deck-overlay-utils';
 
 export interface HoveredAnnotation {

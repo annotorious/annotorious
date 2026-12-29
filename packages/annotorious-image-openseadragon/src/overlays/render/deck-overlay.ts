@@ -1,10 +1,10 @@
 import type OpenSeadragon from 'openseadragon';
-import { Deck } from '@deck.gl/core';
 import { evalStyle } from '@annotorious/core';
 import { getEditor, isImageAnnotationTarget } from '@annotorious/core-image';
 import type { AnnotationIndexes, ImageRegistry } from '../../state';
 import { getImageToViewportTransform, getViewportOrientationMatrix } from '../../utils';
 import { OrientedOrthographicView } from './oriented-orthographic-view';
+import { SyncedDeck } from './synced-deck';
 import { buildDeckLayers, type HoveredAnnotation } from './build-deck-layers';
 import { createOverlayRows } from './deck-overlay-rows';
 import { createAnnotationRows, resolveRenderStyle } from './deck-overlay-utils';
@@ -55,8 +55,11 @@ export const createDeckOverlay = <E>(
   let deckWidth = viewer.container.clientWidth;
   let deckHeight = viewer.container.clientHeight;
 
-  const deck = new Deck<OrientedOrthographicView>({
+  const deck = new SyncedDeck({
     parent: canvas,
+    // Deck.GL prefers WebGPU by default, but its WebGPU canvas isn't multisampled,
+    // i.e. shape outlines and polygon edges would lose antialiasing.
+    deviceProps: { type: 'webgl' },
     views: new OrientedOrthographicView(),
     controller: false,
     width: deckWidth,
@@ -231,7 +234,7 @@ export const createDeckOverlay = <E>(
     if (!initialViewState) return;
 
     deck.setProps({ initialViewState });
-    deck.redraw();
+    deck.redrawSynced();
   }
 
   const submitLayers = () => {

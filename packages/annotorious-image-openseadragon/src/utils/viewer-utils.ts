@@ -1,5 +1,5 @@
 import OpenSeadragon from 'openseadragon';
-import { Matrix4 } from '@math.gl/core';
+import { Matrix4 } from '@math.gl/core/matrix';
 import type { Bounds, Shape } from '@annotorious/core-image';
 import { transformShape } from './shape-utils';
 
