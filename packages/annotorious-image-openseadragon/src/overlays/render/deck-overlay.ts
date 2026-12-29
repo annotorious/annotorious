@@ -71,8 +71,7 @@ export const createDeckOverlay = <E>(
   let hoveredId: string | undefined;
   let hovered: HoveredAnnotation | undefined;
 
-  // Drafts that are currently being drawn, by image source. (Each image has its
-  // own drawing tool.) The tools render these themselves.
+  // Drafts that are currently being drawn, by image source
   const activeDrafts = new Map<string | undefined, string>();
 
   const isActiveDraft = (draftId: string) => [...activeDrafts.values()].includes(draftId);
