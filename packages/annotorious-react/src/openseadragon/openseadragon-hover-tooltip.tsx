@@ -67,7 +67,8 @@ const FloatingTooltip = (props: FloatingTooltipProps) => {
     <div ref={refs.setFloating} style={{ ...floatingStyles, pointerEvents: 'none' }}>
       {props.children}
     </div>
-  );
+  )
+
 }
 
 /**
@@ -114,5 +115,6 @@ export const OpenSeadragonHoverTooltip = <E = ImageAnnotation>(props: OpenSeadra
       {props.tooltip({ annotation: hovered })}
     </FloatingTooltip>,
     viewerElement
-  );
+  )
+  
 }
