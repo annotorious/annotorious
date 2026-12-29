@@ -69,18 +69,6 @@ export interface OpenSeadragonAnnotator<
   /**
    * Tracks the bounding box of an annotation in the browser window (like 
    * `Element.getBoundingClientRect`), e.g. to position a popup next to it.
-   * 
-   * Calls `onChange` immediately, and then whenever the bounds change: when the
-   * user pans, zooms or scrolls, or when the annotation is edited. The bounds are 
-   * `undefined` while the annotation doesn't exist, or its image is not in the viewer.
-   * 
-   * Append popups to the annotator's `element`, so that they are visible in fullscreen
-   * mode. Clicks on them don't affect the selection.
-   * 
-   * Note: if the viewer moves because of a change in page layout, the bounds
-   * update with the next pan, zoom, scroll or window resize.
-   * 
-   * @returns a function that stops tracking
    */
   observeAnnotationClientBounds(id: string, onChange: (bounds: DOMRect | undefined) => void): () => void;
 
