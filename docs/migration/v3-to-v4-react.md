@@ -347,8 +347,6 @@ const MyPopup = () => {
 
 The hook re-renders whenever the bounds change, i.e. on every frame while the user pans or zooms. Use it in a small component. Rendering into `anno.element` (the viewer element) keeps the popup visible in fullscreen mode. For positioning libraries, pass `{ getBoundingClientRect: () => bounds }` as the reference element.
 
-Without React, use the annotator's `observeAnnotationClientBounds(id, onChange)` method.
-
 ### New hooks
 
 | Hook | Purpose |
