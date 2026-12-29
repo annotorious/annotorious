@@ -69,9 +69,8 @@ viewer.addHandler('open', () => {
   `[top, right, bottom, left]`, scaled relative to the viewer dimensions as
   in the previous version). Points use maximum zoom. Unknown annotations or
   unresolved images cause an error.
-- `getClientBounds(id)` returns the current bounding box of an annotation in the
-  browser window, as a `DOMRect` (e.g. to position a popup), or `undefined` if the
-  annotation or its image is not in the viewer. The ID can also be supplied as `{ id }`.
+- `observeAnnotationClientBounds(id, onChange)` tracks where an annotation is in the
+  browser window, e.g. to [build a popup](#popups).
 - The `viewportIntersect` event reports the annotations whose bounding boxes intersect
   the visible area, across all registered images. It fires when pan, zoom, rotation or
   resize has finished, and when annotations or images change. Filters and `setVisible`
@@ -85,3 +84,42 @@ viewer.addHandler('open', () => {
   does not itself refresh an existing selection.
 - Call `unregisterImage(source)` after removing an image from OpenSeadragon, and
   `destroy()` to dispose the annotator.
+
+## Popups
+
+Use `observeAnnotationClientBounds(id, onChange)` to keep a popup next to an annotation.
+It calls `onChange` with a `DOMRect` immediately, and then whenever the annotation moves in
+the browser window, e.g. when the user pans, zooms, scrolls or edits. The value is `undefined`
+while the annotation or its image is not in the viewer. The method returns a function that
+stops tracking.
+
+```ts
+const popup = document.createElement('div');
+popup.style.position = 'fixed';
+popup.hidden = true;
+
+// Keeps the popup visible in fullscreen mode. Clicks on it don't affect the selection.
+annotator.element.append(popup);
+
+let stop: (() => void) | undefined;
+
+annotator.on('selectionChanged', selected => {
+  stop?.();
+  popup.hidden = true;
+
+  if (selected.length !== 1) return;
+
+  popup.textContent = selected[0].id;
+
+  stop = annotator.observeAnnotationClientBounds(selected[0].id, bounds => {
+    popup.hidden = !bounds;
+    if (!bounds) return;
+
+    popup.style.left = `${bounds.left}px`;
+    popup.style.top = `${bounds.bottom}px`;
+  });
+});
+```
+
+To use a positioning library such as [Floating UI](https://floating-ui.com), pass it
+`{ getBoundingClientRect: () => bounds }` as the reference element.

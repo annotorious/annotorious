@@ -325,27 +325,29 @@ If your app creates its own OpenSeadragon viewer, pass it to `<OpenSeadragonView
 
 ### Custom popups
 
-`<OpenSeadragonAnnotationPopup>` positions the popup with [Floating UI](https://floating-ui.com). To use a different library, or none, build your own popup with `usePopupAnchor(id)`. It returns the current on-screen position of an annotation, as a "virtual element" with a `getBoundingClientRect()` method that most positioning libraries accept.
+`<OpenSeadragonAnnotationPopup>` positions the popup with [Floating UI](https://floating-ui.com). To use a different library, or none, build your own popup with `useAnnotationClientBounds(id)`. It returns the current bounding box of an annotation in the browser window, as a `DOMRect`.
 
 ```tsx
 const MyPopup = () => {
+  const anno = useAnnotator<OpenSeadragonAnnotator>();
+
   const { selected } = useSelection<ImageAnnotation>();
 
-  const anchor = usePopupAnchor(selected[0]?.annotation.id);
-  if (!anchor) return null;
-
-  const { left, bottom } = anchor.getBoundingClientRect();
+  const bounds = useAnnotationClientBounds(selected[0]?.annotation.id);
+  if (!anno || !bounds) return null;
 
   return createPortal(
-    <div style={{ position: 'fixed', left, top: bottom }}>
+    <div style={{ position: 'fixed', left: bounds.left, top: bounds.bottom }}>
       {selected[0]?.annotation.id}
     </div>,
-    anchor.contextElement
+    anno.element
   );
 }
 ```
 
-The hook returns a new object whenever the position changes, i.e. on every frame while the user pans or zooms. Use it in a small component. Rendering into `anchor.contextElement` (the viewer element) keeps the popup visible in fullscreen mode.
+The hook re-renders whenever the bounds change, i.e. on every frame while the user pans or zooms. Use it in a small component. Rendering into `anno.element` (the viewer element) keeps the popup visible in fullscreen mode. For positioning libraries, pass `{ getBoundingClientRect: () => bounds }` as the reference element.
+
+Without React, use the annotator's `observeAnnotationClientBounds(id, onChange)` method.
 
 ### New hooks
 
@@ -355,4 +357,4 @@ The hook returns a new object whenever the position changes, i.e. on every frame
 | `useStoreObserver(onChange, options?)` | Observe store changes without re-rendering. For large annotation sets and realtime use cases |
 | `useLifecycleEvent(event, callback)` | Subscribe to a lifecycle event, anywhere inside `<Annotorious>` |
 | `usePlugin(plugin, opts?)` | Mount a plugin, and get its instance |
-| `usePopupAnchor(id)` | The on-screen position of an annotation, to build [custom popups](#custom-popups). From `@annotorious/react/openseadragon` |
+| `useAnnotationClientBounds(id)` | The bounding box of an annotation in the browser window, to build [custom popups](#custom-popups). From `@annotorious/react/openseadragon` |

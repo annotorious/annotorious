@@ -1,16 +1,11 @@
 import { render } from '@solidjs/web';
 import OpenSeadragon from 'openseadragon';
+import { createClientBoundsObserver } from './events/client-bounds-observer';
 import { attachKeyboardEvents } from './events/keyboard-events';
 import { attachPointerEvents } from './events/pointer-events';
 import { attachViewportEvents } from './events/viewport-events';
 import { EditOverlay, createDeckOverlay } from './overlays';
-import { 
-  fitAnnotationBounds, 
-  getImageScreenLayout, 
-  layoutToScreenBounds, 
-  screenToClientRect, 
-  type FitBoundsOptions 
-} from './utils';
+import { fitAnnotationBounds, type FitBoundsOptions } from './utils';
 import {
   createAnnotationStateStore,
   createBaseAnnotator,
@@ -65,19 +60,29 @@ export interface OpenSeadragonAnnotator<
 
   fitBoundsWithConstraints(arg: { id: string } | string, options?: FitBoundsOptions): void;
 
-  /**
-   * The current bounding box of an annotation in the browser window (like 
-   * `Element.getBoundingClientRect`), e.g. to position a popup next to it. 
-   * Returns undefined if the annotation doesn't exist, or its image is not 
-   * in the viewer.
-   */
-  getClientBounds(arg: { id: string } | string): DOMRect | undefined;
-
   getDrawingTool(): string;
 
   isDrawingEnabled(): boolean;
 
   listDrawingTools(): string[];
+
+  /**
+   * Tracks the bounding box of an annotation in the browser window (like 
+   * `Element.getBoundingClientRect`), e.g. to position a popup next to it.
+   * 
+   * Calls `onChange` immediately, and then whenever the bounds change: when the
+   * user pans, zooms or scrolls, or when the annotation is edited. The bounds are 
+   * `undefined` while the annotation doesn't exist, or its image is not in the viewer.
+   * 
+   * Append popups to the annotator's `element`, so that they are visible in fullscreen
+   * mode. Clicks on them don't affect the selection.
+   * 
+   * Note: if the viewer moves because of a change in page layout, the bounds
+   * update with the next pan, zoom, scroll or window resize.
+   * 
+   * @returns a function that stops tracking
+   */
+  observeAnnotationClientBounds(id: string, onChange: (bounds: DOMRect | undefined) => void): () => void;
 
   registerImage(tiledImage: OpenSeadragon.TiledImage, source: string): void;
   
@@ -142,6 +147,8 @@ export const createOpenSeadragonAnnotator = <
 
   const viewportEvents = attachViewportEvents(viewer, store, state, registry, imageIndexes);
 
+  const clientBounds = createClientBoundsObserver(viewer, store, registry);
+
   // Keep source resolution, annotation indexes, Deck rendering and viewport state in sync with image changes
   setOnChange((reason, source) => {
     if (reason === 'registered') {
@@ -167,6 +174,7 @@ export const createOpenSeadragonAnnotator = <
     }
 
     viewportEvents.update();
+    clientBounds.refresh();
   });
 
   registry.startAutoRegistration();
@@ -247,18 +255,6 @@ export const createOpenSeadragonAnnotator = <
   const fitBoundsWithConstraints = (arg: { id: string } | string, options?: FitBoundsOptions) =>
     fitBounds(arg, options, true);
 
-  const getClientBounds = (arg: { id: string } | string): DOMRect | undefined => {
-    const annotation = store.getAnnotation(typeof arg === 'string' ? arg : arg.id);
-    if (!annotation || !isImageAnnotation(annotation)) return;
-
-    const source = registry.resolveSource(annotation.target.source);
-    const image = source === null ? undefined : registry.get(source);
-    if (!image) return;
-
-    const { bounds } = annotation.target.selector.geometry;
-    return screenToClientRect(viewer, layoutToScreenBounds(getImageScreenLayout(image), bounds));
-  }
-
   const setDrawingEnabled = (enabled: boolean) => {
     settings.drawing.setEnabled(enabled);
     if (enabled) {
@@ -304,6 +300,7 @@ export const createOpenSeadragonAnnotator = <
   const destroy = () => {
     pointerEvents.destroy();
     viewportEvents.destroy();
+    clientBounds.destroy();
     keyboardEvents.destroy();
     disposeEditLayer();
     annotationContainer.remove();
@@ -325,11 +322,11 @@ export const createOpenSeadragonAnnotator = <
     destroy,
     fitBounds,
     fitBoundsWithConstraints,
-    getClientBounds,
     getDrawingTool: () => settings.drawing.current.tool,
     getUser: () => settings.user() as U,
     isDrawingEnabled: () => settings.drawing.current.enabled,
     listDrawingTools,
+    observeAnnotationClientBounds: clientBounds.observe,
     off: lifecycle.off,
     on: lifecycle.on,
     registerImage: registry.register,

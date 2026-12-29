@@ -18,7 +18,7 @@ import { useAnnotator } from '../hooks/use-annotator';
 import { useSelection, type SelectedAnnotation } from '../hooks/use-selection';
 import type { PopupProps } from '../popup-props';
 import { createBodyActions } from '../utils/create-body-actions';
-import { usePopupAnchor, type PopupAnchor } from './use-popup-anchor';
+import { useAnnotationClientBounds } from './use-annotation-client-bounds';
 
 export interface OpenSeadragonAnnotationPopupProps<E extends { id: string } = ImageAnnotation> {
 
@@ -37,9 +37,9 @@ export interface OpenSeadragonAnnotationPopupProps<E extends { id: string } = Im
 
 interface FloatingPopupProps<E extends { id: string }> extends OpenSeadragonAnnotationPopupProps<E> {
 
-  anchor: PopupAnchor;
-
   anno: OpenSeadragonAnnotator<any, any>;
+
+  bounds: DOMRect;
 
   event: PointerEvent | KeyboardEvent | undefined;
 
@@ -48,7 +48,9 @@ interface FloatingPopupProps<E extends { id: string }> extends OpenSeadragonAnno
 }
 
 const FloatingPopup = <E extends { id: string }>(props: FloatingPopupProps<E>) => {
-  const { anchor, anno, event } = props;
+  const { anno, bounds, event } = props;
+
+  const { element } = anno;
 
   const { annotation, editable } = props.selected;
 
@@ -64,7 +66,7 @@ const FloatingPopup = <E extends { id: string }>(props: FloatingPopupProps<E>) =
       flip({ crossAxis: true }),
       shift({
         crossAxis: true,
-        boundary: anchor.contextElement,
+        boundary: element,
         padding: { right: 5, left: 5, top: 10, bottom: 10 }
       }),
       arrow({ element: arrowRef, padding: arrowPadding })
@@ -73,8 +75,20 @@ const FloatingPopup = <E extends { id: string }>(props: FloatingPopupProps<E>) =
   });
 
   useIsomorphicLayoutEffect(() => {
-    refs.setPositionReference(anchor);
-  }, [anchor, refs]);
+    // Track the position relative to the viewer element, so that the popup
+    // stays in place if the viewer moves because of a change in page layout
+    const { left, top } = element.getBoundingClientRect();
+    const offsetX = bounds.x - left;
+    const offsetY = bounds.y - top;
+
+    refs.setPositionReference({
+      contextElement: element,
+      getBoundingClientRect: () => {
+        const { left, top } = element.getBoundingClientRect();
+        return new DOMRect(left + offsetX, top + offsetY, bounds.width, bounds.height);
+      }
+    });
+  }, [bounds, element, refs]);
 
   return (
     <div
@@ -99,7 +113,7 @@ const FloatingPopup = <E extends { id: string }>(props: FloatingPopupProps<E>) =
  * Shows a popup next to the selected annotation. Hidden if more than one 
  * annotation is selected. Can be used anywhere inside <Annotorious>.
  * 
- * To build your own popup without Floating UI, see `usePopupAnchor`.
+ * To build your own popup without Floating UI, see `useAnnotationClientBounds`.
  * 
  * @example <OpenSeadragonAnnotationPopup popup={({ annotation }) => <div>{annotation.id}</div>} />
  */
@@ -112,13 +126,13 @@ export const OpenSeadragonAnnotationPopup = <E extends { id: string } = ImageAnn
 
   const single = selected.length === 1 ? selected[0] : undefined;
 
-  const anchor = usePopupAnchor(single?.annotation.id);
+  const bounds = useAnnotationClientBounds(single?.annotation.id);
 
-  if (!anno || !anchor || !single) return null;
+  if (!anno || !bounds || !single) return null;
 
   // Rendered into the viewer element, so that the popup is visible in fullscreen mode
   return createPortal(
-    <FloatingPopup {...props} anchor={anchor} anno={anno} event={event} selected={single} />,
-    anchor.contextElement
+    <FloatingPopup {...props} anno={anno} bounds={bounds} event={event} selected={single} />,
+    anno.element
   );
 }
