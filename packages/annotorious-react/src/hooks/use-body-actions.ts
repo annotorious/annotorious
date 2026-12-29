@@ -18,8 +18,8 @@ const warn = (message: string) => console.warn(`[@annotorious/react] ${message}`
 
 /**
  * Returns functions to add, update and delete the bodies of an annotation, as the 
- * current user. The functions are stable across re-renders. If the annotation or body
- * doesn't exist, they log a warning and do nothing else.
+ * current user. If the annotation or body doesn't exist, they log a warning and do 
+ * nothing else.
  * 
  * Bodies are always core `AnnotationBody` objects, even if the annotator uses 
  * a format adapter.
@@ -73,4 +73,5 @@ export const useBodyActions = (annotationId: string | undefined): BodyActions =>
       }
     };
   }, [anno, annotationId]);
+  
 }
