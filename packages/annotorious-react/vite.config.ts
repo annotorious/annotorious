@@ -12,6 +12,9 @@ const isExternal = (id: string) =>
 
 export default defineConfig({
   plugins: [react()],
+  server: {
+    open: '/playground/openseadragon/index.html'
+  },
   build: {
     lib: {
       entry: {

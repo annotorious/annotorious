@@ -16,6 +16,7 @@ The React bindings share their data model and store with the vanilla packages. T
 | [Component structure](#component-structure) | `<OpenSeadragonAnnotator>` becomes `<OpenSeadragonAnnotationLayer>`, nested *inside* the viewer | you use OpenSeadragon |
 | [Annotation layer props](#annotation-layer-props) | `hideAnnotations` becomes `visible`; some props apply on mount only | you pass these props |
 | [Viewer](#viewer) | Changing `options` no longer re-creates the viewer | you change viewer options other than `tileSources` |
+| [Popup and tooltip](#popup-and-tooltip) | Import path, body format, no popup for multi-selection | you use `<OpenSeadragonAnnotationPopup>` or `<OpenSeadragonHoverTooltip>` |
 | [Refs](#refs-removed) | `ref` and `pluginRef` removed, use hooks instead | you use refs to access the annotator or viewer |
 | [Hooks](#hooks) | `useAnnotationStore`, `useAnnotatorUser` removed; `useAnnotationSelectAction` replaced by `useAnnotationState` | you use these hooks |
 | [New features](#new-in-v4) | Controlled mode, event props, adopting existing viewers, new hooks | - |
@@ -53,6 +54,8 @@ v3 supported React 16.8 and later. v4 requires **React 18 or 19**, as the bindin
 | --- | --- |
 | `<OpenSeadragonAnnotator>` | `<OpenSeadragonAnnotationLayer>` from `@annotorious/react/openseadragon` (see [Component structure](#component-structure)) |
 | `<OpenSeadragonViewer>` | `<OpenSeadragonViewer>` from `@annotorious/react/openseadragon` |
+| `<OpenSeadragonAnnotationPopup>` | `<OpenSeadragonAnnotationPopup>` from `@annotorious/react/openseadragon` (see [Popup and tooltip](#popup-and-tooltip)) |
+| `<OpenSeadragonHoverTooltip>` | `<OpenSeadragonHoverTooltip>` from `@annotorious/react/openseadragon` |
 | `useViewer` | `useViewer` from `@annotorious/react/openseadragon` |
 | `AnnotoriousOpenSeadragonAnnotator` (type) | `OpenSeadragonAnnotator` from `@annotorious/react/openseadragon` |
 
@@ -133,6 +136,28 @@ Unmounting the layer removes the annotator, but keeps the viewer intact. The vie
 ```tsx
 <OpenSeadragonViewer key={viewerConfigId} options={options}>
 ```
+
+### Popup and tooltip
+
+`<OpenSeadragonAnnotationPopup>` and `<OpenSeadragonHoverTooltip>` have the same props as in v3, and can be placed anywhere inside `<Annotorious>`. The following has changed for the popup:
+
+- **Multi-selection:** the popup is hidden while more than one annotation is selected. v3 showed it for the first selected annotation.
+- **Body format:** `onCreateBody` and `onUpdateBody` use the v4 body model, with `annotationId`, `modified`/`modifiedBy`, and ISO 8601 strings instead of `Date` objects. See the [main guide](./v3-to-v4.md#timestamps).
+- **Updating bodies:** `onUpdateBody(current, next)` merges `next` into the current body, and keeps the body ID. v3 replaced the body, and generated a new ID if `next` had none.
+- **Format adapters:** if you use an adapter (e.g. W3C), `annotation` is now in the adapter's external format. The body callbacks always use core annotation bodies.
+- **Types:** `PopupProps` defaults to `Annotation`. Use `PopupProps<ImageAnnotation>` where you relied on the default.
+
+```tsx
+<OpenSeadragonAnnotationPopup
+  arrow
+  popup={({ annotation, onCreateBody }) => (
+    <button onClick={() => onCreateBody({ purpose: 'commenting', value: 'Hello' })}>
+      Add comment to {annotation.id}
+    </button>
+  )} />
+```
+
+The tooltip now accepts `0` for `offsetX` and `offsetY`. To build a popup with a different positioning library, see [Custom popups](#custom-popups).
 
 ### Refs removed
 
@@ -298,6 +323,43 @@ If your app creates its own OpenSeadragon viewer, pass it to `<OpenSeadragonView
 </OpenSeadragonViewer>
 ```
 
+### Custom popups
+
+`<OpenSeadragonAnnotationPopup>` positions the popup with [Floating UI](https://floating-ui.com). To use a different library, or none, build your own popup with `useAnnotationClientBounds(id)`. It returns the current bounding box of an annotation in the browser window, as a `DOMRect`. To edit the annotation's bodies, use `useBodyActions(id)`. It provides the same functionality as the callbacks of the built-in popup.
+
+```tsx
+const MyPopup = () => {
+  const anno = useAnnotator<OpenSeadragonAnnotator>();
+
+  const { selected } = useSelection<ImageAnnotation>();
+
+  const annotation = selected[0]?.annotation;
+
+  const bounds = useAnnotationClientBounds(annotation?.id);
+
+  const { addBody, deleteBody } = useBodyActions(annotation?.id);
+
+  if (!anno || !annotation || !bounds) return null;
+
+  return createPortal(
+    <div style={{ position: 'fixed', left: bounds.left, top: bounds.bottom }}>
+      {annotation.bodies.map(body => (
+        <button key={body.id} onClick={() => deleteBody(body.id)}>
+          Delete "{body.value}"
+        </button>
+      ))}
+
+      <button onClick={() => addBody({ purpose: 'commenting', value: 'Hello' })}>
+        Add comment
+      </button>
+    </div>,
+    anno.element
+  );
+}
+```
+
+`useAnnotationClientBounds` re-renders whenever the bounds change, i.e. on every frame while the user pans or zooms: use it in a small component. Rendering into `anno.element` (the viewer element) keeps the popup visible in fullscreen mode. For positioning libraries, pass `{ getBoundingClientRect: () => bounds }` as the reference element.
+
 ### New hooks
 
 | Hook | Purpose |
@@ -306,3 +368,5 @@ If your app creates its own OpenSeadragon viewer, pass it to `<OpenSeadragonView
 | `useStoreObserver(onChange, options?)` | Observe store changes without re-rendering. For large annotation sets and realtime use cases |
 | `useLifecycleEvent(event, callback)` | Subscribe to a lifecycle event, anywhere inside `<Annotorious>` |
 | `usePlugin(plugin, opts?)` | Mount a plugin, and get its instance |
+| `useBodyActions(id)` | Add, update and delete the bodies of an annotation, as the current user |
+| `useAnnotationClientBounds(id)` | The bounding box of an annotation in the browser window, to build [custom popups](#custom-popups). From `@annotorious/react/openseadragon` |

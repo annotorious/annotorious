@@ -37,6 +37,7 @@ import {
 import {
   buildAnnotationIndexes,
   buildAnnotatorSettings,
+  buildClientBoundsObserver,
   buildImageRegistry,
   isSourceLessDraft
 } from './state';
@@ -64,6 +65,12 @@ export interface OpenSeadragonAnnotator<
   isDrawingEnabled(): boolean;
 
   listDrawingTools(): string[];
+
+  /**
+   * Tracks the bounding box of an annotation in the browser window (like 
+   * `Element.getBoundingClientRect`), e.g. to position a popup next to it.
+   */
+  observeAnnotationClientBounds(id: string, onChange: (bounds: DOMRect | undefined) => void): () => void;
 
   registerImage(tiledImage: OpenSeadragon.TiledImage, source: string): void;
   
@@ -124,6 +131,7 @@ export const createOpenSeadragonAnnotator = <
 
   const { registry, setOnChange } = buildImageRegistry(viewer, store);
   const imageIndexes = buildAnnotationIndexes(store, registry.resolveSource);
+  const clientBounds = buildClientBoundsObserver(viewer, store, registry);
   const deckOverlay = createDeckOverlay(viewer, store, state, registry, imageIndexes, settings);
 
   const viewportEvents = attachViewportEvents(viewer, store, state, registry, imageIndexes);
@@ -153,6 +161,7 @@ export const createOpenSeadragonAnnotator = <
     }
 
     viewportEvents.update();
+    clientBounds.refresh();
   });
 
   registry.startAutoRegistration();
@@ -278,6 +287,7 @@ export const createOpenSeadragonAnnotator = <
   const destroy = () => {
     pointerEvents.destroy();
     viewportEvents.destroy();
+    clientBounds.destroy();
     keyboardEvents.destroy();
     disposeEditLayer();
     annotationContainer.remove();
@@ -303,6 +313,7 @@ export const createOpenSeadragonAnnotator = <
     getUser: () => settings.user() as U,
     isDrawingEnabled: () => settings.drawing.current.enabled,
     listDrawingTools,
+    observeAnnotationClientBounds: clientBounds.observe,
     off: lifecycle.off,
     on: lifecycle.on,
     registerImage: registry.register,

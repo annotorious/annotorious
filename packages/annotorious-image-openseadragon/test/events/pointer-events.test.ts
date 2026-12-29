@@ -62,6 +62,9 @@ describe('OpenSeadragon pointer handling', () => {
           domHandlers.set(`${name}:${!!capture}`, handler)),
         removeEventListener: vi.fn((name: string, _handler: (event: PointerEvent) => void, capture?: boolean) =>
           domHandlers.delete(`${name}:${!!capture}`))
+      },
+      canvas: {
+        contains: (target: { isOutsideCanvas?: boolean }) => !target.isOutsideCanvas
       }
     } as unknown as OpenSeadragon.Viewer;
   });
@@ -98,7 +101,7 @@ describe('OpenSeadragon pointer handling', () => {
       multiSelect: () => multiSelect,
       onClickAnnotation: vi.fn()
     });
-    return { registry };
+    return { registry, state };
   };
 
   const releaseGesture = (start: OpenSeadragon.Point, end: OpenSeadragon.Point, modifiers = {}) => {
@@ -163,6 +166,38 @@ describe('OpenSeadragon pointer handling', () => {
       'annotation-1',
       expect.objectContaining({ clientX: 11, clientY: 20 })
     );
+  });
+
+  it('ignores clicks on UI outside the canvas, such as popups or navigation buttons', () => {
+    setup(false, 'drag');
+    selected = true;
+
+    const event = {
+      clientX: 10, clientY: 20, pointerId: 1, button: 0, isPrimary: true,
+      target: { closest: () => null, isOutsideCanvas: true }
+    } as unknown as PointerEvent;
+
+    domHandlers.get('pointerdown:true')?.(event);
+    domHandlers.get('pointerup:true')?.(event);
+    domHandlers.get('pointerup:false')?.(event);
+
+    expect(selection.userSelect).not.toHaveBeenCalled();
+  });
+
+  it('clears the hover state when the pointer moves onto UI outside the canvas', () => {
+    const { state } = setup(false, 'drag');
+    const move = (isOutsideCanvas: boolean) => domHandlers.get('pointermove:false')?.(
+      { clientX: 10, clientY: 20, target: { isOutsideCanvas } } as unknown as PointerEvent);
+
+    move(false);
+    expect(state.hover.set).toHaveBeenLastCalledWith('annotation-1');
+
+    move(true);
+    expect(state.hover.set).toHaveBeenLastCalledWith(null);
+
+    // Does not re-evaluate hover underneath the other UI
+    fire('update-viewport', {});
+    expect(state.hover.set).toHaveBeenLastCalledWith(null);
   });
 
   it('allows single-click selection in drag drawing mode', () => {

@@ -2,6 +2,7 @@ export * from './annotation-layer-props';
 export * from './annotorious-plugin';
 export * from './annotorious';
 export * from './hooks';
+export * from './popup-props';
 
 export type {
   Annotation,

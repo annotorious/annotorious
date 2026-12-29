@@ -170,6 +170,31 @@ export const layoutToScreenPoint = (
   ];
 }
 
+/** 
+ * Screen-aligned bounding box of an image-space bounding box, which may
+ * be rotated or flipped on screen.
+ */
+export const layoutToScreenBounds = (layout: ImageScreenLayout, bounds: Bounds): Bounds => {
+  const { minX, minY, maxX, maxY } = bounds;
+
+  const corners = [
+    layoutToScreenPoint(layout, minX, minY),
+    layoutToScreenPoint(layout, maxX, minY),
+    layoutToScreenPoint(layout, maxX, maxY),
+    layoutToScreenPoint(layout, minX, maxY)
+  ];
+
+  const xs = corners.map(([x]) => x);
+  const ys = corners.map(([, y]) => y);
+
+  return {
+    minX: Math.min(...xs),
+    minY: Math.min(...ys),
+    maxX: Math.max(...xs),
+    maxY: Math.max(...ys)
+  };
+}
+
 /** SVG transform attribute that maps image pixel coordinates to screen pixels **/
 export const layoutToSVGTransform = (layout: ImageScreenLayout) => {
   const [a, b, c, d] = layout.orientation.map(v => v * layout.scale);
@@ -234,25 +259,45 @@ export const getImageToViewportTransform = (
 }
 
 /**
- * Converts client coordinates (e.g. from a PointerEvent) to screen coordinates.
- * 
- * Maps proportionally through the container's bounding rect, which is exact for
- * ancestor CSS scale and translate (but not rotation or skew). Deliberately not
- * using getScreenCTM(), which ignores ancestor CSS transforms in some engines.
+ * Maps between client and screen coordinates, proportionally through the 
+ * container's bounding rect. This is exact for ancestor CSS scale and translate
+ * (but not rotation or skew). Deliberately not using getScreenCTM(), which ignores
+ * ancestor CSS transforms in some engines.
  */
+const getClientToScreenTransform = (viewer: OpenSeadragon.Viewer) => {
+  const el = viewer.container;
+  const rect = el.getBoundingClientRect();
+
+  return {
+    left: rect.left,
+    top: rect.top,
+    scaleX: rect.width > 0 && el.offsetWidth > 0 ? el.offsetWidth / rect.width : 1,
+    scaleY: rect.height > 0 && el.offsetHeight > 0 ? el.offsetHeight / rect.height : 1
+  };
+}
+
+/** Converts client coordinates (e.g. from a PointerEvent) to screen coordinates. **/
 export const clientToScreenPoint = (
   viewer: OpenSeadragon.Viewer,
   event: Pick<MouseEvent, 'clientX' | 'clientY'>
 ): OpenSeadragon.Point => {
-  const el = viewer.container;
-  const rect = el.getBoundingClientRect();
-
-  const scaleX = rect.width > 0 && el.offsetWidth > 0 ? el.offsetWidth / rect.width : 1;
-  const scaleY = rect.height > 0 && el.offsetHeight > 0 ? el.offsetHeight / rect.height : 1;
+  const { left, top, scaleX, scaleY } = getClientToScreenTransform(viewer);
 
   return new OpenSeadragon.Point(
-    (event.clientX - rect.left) * scaleX, 
-    (event.clientY - rect.top) * scaleY
+    (event.clientX - left) * scaleX, 
+    (event.clientY - top) * scaleY
+  );
+}
+
+/** Converts a bounding box in screen coordinates to a client rect. **/
+export const screenToClientRect = (viewer: OpenSeadragon.Viewer, bounds: Bounds): DOMRect => {
+  const { left, top, scaleX, scaleY } = getClientToScreenTransform(viewer);
+
+  return new DOMRect(
+    left + bounds.minX / scaleX,
+    top + bounds.minY / scaleY,
+    (bounds.maxX - bounds.minX) / scaleX,
+    (bounds.maxY - bounds.minY) / scaleY
   );
 }
 

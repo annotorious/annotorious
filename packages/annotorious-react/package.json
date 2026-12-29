@@ -42,12 +42,14 @@
     "dist"
   ],
   "scripts": {
+    "start": "vite",
     "build": "vite build && tsc -b --force",
     "prepack": "npm run build",
     "test": "tsc --noEmit -p test/tsconfig.json && vitest"
   },
   "dependencies": {
     "@annotorious/core": "4.0.0-preview.1",
+    "@floating-ui/react": "^0.27.20",
     "dequal": "^2.0.3"
   },
   "peerDependencies": {
@@ -79,6 +81,7 @@
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.4.0",
     "jsdom": "^31.3.0",
+    "lucide-react": "^1.96.0",
     "openseadragon": "^6.1.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
