@@ -2,15 +2,15 @@ import type OpenSeadragon from 'openseadragon';
 import type { RuntimeDraftAnnotation } from '@annotorious/core';
 import { isImageAnnotation } from '@annotorious/core-image';
 import type { ImageAnnotationStore, RuntimeImageAnnotation } from '@annotorious/core-image';
-import type { ImageRegistry } from '../state';
 import { getImageScreenLayout, layoutToScreenBounds, screenToClientRect } from '../utils/viewer-utils';
+import type { ImageRegistry } from './image-registry';
 
 const isSameRect = (a: DOMRect | undefined, b: DOMRect | undefined) =>
   a === b || (a !== undefined && b !== undefined &&
     a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height);
 
 /** Tracks where annotations are in the browser window **/
-export const createClientBoundsObserver = (
+export const buildClientBoundsObserver = (
   viewer: OpenSeadragon.Viewer,
   store: ImageAnnotationStore<RuntimeImageAnnotation, RuntimeDraftAnnotation>,
   registry: ImageRegistry
@@ -39,7 +39,9 @@ export const createClientBoundsObserver = (
     viewer.addHandler('update-viewport', refresh);
     window.addEventListener('scroll', refresh, true);
     window.addEventListener('resize', refresh);
-    store.observe(refresh);
+
+    // Ignore drafts - they can't be observed, and change on every pointer move
+    store.observe(refresh, { scope: 'annotations' });
   }
 
   const detach = () => {

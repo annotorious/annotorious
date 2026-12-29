@@ -2,8 +2,7 @@ import type OpenSeadragon from 'openseadragon';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { RuntimeDraftAnnotation } from '@annotorious/core';
 import { createImageAnnotationStore, type RuntimeImageAnnotation } from '@annotorious/core-image';
-import { createClientBoundsObserver } from '../../src/events/client-bounds-observer';
-import type { ImageRegistry } from '../../src/state';
+import { buildClientBoundsObserver, type ImageRegistry } from '../../src/state';
 
 vi.mock('openseadragon', () => ({
   default: {
@@ -63,7 +62,7 @@ const setup = () => {
     handlers.forEach(handler => handler());
   }
 
-  return { handlers, image, images, observer: createClientBoundsObserver(viewer, store, registry), panTo, store };
+  return { handlers, image, images, observer: buildClientBoundsObserver(viewer, store, registry), panTo, store };
 }
 
 describe('client bounds observer', () => {

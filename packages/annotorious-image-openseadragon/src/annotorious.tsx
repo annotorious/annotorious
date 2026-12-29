@@ -1,6 +1,5 @@
 import { render } from '@solidjs/web';
 import OpenSeadragon from 'openseadragon';
-import { createClientBoundsObserver } from './events/client-bounds-observer';
 import { attachKeyboardEvents } from './events/keyboard-events';
 import { attachPointerEvents } from './events/pointer-events';
 import { attachViewportEvents } from './events/viewport-events';
@@ -38,6 +37,7 @@ import {
 import {
   buildAnnotationIndexes,
   buildAnnotatorSettings,
+  buildClientBoundsObserver,
   buildImageRegistry,
   isSourceLessDraft
 } from './state';
@@ -143,11 +143,10 @@ export const createOpenSeadragonAnnotator = <
 
   const { registry, setOnChange } = buildImageRegistry(viewer, store);
   const imageIndexes = buildAnnotationIndexes(store, registry.resolveSource);
+  const clientBounds = buildClientBoundsObserver(viewer, store, registry);
   const deckOverlay = createDeckOverlay(viewer, store, state, registry, imageIndexes, settings);
 
   const viewportEvents = attachViewportEvents(viewer, store, state, registry, imageIndexes);
-
-  const clientBounds = createClientBoundsObserver(viewer, store, registry);
 
   // Keep source resolution, annotation indexes, Deck rendering and viewport state in sync with image changes
   setOnChange((reason, source) => {
