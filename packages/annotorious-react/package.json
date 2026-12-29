@@ -1,6 +1,6 @@
 {
   "name": "@annotorious/react",
-  "version": "4.0.0-preview.01",
+  "version": "4.0.0-preview.1",
   "description": "React bindings for Annotorious",
   "author": "Rainer Simon",
   "license": "MIT",
@@ -47,12 +47,12 @@
     "test": "tsc --noEmit -p test/tsconfig.json && vitest"
   },
   "dependencies": {
-    "@annotorious/core": "4.0.0-preview.01",
+    "@annotorious/core": "4.0.0-preview.1",
     "dequal": "^2.0.3"
   },
   "peerDependencies": {
-    "@annotorious/core-image": "4.0.0-preview.01",
-    "@annotorious/openseadragon": "4.0.0-preview.01",
+    "@annotorious/core-image": "4.0.0-preview.1",
+    "@annotorious/openseadragon": "4.0.0-preview.1",
     "@types/react": "^18.0.0 || ^19.0.0",
     "openseadragon": "^6.0.0",
     "react": "^18.0.0 || ^19.0.0",
@@ -73,8 +73,8 @@
     }
   },
   "devDependencies": {
-    "@annotorious/core-image": "4.0.0-preview.01",
-    "@annotorious/openseadragon": "4.0.0-preview.01",
+    "@annotorious/core-image": "4.0.0-preview.1",
+    "@annotorious/openseadragon": "4.0.0-preview.1",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.4.0",
