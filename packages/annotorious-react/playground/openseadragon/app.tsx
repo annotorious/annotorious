@@ -21,7 +21,8 @@ const VIEWER_OPTIONS: OpenSeadragon.Options = {
   showNavigationControl: false,
   gestureSettingsMouse: { clickToZoom: false },
   minZoomLevel: 0.1,
-  maxZoomLevel: 100
+  maxZoomLevel: 100,
+  drawer: 'canvas'
 };
 
 const BASE_STYLE: DrawingStyleExpression<ImageAnnotation> = (_annotation, state) => ({
