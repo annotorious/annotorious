@@ -1,8 +1,6 @@
 /**
- * Sets a new version number for a joint release of all workspace packages,
- * and updates the dependencies between them. Plugins are not workspaces: they
- * are versioned and published independently, and are not touched.
- *
+ * Sets a new version number for a joint release of all workspace packages.
+ * 
  * Usage: node update-version.js <version>
  */
 const fs = require('fs');
