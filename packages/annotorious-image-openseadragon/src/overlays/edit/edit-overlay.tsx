@@ -26,7 +26,6 @@ interface EditOverlayProps<E> {
 
   settings: AnnotatorSettingsStore;
 
-  /** Reports the draft that is being drawn on the given image, or undefined when done **/
   onChangeDraft(source: string | undefined, draftId: string | undefined): void;
 
 }
