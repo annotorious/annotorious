@@ -29,6 +29,20 @@ vi.mock('../../../src/utils/viewer-utils', () => ({
 
 vi.mock('openseadragon', () => ({ default: {} }));
 
+const createViewer = () => ({
+  canvas: { appendChild: vi.fn() },
+  container: { clientWidth: 100, clientHeight: 100 },
+  viewport: {
+    getBoundsNoRotate: () => ({ width: 100 }),
+    getFlip: () => false,
+    getRotation: () => 0,
+    getContainerSize: () => ({ x: 100, y: 100 }),
+    getCenter: () => ({ x: 50, y: 50 })
+  },
+  addHandler: vi.fn(),
+  removeHandler: vi.fn()
+}) as unknown as OpenSeadragon.Viewer;
+
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.clearAllMocks();
@@ -39,19 +53,7 @@ describe('DeckGL selection rendering', () => {
     vi.stubGlobal('document', {
       createElement: () => ({ style: {}, remove: vi.fn() })
     });
-    const viewer = {
-      canvas: { appendChild: vi.fn() },
-      container: { clientWidth: 100, clientHeight: 100 },
-      viewport: {
-        getBoundsNoRotate: () => ({ width: 100 }),
-        getFlip: () => false,
-        getRotation: () => 0,
-        getContainerSize: () => ({ x: 100, y: 100 }),
-        getCenter: () => ({ x: 50, y: 50 })
-      },
-      addHandler: vi.fn(),
-      removeHandler: vi.fn()
-    } as unknown as OpenSeadragon.Viewer;
+    const viewer = createViewer();
     const image = {} as OpenSeadragon.TiledImage;
     const registry = {
       get: (source: string) => source === 'image' ? image : undefined,
@@ -165,5 +167,90 @@ describe('DeckGL selection rendering', () => {
     imageIndexes.destroy();
     store.addAnnotation(annotation);
     expect(imageIndexes.get('image')).toBeUndefined();
+  });
+});
+
+describe('DeckGL draft rendering', () => {
+  const setup = () => {
+    vi.stubGlobal('document', {
+      createElement: () => ({ style: {}, remove: vi.fn() })
+    });
+
+    const images = ['one', 'two'].map(source => ({ source, tiledImage: {} as OpenSeadragon.TiledImage }));
+
+    const registry = {
+      get: (source: string) => images.find(image => image.source === source)?.tiledImage,
+      all: () => images,
+      resolveSource: (source: string) => source
+    } as ImageRegistry;
+
+    const store = createImageAnnotationStore<RuntimeImageAnnotation, RuntimeDraftAnnotation>();
+    const state = createAnnotationStateStore<RuntimeImageAnnotation, RuntimeImageAnnotation>(store);
+    const imageIndexes = buildAnnotationIndexes(store, registry.resolveSource);
+
+    const overlay = createDeckOverlay(createViewer(), store, state, registry, imageIndexes, {
+      filter: () => undefined,
+      style: () => undefined
+    });
+
+    const startDraft = (draftId: string, source: string) => store.startDraft({
+      draftId,
+      target: {
+        source,
+        selector: {
+          type: 'POINT',
+          geometry: { x: 10, y: 10, bounds: { minX: 10, minY: 10, maxX: 10, maxY: 10 } }
+        }
+      }
+    } as Parameters<typeof store.startDraft>[0]);
+
+    /** IDs of the drafts rendered in the latest frame **/
+    const rendered = () => {
+      const layers: { id: string, props: { data: RenderRow[] } }[] =
+        deck.setProps.mock.calls.at(-1)?.[0].layers;
+
+      return layers
+        .filter(layer => layer.id.startsWith('a9s-points-'))
+        .flatMap(layer => layer.props.data.map(row => row.annotationId));
+    }
+
+    return { overlay, rendered, startDraft, store };
+  }
+
+  it('leaves the active draft to the tool, and renders all others', () => {
+    const { overlay, rendered, startDraft, store } = setup();
+
+    startDraft('remote', 'one');
+    const draft = startDraft('active', 'one');
+    overlay.setActiveDraft('one', 'active');
+    expect(rendered()).toEqual(['draft:remote']);
+
+    // Stays hidden on updates and rebuilds
+    store.updateDraft({ ...draft });
+    expect(rendered()).toEqual(['draft:remote']);
+    overlay.refresh();
+    expect(rendered()).toEqual(['draft:remote']);
+
+    // Completed, but not promoted: no longer rendered by the tool
+    overlay.setActiveDraft('one', undefined);
+    store.completeDraft('active');
+    expect(rendered().sort()).toEqual(['draft:active', 'draft:remote']);
+
+    const { id } = store.promoteDraft('active');
+    expect(rendered().sort()).toEqual([id, 'draft:remote'].sort());
+  });
+
+  it('supports active drafts on multiple images', () => {
+    const { overlay, rendered, startDraft, store } = setup();
+
+    startDraft('a', 'one');
+    overlay.setActiveDraft('one', 'a');
+    startDraft('b', 'two');
+    overlay.setActiveDraft('two', 'b');
+    expect(rendered()).toEqual([]);
+
+    overlay.setActiveDraft('two', undefined);
+    store.cancelDraft('b');
+    expect(rendered()).toEqual([]);
   });
 });

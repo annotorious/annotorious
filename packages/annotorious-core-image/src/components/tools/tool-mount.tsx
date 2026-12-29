@@ -26,6 +26,12 @@ interface ToolComponentProps extends Omit<DrawingToolProps, Lifecycle> {
 
   user: User;
 
+  /**
+   * Reports the draft the tool is currently drawing, or undefined when it is
+   * done. The tool renders this draft itself, so that the host can skip it.
+   */
+  onChangeDraft?(draftId: string | undefined): void;
+
 }
 
 export const ToolMount = (
@@ -43,15 +49,20 @@ export const ToolMount = (
 
 const ToolComponent = (props: ToolComponentProps) => {
   const toolProps = omit(props,
-    'component', 'draftPromotion', 'selection', 'store', 'source', 'user');
+    'component', 'draftPromotion', 'selection', 'store', 'source', 'user', 'onChangeDraft');
 
   let draftId: string | undefined;
+
+  const setDraftId = (id: string | undefined) => {
+    draftId = id;
+    props.onChangeDraft?.(id);
+  }
 
   const getActiveDraft = () => {
     if (draftId === undefined) return undefined;
 
     const draft = props.store.getDraft(draftId);
-    if (!draft) draftId = undefined;
+    if (!draft) setDraftId(undefined);
     return draft;
   }
 
@@ -68,7 +79,7 @@ const ToolComponent = (props: ToolComponentProps) => {
       }
     });
 
-    draftId = draft.draftId;
+    setDraftId(draft.draftId);
   }
 
   const update = (shape: Shape) => {
@@ -82,7 +93,7 @@ const ToolComponent = (props: ToolComponentProps) => {
     if (draftId === undefined) return;
 
     const id = draftId;
-    draftId = undefined;
+    setDraftId(undefined);
     props.store.cancelDraft(id);
   }
 
@@ -92,7 +103,7 @@ const ToolComponent = (props: ToolComponentProps) => {
 
     // Forget the draft before emitting, so a host observer that reacts
     // synchronously to `completed` never sees this tool holding a stale ID
-    draftId = undefined;
+    setDraftId(undefined);
 
     if (!dequal(draft.target.selector, shape))
       props.store.updateDraft({ ...draft, target: { ...draft.target, selector: shape } });

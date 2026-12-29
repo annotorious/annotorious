@@ -26,6 +26,9 @@ interface EditOverlayProps<E> {
 
   settings: AnnotatorSettingsStore;
 
+  /** Reports the draft that is being drawn on the given image, or undefined when done **/
+  onChangeDraft(source: string | undefined, draftId: string | undefined): void;
+
 }
 
 export const EditOverlay = <E,>(props: EditOverlayProps<E>) => {
@@ -56,7 +59,8 @@ export const EditOverlay = <E,>(props: EditOverlayProps<E>) => {
             store={props.store}
             state={props.state}
             multiSelect={props.settings.multiSelect()}
-            style={style()} />
+            style={style()}
+            onChangeDraft={draftId => props.onChangeDraft(image.source, draftId)} />
         )}
       </For>
     </div>
