@@ -1,6 +1,6 @@
 {
   "name": "@annotorious/monorepo",
-  "version": "4.0.0-preview.01",
+  "version": "4.0.0-preview.1",
   "description": "Annotorious monorepo",
   "author": "Rainer Simon",
   "repository": {
@@ -17,8 +17,7 @@
     "./packages/annotorious-core-image",
     "./packages/annotorious-image",
     "./packages/annotorious-image-openseadragon",
-    "./packages/annotorious-react",
-    "./packages/plugin-broadcast-sync"
+    "./packages/annotorious-react"
   ],
   "allowScripts": {
     "fsevents@2.3.3": true
