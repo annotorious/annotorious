@@ -8,14 +8,14 @@ The plugin also serves as the reference implementation for other transports (Web
 
 ```ts
 import { createOpenSeadragonAnnotator } from '@annotorious/openseadragon';
-import { mountBroadcastSync } from '@annotorious/plugin-broadcast-sync';
+import { BroadcastSync } from '@annotorious/plugin-broadcast-sync';
 
 const anno = createOpenSeadragonAnnotator(viewer);
 
-const sync = mountBroadcastSync(anno, { channel: 'my-document-id' });
+const sync = anno.addPlugin(BroadcastSync, { channel: 'my-document-id' });
 
-// Later
-sync.unmount();
+// Optional: stop syncing. Happens automatically when the annotator is destroyed.
+sync.destroy();
 ```
 
 The plugin works with any Annotorious annotator: it only uses `anno.store`.
@@ -32,9 +32,10 @@ The plugin works with any Annotorious annotator: it only uses `anno.store`.
 ### Custom transports
 
 ```ts
+import type { RuntimeImageAnnotation } from '@annotorious/core-image';
 import { mountSync, type SyncMessage, type SyncTransport } from '@annotorious/plugin-broadcast-sync';
 
-const transport: SyncTransport<SyncMessage> = {
+const transport: SyncTransport<SyncMessage<RuntimeImageAnnotation>> = {
   send: message => socket.send(JSON.stringify(message)),
   onMessage: callback => {
     const listener = (event: MessageEvent) => callback(JSON.parse(event.data));
@@ -44,7 +45,7 @@ const transport: SyncTransport<SyncMessage> = {
   destroy: () => socket.close()
 };
 
-const sync = mountSync(anno, transport);
+const sync = anno.addPlugin(mountSync, transport);
 ```
 
 A transport must deliver each message to all other peers. It does not need to filter out the sender's own messages.
@@ -55,7 +56,7 @@ A transport must deliver each message to all other peers. It does not need to fi
 - **One message per store change event.** Bulk operations such as `clearAnnotations()` send a single message.
 - **Drafts are mirrored under their original `draftId`.** The peer that started a draft owns it. Remote drafts render like local ones. When their owner promotes them, they turn into the resulting annotation everywhere.
 - **Late joiners catch up.** A new peer sends `hello`, and every connected peer replies with a snapshot of its annotations and its own drafts.
-- **Peers that disappear lose their drafts.** On unmount and page hide, peers send `goodbye`. Since browsers don't guarantee delivery during page teardown, peers also send periodic heartbeats. Heartbeats carry the sender's current drafts, so missed draft messages are repaired too.
+- **Peers that disappear lose their drafts.** When sync is destroyed, and on page hide, peers send `goodbye`. Since browsers don't guarantee delivery during page teardown, peers also send periodic heartbeats. Heartbeats carry the sender's current drafts, so missed draft messages are repaired too.
 
 ## Limitations
 

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { AnnotatorPlugin, MountedPlugin } from '@annotorious/core';
 import { useAnnotator } from './hooks/use-annotator';
-import { useLatest } from './hooks/internal/use-latest';
+import { useIsomorphicLayoutEffect, useLatest } from './hooks/internal/use-latest';
 
 type AnyPlugin = AnnotatorPlugin<any, any, MountedPlugin>;
 
@@ -25,7 +25,7 @@ type OptsProps<F extends AnyPlugin> = undefined extends PluginOpts<F>
  * re-mounts the plugin. Options apply on mount only: to re-mount the plugin 
  * with new options, change the component's `key`.
  * 
- * @example const sync = usePlugin(mountBroadcastSync, { channel: 'doc-1' });
+ * @example const sync = usePlugin(BroadcastSync, { channel: 'doc-1' });
  */
 export const usePlugin = <F extends AnyPlugin>(
   plugin: F, 
@@ -37,14 +37,16 @@ export const usePlugin = <F extends AnyPlugin>(
 
   const [instance, setInstance] = useState<PluginHandle<F>>();
 
-  useEffect(() => {
+  // Layout effect, so that plugins mount before other effects run. In particular, 
+  // the `tool` prop of the annotation layer may refer to a tool added by a plugin.
+  useIsomorphicLayoutEffect(() => {
     if (!anno) return;
 
-    const mounted = plugin(anno, optsRef.current) as PluginHandle<F>;
+    const mounted = anno.addPlugin(plugin, optsRef.current) as PluginHandle<F>;
     setInstance(() => mounted);
 
     return () => {
-      mounted.unmount();
+      mounted.destroy();
       setInstance(undefined);
     };
   }, [anno, plugin, optsRef]);
@@ -63,7 +65,7 @@ export type AnnotoriousPluginProps<F extends AnyPlugin> = OptsProps<F> & {
 /**
  * Declarative form of `usePlugin`.
  * 
- * @example <AnnotoriousPlugin plugin={mountBroadcastSync} opts={{ channel: 'doc-1' }} />
+ * @example <AnnotoriousPlugin plugin={BroadcastSync} opts={{ channel: 'doc-1' }} />
  */
 export const AnnotoriousPlugin = <F extends AnyPlugin>(props: AnnotoriousPluginProps<F>) => {
   const instance = usePlugin<F>(props.plugin, ...([props.opts] as OptsArgs<F>));

@@ -1,6 +1,6 @@
 import type OpenSeadragon from 'openseadragon';
 import { evalStyle } from '@annotorious/core';
-import { getEditor, isImageAnnotationTarget } from '@annotorious/core-image';
+import { isImageAnnotationTarget } from '@annotorious/core-image';
 import type { AnnotationIndexes, ImageRegistry } from '../../state';
 import { getImageToViewportTransform, getViewportOrientationMatrix } from '../../utils';
 import { OrientedOrthographicView } from './oriented-orthographic-view';
@@ -19,6 +19,7 @@ import type {
   StoreChangeEvent
 } from '@annotorious/core';
 import type {
+  EditorRegistry,
   ImageAnnotationStore,
   RuntimeImageAnnotation,
   Shape
@@ -38,6 +39,7 @@ export const createDeckOverlay = <E>(
   state: Pick<AnnotationStateStore<RuntimeImageAnnotation, E>, 'selection' | 'hover'>,
   registry: ImageRegistry,
   imageIndexes: AnnotationIndexes,
+  editorRegistry: EditorRegistry,
   opts: DeckOverlayOptions
 ) => {
   const canvas = document.createElement('div');
@@ -87,7 +89,7 @@ export const createDeckOverlay = <E>(
 
     return source !== null &&
       registry.get(source) !== undefined &&
-      !(editableIds.has(annotation.id) && getEditor(annotation.target.selector)) &&
+      !(editableIds.has(annotation.id) && editorRegistry.get(annotation.target.selector.type)) &&
       (!filter || filter(annotation));
   }
 
@@ -325,6 +327,15 @@ export const createDeckOverlay = <E>(
     submitLayers();
   }
 
+  // Annotations with an editor are rendered by the editor
+  const onEditorsChanged = () => {
+    editableIds.forEach(id => {
+      const annotation = store.getAnnotation(id);
+      if (annotation) writeAnnotation(annotation);
+    });
+    submitLayers();
+  }
+
   const setHovered = (id: string | null) => {
     hoveredId = id ?? undefined;
     updateHoveredStyle();
@@ -363,6 +374,7 @@ export const createDeckOverlay = <E>(
     destroyed = true;
     unsubscribeSelection();
     unsubscribeHover();
+    unsubscribeEditors();
     store.unobserve(onStoreChange);
     viewer.removeHandler('update-viewport', onViewportChanged);
     viewer.removeHandler('open', onOpen);
@@ -376,6 +388,7 @@ export const createDeckOverlay = <E>(
 
   const unsubscribeSelection = state.selection.subscribe(({ selected }) => setSelected(selected));
   const unsubscribeHover = state.hover.subscribe(setHovered);
+  const unsubscribeEditors = editorRegistry.subscribe(onEditorsChanged);
 
   return {
     destroy,

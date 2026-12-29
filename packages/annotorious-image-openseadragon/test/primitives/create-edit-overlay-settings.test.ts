@@ -1,5 +1,6 @@
 import { createMemo, createRoot, flush } from 'solid-js';
 import { expect, it, vi } from 'vitest';
+import { createToolRegistry } from '@annotorious/core-image';
 import { createEditOverlaySettings } from '../../src/primitives/create-edit-overlay-settings';
 import { buildAnnotatorSettings } from '../../src/state/annotator-settings';
 
@@ -21,7 +22,7 @@ it('updates the overlay view without remounting the tool for unrelated changes',
     };
   });
   const view = createRoot(dispose => {
-    const overlay = createEditOverlaySettings(settings);
+    const overlay = createEditOverlaySettings(settings, createToolRegistry());
     const activeTool = createMemo(() => overlay.drawing.enabled()
       ? { tool: overlay.drawing.tool(), version: overlay.drawing.cancelVersion() }
       : undefined);
@@ -60,14 +61,16 @@ it('applies settings changes on a synchronous flush', () => {
     style: undefined
   });
 
-  const view = createRoot(dispose => ({ ...createEditOverlaySettings(settings), dispose }));
+  const tools = createToolRegistry();
+
+  const view = createRoot(dispose => ({ ...createEditOverlaySettings(settings, tools), dispose }));
   flush();
-  expect(view.drawing.tool()).toBe('rectangle');
+  expect(view.drawing.tool()).toBe(tools.get('rectangle'));
 
   // No awaits: each change must be visible right after flush()
   settings.drawing.setTool('polygon');
   flush();
-  expect(view.drawing.tool()).toBe('polygon');
+  expect(view.drawing.tool()).toBe(tools.get('polygon'));
 
   settings.drawing.setMode('click');
   flush();
@@ -85,6 +88,32 @@ it('applies settings changes on a synchronous flush', () => {
   settings.setStyle(style);
   flush();
   expect(view.style()).toBe(style);
+
+  view.dispose();
+});
+
+it('applies the drawing mode enforced by the current tool, and follows registry changes', () => {
+  const settings = buildAnnotatorSettings({
+    draftPromotion: 'auto',
+    drawingEnabled: true,
+    drawingMode: 'click',
+    style: undefined
+  });
+
+  const tools = createToolRegistry();
+
+  const view = createRoot(dispose => ({ ...createEditOverlaySettings(settings, tools), dispose }));
+
+  const unregister = tools.register('freehand', { component: () => null, opts: { drawingMode: 'drag' } });
+  settings.drawing.setTool('freehand');
+  flush();
+  expect(view.drawing.tool()).toBe(tools.get('freehand'));
+  expect(view.drawing.mode()).toBe('drag');
+
+  unregister();
+  flush();
+  expect(view.drawing.tool()).toBeUndefined();
+  expect(view.drawing.mode()).toBe('click');
 
   view.dispose();
 });

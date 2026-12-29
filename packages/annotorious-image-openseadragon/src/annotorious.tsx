@@ -9,6 +9,7 @@ import {
   createAnnotationStateStore,
   createBaseAnnotator,
   createLifecycleObserver,
+  createPluginManager,
   createUndoStack,
   UserSelectAction,
   type AnnotationFilter,
@@ -21,18 +22,21 @@ import {
   type UserOf
 } from '@annotorious/core';
 import {
+  createEditorRegistry,
   createImageAnnotationStore,
+  createToolRegistry,
+  DEFAULT_DRAWING_TOOL,
   fillDefaults,
-  getTool,
   isImageAnnotation,
   isTouch,
-  listDrawingTools,
+  resolveDrawingMode,
   type AnnotoriousImageOpts,
   type DrawingMode,
   type DrawingTool,
   type ImageAnnotation,
   type RuntimeImageAnnotation,
-  type Shape
+  type Shape,
+  type ToolHost
 } from '@annotorious/core-image';
 import {
   buildAnnotationIndexes,
@@ -48,7 +52,7 @@ import './annotorious.css';
 export interface OpenSeadragonAnnotator<
   I extends ImageAnnotation = ImageAnnotation,
   E = I
-> extends Annotator<RuntimeImageAnnotation, E> {
+> extends Annotator<RuntimeImageAnnotation, E>, ToolHost {
 
   element: HTMLElement;
 
@@ -113,6 +117,17 @@ export const createOpenSeadragonAnnotator = <
     style: opts.style as DrawingStyleExpression<RuntimeImageAnnotation> | undefined
   });
 
+  const plugins = createPluginManager();
+
+  const toolRegistry = createToolRegistry();
+
+  const editorRegistry = createEditorRegistry();
+
+  // The current tool may enforce its own drawing mode
+  const getDrawingMode = () => resolveDrawingMode(
+    toolRegistry.get(settings.drawing.current.tool),
+    settings.drawing.current.mode);
+
   const store = createImageAnnotationStore<RuntimeImageAnnotation, RuntimeDraftAnnotation>();
   const adapter = opts.adapter as FormatAdapter<RuntimeImageAnnotation, E> | undefined;
   const state = createAnnotationStateStore<RuntimeImageAnnotation, E>(store, {
@@ -132,7 +147,7 @@ export const createOpenSeadragonAnnotator = <
   const { registry, setOnChange } = buildImageRegistry(viewer, store);
   const imageIndexes = buildAnnotationIndexes(store, registry.resolveSource);
   const clientBounds = buildClientBoundsObserver(viewer, store, registry);
-  const deckOverlay = createDeckOverlay(viewer, store, state, registry, imageIndexes, settings);
+  const deckOverlay = createDeckOverlay(viewer, store, state, registry, imageIndexes, editorRegistry, settings);
 
   const viewportEvents = attachViewportEvents(viewer, store, state, registry, imageIndexes);
 
@@ -176,14 +191,24 @@ export const createOpenSeadragonAnnotator = <
       store={store}
       state={state}
       settings={settings}
+      editorRegistry={editorRegistry}
+      toolRegistry={toolRegistry}
       onChangeDraft={deckOverlay.setActiveDraft} />
   ), annotationContainer);
 
   // Disable mouse navigation when dragging should draw a new annotation.
   const updateMouseNavigation = () => viewer.setMouseNavEnabled(
-    !(settings.drawing.current.enabled && settings.drawing.current.mode === 'drag' && state.selection.isEmpty()));
+    !(settings.drawing.current.enabled && getDrawingMode() === 'drag' && state.selection.isEmpty()));
 
   const unsubscribeNavigation = state.selection.subscribe(updateMouseNavigation);
+
+  const unsubscribeTools = toolRegistry.subscribe(() => {
+    // Don't leave the user without a tool if the current one gets removed
+    if (!toolRegistry.get(settings.drawing.current.tool))
+      settings.drawing.setTool(DEFAULT_DRAWING_TOOL);
+
+    updateMouseNavigation();
+  });
 
   let isVisible = true;
 
@@ -198,8 +223,7 @@ export const createOpenSeadragonAnnotator = <
 
   const pointerEvents = attachPointerEvents(viewer, store, state, registry, imageIndexes, {
     drawingEnabled: () => settings.drawing.current.enabled,
-    drawingMode: () => settings.drawing.current.mode,
-    drawingTool: () => settings.drawing.current.tool,
+    drawingMode: getDrawingMode,
     getFilter: settings.filter,
     multiSelect: settings.multiSelect,
     onClickAnnotation: (annotation, event) => lifecycle.emit('clickAnnotation', annotation, event)
@@ -242,6 +266,12 @@ export const createOpenSeadragonAnnotator = <
   const fitBoundsWithConstraints = (arg: { id: string } | string, options?: FitBoundsOptions) =>
     fitBounds(arg, options, true);
 
+  const registerDrawingTool: ToolHost['registerDrawingTool'] = (name, component, opts) =>
+    toolRegistry.register(name, { component, opts });
+
+  const registerShapeEditor: ToolHost['registerShapeEditor'] = (shapeType, component, opts) =>
+    editorRegistry.register(shapeType, { component, opts });
+
   const setDrawingEnabled = (enabled: boolean) => {
     settings.drawing.setEnabled(enabled);
     if (enabled) {
@@ -258,9 +288,10 @@ export const createOpenSeadragonAnnotator = <
   }
 
   const setDrawingTool = (name: DrawingTool) => {
-    if (!getTool(name))
+    if (!toolRegistry.get(name))
       throw new Error(`No drawing tool named "${name}"`);
     settings.drawing.setTool(name);
+    updateMouseNavigation();
   }
 
   const setFilter = (filter: AnnotationFilter<G, U> | undefined) => {
@@ -285,6 +316,10 @@ export const createOpenSeadragonAnnotator = <
   }
 
   const destroy = () => {
+    // Plugins first, while everything they depend on still works
+    plugins.destroy();
+    unsubscribeTools();
+
     pointerEvents.destroy();
     viewportEvents.destroy();
     clientBounds.destroy();
@@ -302,9 +337,10 @@ export const createOpenSeadragonAnnotator = <
     state.destroy();
   }
 
-  return {
+  const anno = {
     ...base,
     element: viewer.element,
+    addPlugin: (plugin, ...opts) => plugins.add(anno, plugin, ...opts),
     cancelDrawing,
     destroy,
     fitBounds,
@@ -312,11 +348,13 @@ export const createOpenSeadragonAnnotator = <
     getDrawingTool: () => settings.drawing.current.tool,
     getUser: () => settings.user() as U,
     isDrawingEnabled: () => settings.drawing.current.enabled,
-    listDrawingTools,
+    listDrawingTools: toolRegistry.keys,
     observeAnnotationClientBounds: clientBounds.observe,
     off: lifecycle.off,
     on: lifecycle.on,
+    registerDrawingTool,
     registerImage: registry.register,
+    registerShapeEditor,
     setDrawingEnabled,
     setDrawingMode,
     setDrawingTool,
@@ -329,4 +367,6 @@ export const createOpenSeadragonAnnotator = <
     store,
     viewer
   } as OpenSeadragonAnnotator<I, E>;
+
+  return anno;
 }

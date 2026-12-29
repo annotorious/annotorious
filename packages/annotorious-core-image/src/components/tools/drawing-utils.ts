@@ -6,7 +6,7 @@ const isDrawingMode = (value: unknown): value is DrawingMode =>
 
 /**
  * A tool can enforce a drawing mode through its registration options,
- * e.g. `registerTool('freehand', FreehandTool, { drawingMode: 'drag' })`.
+ * e.g. `anno.registerDrawingTool('freehand', FreehandTool, { drawingMode: 'drag' })`.
  * Otherwise, the annotator's preferred mode applies.
  */
 export const resolveDrawingMode = (

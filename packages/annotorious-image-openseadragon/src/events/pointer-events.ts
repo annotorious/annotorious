@@ -25,8 +25,6 @@ interface AttachPointerEventsOptions {
   
   drawingMode: () => DrawingMode;
     
-  drawingTool: () => string;
-    
   getFilter: () => AnnotationFilter<RuntimeImageAnnotation['target']['selector']> | undefined;
 
   multiSelect: () => boolean;
@@ -48,7 +46,10 @@ export const attachPointerEvents = <E>(
   let pointerDown: { x: number; y: number; pointerId: number } | undefined;
   let lastPointerEvent: PointerEvent | undefined;
   
-  const pendingPolygonClicks = new WeakSet<PointerEvent>();
+  // Clicks that the drawing tool gets to see first, with the selection at that time
+  const pendingClicks = new WeakMap<PointerEvent, string>();
+
+  const selectionKey = () => selection.selected.map(({ id }) => id).join('\n');
 
   const hitTest = (point: OpenSeadragon.Point, selectable = false) => {
     const image = registry.getImageAt(point);
@@ -129,16 +130,22 @@ export const attachPointerEvents = <E>(
 
     if (moved >= CLICK_THRESHOLD_PX) return;
 
-    // Let an active polygon consume vertex clicks before selecting underneath it.
-    if (options.drawingEnabled() && options.drawingMode() === 'drag' &&
-      options.drawingTool() === 'polygon')
-      pendingPolygonClicks.add(event);
+    // Let the tool consume the click (e.g. to add a polygon vertex) before
+    // selecting underneath it.
+    if (options.drawingEnabled() && options.drawingMode() === 'drag')
+      pendingClicks.set(event, selectionKey());
     else
       selectAtPointer(event);
   }
 
   const onPointerUp = (event: PointerEvent) => {
-    if (pendingPolygonClicks.has(event))
+    const before = pendingClicks.get(event);
+    if (before === undefined) return;
+
+    pendingClicks.delete(event);
+
+    // The tool may have completed and selected a shape on this click
+    if (selectionKey() === before)
       selectAtPointer(event);
   }
 

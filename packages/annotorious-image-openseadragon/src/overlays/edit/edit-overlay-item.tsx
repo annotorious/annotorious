@@ -5,7 +5,6 @@ import type { ImageRegistry, RegisteredImage } from '../../state';
 import {
   createSelection,
   EditorMount,
-  getTool,
   isMultiSelectClick,
   ToolMount,
   updateSelection
@@ -83,7 +82,7 @@ export const EditOverlayItem = <E,>(props: EditOverlayItemProps<E>) => {
       props.registry.resolveSource(annotation.target.source) === props.image.source));
 
   const activeTool = createMemo(() => {
-    const tool = props.drawing.enabled() ? getTool(props.drawing.tool()) : undefined;
+    const tool = props.drawing.enabled() ? props.drawing.tool() : undefined;
     // A new key remounts the tool when drawing is cancelled.
     return tool ? { tool, version: props.drawing.cancelVersion() } : undefined;
   });

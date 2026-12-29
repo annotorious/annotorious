@@ -27,7 +27,7 @@ export interface MountedSync {
   readonly peerId: string;
 
   /** Stops syncing, notifies other peers, and removes other peers' drafts from the local store **/
-  unmount(): void;
+  destroy(): void;
 
 }
 
@@ -75,7 +75,7 @@ export const mountSync = <
   // Last time a message was received from each peer (peerId -> timestamp)
   const lastSeen = new Map<string, number>();
 
-  let unmounted = false;
+  let destroyed = false;
 
   type DraftInput = Parameters<typeof store.startDraft>[0];
 
@@ -219,7 +219,7 @@ export const mountSync = <
   }
 
   const onMessage = (message: SyncMessage<T, D>) => {
-    if (unmounted || message.v !== PROTOCOL_VERSION || message.peerId === peerId)
+    if (destroyed || message.v !== PROTOCOL_VERSION || message.peerId === peerId)
       return;
 
     const sender = message.peerId;
@@ -293,11 +293,11 @@ export const mountSync = <
 
   send({ type: 'hello' });
 
-  const unmount = () => {
-    if (unmounted) return;
+  const destroy = () => {
+    if (destroyed) return;
 
     send({ type: 'goodbye' });
-    unmounted = true;
+    destroyed = true;
 
     if (heartbeatTimer !== undefined)
       clearInterval(heartbeatTimer);
@@ -313,5 +313,5 @@ export const mountSync = <
     lastSeen.clear();
   }
 
-  return { peerId, unmount };
+  return { peerId, destroy };
 }

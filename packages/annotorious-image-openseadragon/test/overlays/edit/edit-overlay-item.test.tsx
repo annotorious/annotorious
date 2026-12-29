@@ -6,7 +6,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createAnnotationStateStore, type RuntimeDraftAnnotation } from '@annotorious/core';
 import {
   createImageAnnotationStore,
-  registerTool,
   type AnnotationEditorEntry,
   type DrawingToolProps,
   type EditorImplementationProps,
@@ -93,7 +92,7 @@ const setup = ({ drawing = false } = {}) => {
 
   // A stub tool that hands us its callbacks
   let tool!: DrawingToolProps;
-  registerTool('stub', props => { tool = props; return null; });
+  const stub = { component: (props: DrawingToolProps) => { tool = props; return null; } };
 
   const onChangeDraft = vi.fn();
 
@@ -109,7 +108,7 @@ const setup = ({ drawing = false } = {}) => {
         draftPromotion: () => 'auto',
         enabled: () => drawing,
         mode: () => 'drag',
-        tool: () => 'stub'
+        tool: () => stub
       }}
       state={state}
       store={store}

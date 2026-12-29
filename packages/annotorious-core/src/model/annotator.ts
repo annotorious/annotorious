@@ -2,6 +2,7 @@ import type { Annotation, RuntimeAnnotation, SelectorOf, UserOf } from './annota
 import type { DrawingStyleExpression } from './drawing-style';
 import type { AnnotationFilter } from './filter';
 import { type FormatAdapter, parseAll } from './format-adapter';
+import type { MountedPlugin } from './plugin';
 import type { LifecycleEvents } from '../lifecycle';
 import { Origin } from '../state';
 import type {
@@ -26,6 +27,18 @@ export interface Annotator<
 > {
 
   addAnnotation(annotation: E): void;
+
+  /**
+   * Mounts a plugin, and returns the plugin's instance. To remove the plugin,
+   * call `destroy()` on the instance. Plugins are destroyed automatically when
+   * the annotator is.
+   *
+   * @example const sync = anno.addPlugin(BroadcastSync, { channel: 'doc-1' });
+   */
+  addPlugin<O extends unknown[], P extends MountedPlugin>(
+    plugin: (anno: this, ...opts: O) => P,
+    ...opts: O
+  ): P;
 
   cancelSelected(): void;
 

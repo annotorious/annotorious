@@ -1,5 +1,6 @@
 import { atom } from 'nanostores';
 import { createAnonymousGuest } from '@annotorious/core';
+import { DEFAULT_DRAWING_TOOL } from '@annotorious/core-image';
 import type { AnnotationFilter, DrawingStyleExpression, User } from '@annotorious/core';
 import type {
   DraftPromotion,
@@ -48,9 +49,6 @@ export interface AnnotatorSettings {
 
   multiSelect: boolean;
 
-  /** Incremented when tools or editors get registered through the annotator **/
-  registryVersion: number;
-
   style: DrawingStyleExpression<RuntimeImageAnnotation> | undefined;
 
   user: User;
@@ -78,13 +76,12 @@ export const buildAnnotatorSettings = ({
     drawing: {
       enabled: drawingEnabled,
       mode: drawingMode,
-      tool: 'rectangle',
+      tool: DEFAULT_DRAWING_TOOL,
       cancelVersion: 0
     },
     filter: undefined,
     modalSelect,
     multiSelect,
-    registryVersion: 0,
     style,
     user: createAnonymousGuest(),
     visible: true
@@ -112,7 +109,6 @@ export const buildAnnotatorSettings = ({
     style: () => values.get().style,
     user: () => values.get().user,
     visible: () => values.get().visible,
-    refreshRegistry: () => update({ registryVersion: values.get().registryVersion + 1 }),
     setFilter: (filter: AnnotationFilter<Shape> | undefined) => update({ filter }),
     setStyle: (style: DrawingStyleExpression<RuntimeImageAnnotation> | undefined) => update({ style }),
     setUser: (user: User) => update({ user }),

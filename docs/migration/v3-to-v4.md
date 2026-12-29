@@ -20,6 +20,8 @@ Most applications only need to touch a few places. At a glance:
 | [Store observation](#store-observation-and-drafts) | Change events include `drafts`; new `scope` option; `state` removed | you observe the internal store |
 | [Store methods](#store-methods) | `all()`, `syncAnnotations()` and the `bulk…` methods renamed; `annotation` field on bodies and targets renamed to `annotationId`; annotation IDs can no longer be changed | you use the internal store directly |
 | [Updating targets](#updating-targets) | `store.updateTarget()` replaces the target instead of merging | you call this method, or its bulk version, with incomplete targets |
+| [Plugins](#plugins) | Plugins are added with `anno.addPlugin()`; v3 plugins need an update | you use or develop plugins |
+| [Custom tools and editors](#custom-tools-and-editors) | Registered per annotator, not for the whole page; written in Solid instead of Svelte | you register your own drawing tools or shape editors |
 | [Promoting drafts](#promoting-drafts) | New, opt-in: control when drafts become annotations | nothing to do. Only relevant if you want to manage the draft lifecycle yourself |
 
 ## Upgrading
@@ -322,6 +324,29 @@ store.updateTarget({ ...annotation.target, selector });
 ```
 
 **How to migrate:** If you already pass complete targets, no change is needed. Otherwise, spread the existing target first, as shown above. Any fields you leave out will be removed from the annotation.
+
+### Plugins
+
+In v3, each plugin had its own mount function that took the annotator. In v4, the annotator has an `addPlugin` method. It returns the plugin's instance, and destroys the plugin when the annotator is destroyed.
+
+```diff
+- const plugin = mountPlugin(anno, { /* options */ });
++ const plugin = anno.addPlugin(MyPlugin, { /* options */ });
+```
+
+**How to migrate:** Update to a version of the plugin that supports v4, and add it with `addPlugin`.
+
+If you develop plugins: a v4 plugin must return an object with a `destroy()` method. v3 plugins that returned nothing, or an `unmount()` method, are rejected. See [Writing plugins](../plugins.md#writing-plugins).
+
+### Custom tools and editors
+
+`registerDrawingTool` and `registerShapeEditor` have the same arguments as before, but:
+
+- They only affect the annotator you call them on. In v3, a tool or editor was available to all annotators on the page.
+- They return a function that removes the tool or editor again.
+- Components are written in [Solid](https://www.solidjs.com), no longer in Svelte.
+
+**How to migrate:** If you have more than one annotator on a page, register your tools and editors on each of them. Port Svelte components to Solid. See [Drawing tools and shape editors](../plugins.md#drawing-tools-and-shape-editors).
 
 ## Promoting drafts
 

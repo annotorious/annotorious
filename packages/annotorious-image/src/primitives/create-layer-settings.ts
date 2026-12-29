@@ -31,8 +31,6 @@ export interface LayerSettings {
 
   multiSelect: Accessor<boolean>;
 
-  registryVersion: Accessor<number>;
-
   style: Accessor<DrawingStyleExpression<RuntimeImageAnnotation> | undefined>;
 
   user: Accessor<User>;
@@ -60,7 +58,6 @@ export const createLayerSettings = (store: AnnotatorSettingsStore): LayerSetting
     filter: createMemo(() => settings().filter),
     modalSelect: createMemo(() => settings().modalSelect),
     multiSelect: createMemo(() => settings().multiSelect),
-    registryVersion: createMemo(() => settings().registryVersion),
     style: createMemo(() => settings().style),
     user: createMemo(() => settings().user),
     visible: createMemo(() => settings().visible)

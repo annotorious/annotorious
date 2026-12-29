@@ -10,8 +10,10 @@ import type {
 } from '@annotorious/core';
 import {
   createEditors,
+  type EditorRegistry,
   type ImageAnnotationStore,
-  type RuntimeImageAnnotation
+  type RuntimeImageAnnotation,
+  type ToolRegistry
 } from '@annotorious/core-image';
 
 interface EditOverlayProps<E> {
@@ -26,16 +28,20 @@ interface EditOverlayProps<E> {
 
   settings: AnnotatorSettingsStore;
 
+  editorRegistry: EditorRegistry;
+
+  toolRegistry: ToolRegistry;
+
   onChangeDraft(source: string | undefined, draftId: string | undefined): void;
 
 }
 
 export const EditOverlay = <E,>(props: EditOverlayProps<E>) => {
-  const editors = createEditors(props.store, props.state);
+  const editors = createEditors(props.store, props.state, props.editorRegistry);
 
   const images = createMemo(() => props.images.all());
 
-  const { drawing, style } = createEditOverlaySettings(props.settings);
+  const { drawing, style } = createEditOverlaySettings(props.settings, props.toolRegistry);
 
   return (
     <div class="a9s-osd-annotation-layer">

@@ -10,17 +10,18 @@ import { SelectionLayer } from './selection-layer';
 import {
   createAnnotations,
   createEditableAnnotations,
+  createRegistryLookup,
   EditorMount,
-  getEditor,
-  getTool,
   isImageAnnotation,
   isImageAnnotationTarget,
   resolveDrawingMode,
   ToolMount,
   type AnnotationEditorEntry,
+  type EditorRegistry,
   type ImageAnnotationStore,
   type RuntimeImageAnnotation,
-  type RuntimeImageAnnotationTarget
+  type RuntimeImageAnnotationTarget,
+  type ToolRegistry
 } from '@annotorious/core-image';
 import {
   createAnnotationState,
@@ -39,6 +40,10 @@ export interface AnnotationOverlayProps<E> {
   state: AnnotationStateStore<RuntimeImageAnnotation, E>;
 
   settings: AnnotatorSettingsStore;
+
+  editorRegistry: EditorRegistry;
+
+  toolRegistry: ToolRegistry;
 
   onClickAnnotation(annotation: RuntimeImageAnnotation, event: PointerEvent): void;
 
@@ -60,6 +65,10 @@ export const AnnotationOverlay = <E,>(props: AnnotationOverlayProps<E>) => {
 
   const editable = createEditableAnnotations(props.store, props.state);
 
+  const getEditor = createRegistryLookup(props.editorRegistry);
+
+  const getTool = createRegistryLookup(props.toolRegistry);
+
   /** Selection & editing **/
 
   // With multi-select enabled, multiple selected annotations get one shared
@@ -68,16 +77,13 @@ export const AnnotationOverlay = <E,>(props: AnnotationOverlayProps<E>) => {
     settings.multiSelect() && annotationState.selected().length > 1);
 
   const editors = createMemo<AnnotationEditorEntry[]>(() => {
-    // Re-resolve when editors get registered through the annotator
-    settings.registryVersion();
-
     if (isMultiSelection()) return [];
 
     const filter = settings.filter();
 
     return editable().flatMap(annotation => {
       if (filter && !filter(annotation)) return [];
-      const editor = getEditor(annotation.target.selector);
+      const editor = getEditor(annotation.target.selector.type);
       return editor ? [{ annotation, editor }] : [];
     });
   });
@@ -114,13 +120,13 @@ export const AnnotationOverlay = <E,>(props: AnnotationOverlayProps<E>) => {
 
   /** Drawing **/
 
+  // Memoized separately, so that registering other tools doesn't interrupt a drawing
+  const selectedTool = createMemo(() => getTool(settings.drawing.tool()));
+
   const activeTool = createMemo(() => {
     if (!settings.drawing.enabled()) return;
 
-    // Re-resolve when tools get registered through the annotator
-    settings.registryVersion();
-
-    const tool = getTool(settings.drawing.tool());
+    const tool = selectedTool();
     if (!tool) return;
 
     // A new object (re)mounts the tool on tool, mode, and cancel changes

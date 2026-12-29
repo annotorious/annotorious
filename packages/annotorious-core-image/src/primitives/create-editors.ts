@@ -3,7 +3,8 @@ import type { AnnotationStateStore, RuntimeDraftAnnotation } from '@annotorious/
 import type { ImageAnnotationStore } from '../state';
 import type { RuntimeImageAnnotation } from '../model';
 import { createEditableAnnotations } from './create-editable-annotations';
-import { getEditor, type RegisteredEditor } from '../components';
+import { createRegistryLookup } from './create-registry-lookup';
+import type { EditorRegistry, RegisteredEditor } from '../components';
 
 export interface AnnotationEditorEntry {
 
@@ -15,12 +16,15 @@ export interface AnnotationEditorEntry {
 
 export const createEditors = <E>(
   store: ImageAnnotationStore<RuntimeImageAnnotation, RuntimeDraftAnnotation>,
-  state: AnnotationStateStore<RuntimeImageAnnotation, E>
+  state: AnnotationStateStore<RuntimeImageAnnotation, E>,
+  editorRegistry: EditorRegistry
 ) => {
+  const getEditor = createRegistryLookup(editorRegistry);
+
   const editable = createEditableAnnotations(store, state);
 
   const editors = createMemo<AnnotationEditorEntry[]>(() => editable().flatMap(annotation => {
-    const editor = getEditor(annotation.target.selector);
+    const editor = getEditor(annotation.target.selector.type);
     return editor ? [{ annotation, editor }] : [];
   }));
 

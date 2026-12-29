@@ -72,7 +72,7 @@ describe('OpenSeadragon pointer handling', () => {
   const fire = (name: string, event: unknown) =>
     handlers.get(name)?.forEach(handler => handler(event as never));
 
-  const setup = (drawingEnabled: boolean, drawingMode: 'click' | 'drag', drawingTool = 'rectangle', multiSelect = false) => {
+  const setup = (drawingEnabled: boolean, drawingMode: 'click' | 'drag', multiSelect = false) => {
     const annotation = {
       id: 'annotation-1',
       target: { source: 'image-1', selector: {} }
@@ -96,7 +96,6 @@ describe('OpenSeadragon pointer handling', () => {
     attachPointerEvents(viewer, store, state, registry, indexes, {
       drawingEnabled: () => drawingEnabled,
       drawingMode: () => drawingMode,
-      drawingTool: () => drawingTool,
       getFilter: () => undefined,
       multiSelect: () => multiSelect,
       onClickAnnotation: vi.fn()
@@ -121,7 +120,7 @@ describe('OpenSeadragon pointer handling', () => {
   };
 
   it.each(['shiftKey', 'ctrlKey', 'metaKey'])('toggles with %s when enabled', key => {
-    setup(false, 'drag', 'rectangle', true);
+    setup(false, 'drag', true);
     selected = true;
     selection.selected = [{ id: 'other' }];
     releaseGesture(point(10, 20), point(10, 20), { [key]: true });
@@ -136,7 +135,7 @@ describe('OpenSeadragon pointer handling', () => {
   });
 
   it('only preserves a selection on modifier-clicking empty space when enabled', () => {
-    const { registry } = setup(false, 'drag', 'rectangle', true);
+    const { registry } = setup(false, 'drag', true);
     selected = true;
     vi.mocked(registry.getImageAt).mockReturnValue(undefined);
     releaseGesture(point(10, 20), point(10, 20), { shiftKey: true });
@@ -208,15 +207,20 @@ describe('OpenSeadragon pointer handling', () => {
     expect(selection.userSelect).toHaveBeenCalledOnce();
   });
 
-  it('allows single-click selection when no polygon is in progress', () => {
-    setup(true, 'drag', 'polygon');
+  it('does not select underneath a tool that completed and selected a shape on the click', () => {
+    setup(true, 'drag');
 
-    releaseGesture(point(10, 20), point(11, 20));
+    const event = {
+      clientX: 10, clientY: 20, pointerId: 1, button: 0, isPrimary: true,
+      target: { closest: () => null }
+    } as unknown as PointerEvent;
 
-    expect(selection.userSelect).toHaveBeenCalledWith(
-      'annotation-1',
-      expect.objectContaining({ clientX: 11, clientY: 20 })
-    );
+    domHandlers.get('pointerdown:true')?.(event);
+    domHandlers.get('pointerup:true')?.(event);
+    selection.selected = [{ id: 'just-created' }];
+    domHandlers.get('pointerup:false')?.(event);
+
+    expect(selection.userSelect).not.toHaveBeenCalled();
   });
 
   it('does not select in click drawing mode and suppresses OSD click-to-zoom', () => {
@@ -247,7 +251,7 @@ describe('OpenSeadragon pointer handling', () => {
   });
 
   it('preserves a selection on modifier-click in click drawing mode when multi-selection is enabled', () => {
-    setup(true, 'click', 'rectangle', true);
+    setup(true, 'click', true);
     selected = true;
     releaseGesture(point(10, 20), point(10, 20), { shiftKey: true });
     expect(selection.userSelect).not.toHaveBeenCalled();
@@ -280,7 +284,7 @@ describe('OpenSeadragon pointer handling', () => {
   });
 
   it('lets a polygon consume vertex clicks over existing annotations', () => {
-    setup(true, 'drag', 'polygon');
+    setup(true, 'drag');
     const toolHandlers = new Map<string, EventListener>();
     const onComplete = vi.fn();
     const dispose = createRoot(dispose => {

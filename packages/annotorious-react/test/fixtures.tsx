@@ -6,6 +6,7 @@ import {
   createAnnotationStore,
   createBaseAnnotator,
   createLifecycleObserver,
+  createPluginManager,
   createUndoStack,
   Origin,
   type Annotator,
@@ -30,22 +31,27 @@ export const createTestAnnotator = (annotations: RuntimeAnnotation[] = []): Anno
   const store = createAnnotationStore<RuntimeAnnotation>();
   const state = createAnnotationStateStore<RuntimeAnnotation>(store);
   const undoStack = createUndoStack(store);
+  const plugins = createPluginManager();
   const lifecycle = createLifecycleObserver(store, state, undoStack);
 
   store.upsertAnnotations(annotations, Origin.REMOTE);
 
-  return {
+  const annotator = {
     ...createBaseAnnotator<RuntimeAnnotation>(store, state.selection, undoStack),
+    addPlugin: (plugin, ...opts) => plugins.add(annotator, plugin, ...opts),
     store,
     state,
     on: lifecycle.on,
     off: lifecycle.off,
     destroy: () => {
+      plugins.destroy();
       lifecycle.destroy();
       undoStack.destroy();
       state.destroy();
     }
   } as Annotator;
+
+  return annotator;
 }
 
 export const render = (ui: ReactNode) => {

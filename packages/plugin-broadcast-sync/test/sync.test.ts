@@ -23,7 +23,7 @@ describe('mountSync', () => {
     sync = mountSync(anno, transport.transport, { peerId: 'me', heartbeatInterval: 0 });
   });
 
-  afterEach(() => sync.unmount());
+  afterEach(() => sync.destroy());
 
   describe('mounting', () => {
 
@@ -34,7 +34,7 @@ describe('mountSync', () => {
     it('generates a peer ID if none is given', () => {
       const other = mountSync(createAnnotator(), createDrivenTransport().transport, { heartbeatInterval: 0 });
       expect(other.peerId).toMatch(/^[0-9a-f-]{36}$/);
-      other.unmount();
+      other.destroy();
     });
 
   });
@@ -292,7 +292,7 @@ describe('mountSync', () => {
 
   });
 
-  describe('goodbye and unmount', () => {
+  describe('goodbye and destroy', () => {
 
     it('removes only the departing peer\'s drafts on goodbye', () => {
       transport.receive({ type: 'snapshot', peerId: 'p1', to: 'me', annotations: [], drafts: [runtimeDraft('d1')] });
@@ -304,22 +304,22 @@ describe('mountSync', () => {
       expect(anno.store.getDrafts().map(d => d.draftId)).toEqual(['d2', 'mine']);
     });
 
-    it('sends goodbye on unmount', () => {
-      sync.unmount();
+    it('sends goodbye on destroy', () => {
+      sync.destroy();
       expect(transport.lastOfType('goodbye')).toEqual({ v: 1, peerId: 'me', type: 'goodbye' });
     });
 
-    it('removes other peers\' drafts, but keeps own drafts on unmount', () => {
+    it('removes other peers\' drafts, but keeps own drafts on destroy', () => {
       transport.receive({ type: 'snapshot', peerId: 'p1', to: 'me', annotations: [], drafts: [runtimeDraft('d1')] });
       anno.store.startDraft(draftInput('mine'));
 
-      sync.unmount();
+      sync.destroy();
 
       expect(anno.store.getDrafts().map(d => d.draftId)).toEqual(['mine']);
     });
 
-    it('stops sending and receiving after unmount', () => {
-      sync.unmount();
+    it('stops sending and receiving after destroy', () => {
+      sync.destroy();
       transport.clear();
 
       anno.store.addAnnotation(annotation('local'));
@@ -333,8 +333,8 @@ describe('mountSync', () => {
     });
 
     it('is idempotent', () => {
-      sync.unmount();
-      sync.unmount();
+      sync.destroy();
+      sync.destroy();
       expect(transport.sentOfType('goodbye')).toHaveLength(1);
     });
 
@@ -356,7 +356,7 @@ describe('mountSync heartbeat', () => {
   });
 
   afterEach(() => {
-    sync.unmount();
+    sync.destroy();
     vi.useRealTimers();
   });
 
@@ -408,8 +408,8 @@ describe('mountSync heartbeat', () => {
     expect(anno.store.getDraft('theirs')).toBeDefined();
   });
 
-  it('stops heartbeats on unmount', () => {
-    sync.unmount();
+  it('stops heartbeats on destroy', () => {
+    sync.destroy();
     transport.clear();
 
     vi.advanceTimersByTime(10000);
@@ -431,7 +431,7 @@ describe('mountSync with multiple peers', () => {
     });
   }
 
-  afterEach(() => mounted.splice(0).forEach(s => s.unmount()));
+  afterEach(() => mounted.splice(0).forEach(s => s.destroy()));
 
   it('propagates create, update and delete to all peers', () => {
     const [a, b, c] = peers(3);
@@ -516,13 +516,13 @@ describe('mountSync with multiple peers', () => {
     expect(b!.store.getDraft('b-drawing')).toBeDefined();
   });
 
-  it('removes a peer\'s drafts everywhere when it unmounts', () => {
+  it('removes a peer\'s drafts everywhere when it is destroyed', () => {
     const [a, b, c] = peers(3);
 
     a!.store.startDraft(draftInput('d1'));
     expect(c!.store.getDraft('d1')).toBeDefined();
 
-    mounted[0]!.unmount();
+    mounted[0]!.destroy();
 
     expect(b!.store.getDraft('d1')).toBeUndefined();
     expect(c!.store.getDraft('d1')).toBeUndefined();
