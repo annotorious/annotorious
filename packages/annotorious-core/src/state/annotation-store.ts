@@ -442,7 +442,6 @@ export const createAnnotationStore = <
     }
   }
 
-  /** Replaces the annotation target. Fields missing from the new target are removed. **/
   const updateTarget = (target: T['target'], origin = Origin.LOCAL) => {
     const update = updateOneTarget(target);
     if (update)
