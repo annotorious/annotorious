@@ -25,8 +25,7 @@ import {
 import {
   createAnnotationState,
   createImageLayout,
-  createLayerSettings,
-  createToolStore
+  createLayerSettings
 } from '../primitives';
 
 export interface AnnotationOverlayProps<E> {
@@ -56,7 +55,8 @@ export const AnnotationOverlay = <E,>(props: AnnotationOverlayProps<E>) => {
 
   const { annotations, drafts } = createAnnotations(props.store);
 
-  const { drawing, toolStore } = createToolStore(props.store);
+  // The draft the tool is currently drawing
+  const [activeDraft, setActiveDraft] = createSignal<string | undefined>(undefined, { ownedWrite: true });
 
   const editable = createEditableAnnotations(props.store, props.state);
 
@@ -105,13 +105,12 @@ export const AnnotationOverlay = <E,>(props: AnnotationOverlayProps<E>) => {
       ids.has(annotation.id) && isImageAnnotation(annotation) && (!filter || filter(annotation)));
   });
 
-  // Drafts the tool is drawing right now are rendered by the tool
-  const visibleDrafts = createMemo(() => {
-    const hidden = drawing();
-    return drafts().flatMap(({ draftId, target }) =>
-      !hidden.has(draftId) && isImageAnnotationTarget(target)
-        ? [{ draftId, shape: target.selector }] : []);
-  });
+  // The active draft is rendered by the tool. All others render here: drafts from
+  // remote peers, completed drafts awaiting promotion, or added by the host app.
+  const visibleDrafts = createMemo(() =>
+    drafts().flatMap(({ draftId, target }) =>
+      draftId !== activeDraft() && isImageAnnotationTarget(target)
+        ? [{ draftId, shape: target.selector }] : []));
 
   /** Drawing **/
 
@@ -270,9 +269,10 @@ export const AnnotationOverlay = <E,>(props: AnnotationOverlayProps<E>) => {
                     viewportScale={scale()}
                     addEventListener={addToolEventListener}
                     draftPromotion={settings.draftPromotion()}
-                    store={toolStore}
+                    store={props.store}
                     selection={props.state.selection}
-                    user={settings.user()} />
+                    user={settings.user()}
+                    onChangeDraft={setActiveDraft} />
                 )}
               </Show>
             }>

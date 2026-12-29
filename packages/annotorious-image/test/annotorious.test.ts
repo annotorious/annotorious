@@ -628,6 +628,19 @@ describe('createImageAnnotator', () => {
       expect(anno.store.getDrafts()).toHaveLength(0);
     });
 
+    it('lets the host assign an ID on controlled promotion', () => {
+      const { anno, drag } = setup({ draftPromotion: 'controlled' });
+
+      anno.store.observe(({ changes }) => changes.drafts.completed.forEach(({ draftId }) =>
+        anno.store.promoteDraft(draftId, { id: 'server-id' })), { scope: 'drafts' });
+
+      drag([400, 250], [500, 330]);
+
+      expect(anno.store.getDrafts()).toHaveLength(0);
+      expect(anno.getAnnotations().map(a => a.id)).toEqual(['server-id']);
+      expect(geometry(anno, 'server-id')).toMatchObject({ x: 400, y: 250 });
+    });
+
     it('leaves completed drafts to the host, with controlled promotion', () => {
       const { anno, drag, svg } = setup({ draftPromotion: 'controlled' });
 

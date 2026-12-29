@@ -6,7 +6,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createAnnotationStateStore, type RuntimeDraftAnnotation } from '@annotorious/core';
 import {
   createImageAnnotationStore,
+  registerTool,
   type AnnotationEditorEntry,
+  type DrawingToolProps,
   type EditorImplementationProps,
   type Rectangle,
   type RuntimeImageAnnotation
@@ -51,7 +53,7 @@ afterEach(() => {
   dispose = undefined;
 });
 
-const setup = () => {
+const setup = ({ drawing = false } = {}) => {
   const store = createImageAnnotationStore<RuntimeImageAnnotation, RuntimeDraftAnnotation>();
   const state = createAnnotationStateStore<RuntimeImageAnnotation, RuntimeImageAnnotation>(store);
 
@@ -89,22 +91,29 @@ const setup = () => {
     editor: { component: (props: EditorImplementationProps) => { editor = props; return null; } }
   }] as unknown as AnnotationEditorEntry[];
 
+  // A stub tool that hands us its callbacks
+  let tool!: DrawingToolProps;
+  registerTool('stub', props => { tool = props; return null; });
+
+  const onChangeDraft = vi.fn();
+
   dispose = render(() => (
     <EditOverlayItem
       viewer={viewer}
       image={images[0]!}
       registry={registry}
-      editors={() => entries}
+      editors={() => drawing ? [] : entries}
       currentUser={bob}
       drawing={{
         cancelVersion: () => 0,
         draftPromotion: () => 'auto',
-        enabled: () => false,
+        enabled: () => drawing,
         mode: () => 'drag',
-        tool: () => 'rectangle'
+        tool: () => 'stub'
       }}
       state={state}
-      store={store} />
+      store={store}
+      onChangeDraft={onChangeDraft} />
   ), document.body);
 
   flush();
@@ -118,10 +127,21 @@ const setup = () => {
     flush();
   }
 
-  return { drag, images, registry, target };
+  return { drag, images, onChangeDraft, registry, store, target, tool };
 }
 
 describe('EditOverlayItem', () => {
+  it('reports the draft that is being drawn', () => {
+    const { onChangeDraft, store, tool } = setup({ drawing: true });
+
+    tool.onStart(rectangle(10));
+    const { draftId } = store.getDrafts()[0]!;
+    expect(onChangeDraft.mock.calls).toEqual([[draftId]]);
+
+    tool.onComplete(rectangle(10));
+    expect(onChangeDraft.mock.calls).toEqual([[draftId], [undefined]]);
+  });
+
   it('sets modified and modifiedBy on edits', () => {
     const { drag, target } = setup();
 

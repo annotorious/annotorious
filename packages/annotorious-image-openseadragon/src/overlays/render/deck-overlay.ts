@@ -71,6 +71,11 @@ export const createDeckOverlay = <E>(
   let hoveredId: string | undefined;
   let hovered: HoveredAnnotation | undefined;
 
+  // Drafts that are currently being drawn, by image source
+  const activeDrafts = new Map<string | undefined, string>();
+
+  const isActiveDraft = (draftId: string) => [...activeDrafts.values()].includes(draftId);
+
   let destroyed = false;
 
   const renderable = (annotation: RuntimeImageAnnotation) => {
@@ -112,7 +117,7 @@ export const createDeckOverlay = <E>(
 
   const writeDraft = (draft: RuntimeDraftAnnotation) => {
     const id = `draft:${draft.draftId}`;
-    if (!isImageAnnotationTarget(draft.target)) {
+    if (isActiveDraft(draft.draftId) || !isImageAnnotationTarget(draft.target)) {
       rowManager.remove(id);
       return;
     }
@@ -151,7 +156,9 @@ export const createDeckOverlay = <E>(
     });
 
     store.getDrafts().forEach(draft => {
-      if (!isImageAnnotationTarget(draft.target) || registry.resolveSource(draft.target.source) !== source) return;
+      if (isActiveDraft(draft.draftId) || !isImageAnnotationTarget(draft.target) ||
+        registry.resolveSource(draft.target.source) !== source) return;
+
       const id = `draft:${draft.draftId}`;
       const generated = createAnnotationRows(id, draft.target.selector, resolveRenderStyle());
       rowManager.collect(batch, id, source, generated);
@@ -321,6 +328,23 @@ export const createDeckOverlay = <E>(
     submitLayers();
   }
 
+  const setActiveDraft = (source: string | undefined, draftId: string | undefined) => {
+    const previousId = activeDrafts.get(source);
+    if (draftId === previousId) return;
+
+    if (draftId === undefined)
+      activeDrafts.delete(source);
+    else
+      activeDrafts.set(source, draftId);
+
+    [previousId, draftId].forEach(id => {
+      const draft = id === undefined ? undefined : store.getDraft(id);
+      if (draft) writeDraft(draft);
+    });
+
+    submitLayers();
+  }
+
   const setFilter = () => rebuildAll();
 
   const setStyle = () => {
@@ -356,6 +380,7 @@ export const createDeckOverlay = <E>(
     onImageRemoved,
     refresh,
     refreshTransforms,
+    setActiveDraft,
     setFilter,
     setStyle,
     setVisible

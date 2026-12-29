@@ -112,14 +112,14 @@ export const createAnnotationStore = <
   const getDrafts = draftStore.getDrafts;
 
   /**
-   * Promotes a draft to annotation, assigning a new ID. If an annotation 
-   * is passed as in as a second argument, the annotation is used as an
-   * override, which allows the host application to override parts of
-   * the draft of assign a custom ID.
+   * Promotes a draft to annotation, assigning a new ID. The host application
+   * can pass a partial annotation as a second argument, to override parts of
+   * the draft or assign a custom ID. The merge is shallow: each given field
+   * replaces the corresponding field of the draft.
    */
   const promoteDraft = (
     draftId: string,
-    annotation?: Omit<T, 'id'> & { id?: T['id'] },
+    overrides?: Partial<T>,
     origin = Origin.LOCAL
   ): T => {
     const draft = getDraft(draftId);
@@ -134,11 +134,12 @@ export const createAnnotationStore = <
       annotationId: ''
     }));
 
-    const promoted = annotation ? normalizeAnnotation(annotation) : normalizeAnnotation<RuntimeAnnotation>({
+    const promoted = normalizeAnnotation<RuntimeAnnotation>({
       ...contents,
       ...(properties === undefined ? {} : { properties }),
       target: { ...annotationTarget, annotationId: '' },
-      bodies: annotationBodies
+      bodies: annotationBodies,
+      ...(overrides as Partial<RuntimeAnnotation> | undefined)
     }) as T;
 
     if (annotationIndex.has(promoted.id))

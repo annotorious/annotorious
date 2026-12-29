@@ -63,6 +63,8 @@ interface EditOverlayItemProps<E> {
   
   style?: DrawingStyleExpression<RuntimeImageAnnotation> | undefined;
 
+  onChangeDraft(draftId: string | undefined): void;
+
 }
 
 export const EditOverlayItem = <E,>(props: EditOverlayItemProps<E>) => {
@@ -200,6 +202,7 @@ export const EditOverlayItem = <E,>(props: EditOverlayItemProps<E>) => {
                 store={props.store}
                 selection={props.state.selection}
                 user={props.currentUser}
+                onChangeDraft={props.onChangeDraft}
                 {...(props.image.source === undefined ? {} : { source: props.image.source })} />
             )}
           </Show>

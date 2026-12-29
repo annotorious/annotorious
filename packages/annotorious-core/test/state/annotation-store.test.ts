@@ -136,6 +136,44 @@ describe('annotation drafts', () => {
     });
   });
 
+  it('merges a partial annotation onto the draft', () => {
+    const store = createStore();
+    const start = (draftId: string) =>
+      store.startDraft({ ...buildDraft(draftId), properties: { label: 'example' } });
+
+    start('draft-1');
+    expect(store.promoteDraft('draft-1', { id: 'server-id-1' })).toEqual({
+      id: 'server-id-1',
+      properties: { label: 'example' },
+      target: { selector: { x: 1, y: 2 }, annotationId: 'server-id-1' },
+      bodies: [{ id: 'draft-1-body', value: 'in progress', annotationId: 'server-id-1' }]
+    });
+
+    // Given fields replace the fields of the draft
+    start('draft-2');
+    const bodies = [{ id: 'body', value: 'reviewed', annotationId: 'server-id-2' }];
+    expect(store.promoteDraft('draft-2', { id: 'server-id-2', bodies })).toEqual({
+      id: 'server-id-2',
+      properties: { label: 'example' },
+      target: { selector: { x: 1, y: 2 }, annotationId: 'server-id-2' },
+      bodies
+    });
+
+    expect(store.getDrafts()).toEqual([]);
+    expect(store.getAnnotations().map(a => a.id)).toEqual(['server-id-1', 'server-id-2']);
+  });
+
+  it('generates an ID if the partial annotation has none', () => {
+    const store = createStore();
+    store.startDraft(buildDraft('draft-1'));
+
+    const { id, target, properties } = store.promoteDraft('draft-1', { properties: { label: 'new' } });
+
+    expect(id).toBeTruthy();
+    expect(target).toEqual({ selector: { x: 1, y: 2 }, annotationId: id });
+    expect(properties).toEqual({ label: 'new' });
+  });
+
   it('promotes draft contents with a new ID and removes draft references', () => {
     vi.stubGlobal('crypto', { randomUUID: () => 'generated-id' });
     const store = createStore();
