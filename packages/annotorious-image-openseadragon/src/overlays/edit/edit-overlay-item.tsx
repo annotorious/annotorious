@@ -155,7 +155,7 @@ export const EditOverlayItem = <E,>(props: EditOverlayItemProps<E>) => {
       if (annotation.target.selector !== start.target.selector)
         props.store.updateTarget(start.target);
     } else if (nextSource !== props.image.source && nextSource !== undefined) {
-      updateAnnotation({ ...annotation.target, source: nextSource, selector });
+      onChangeTarget({ ...annotation.target, source: nextSource, selector });
     }
 
     // Editors only exist for a single selection: only a modifier-click changes it
@@ -166,7 +166,7 @@ export const EditOverlayItem = <E,>(props: EditOverlayItemProps<E>) => {
     }
   }
 
-  const updateAnnotation = (target: RuntimeImageAnnotationTarget) =>
+  const onChangeTarget = (target: RuntimeImageAnnotationTarget) =>
     props.store.updateTarget(applyModified(target, props.currentUser));
 
   return (
@@ -214,7 +214,7 @@ export const EditOverlayItem = <E,>(props: EditOverlayItemProps<E>) => {
               {...(props.style === undefined ? {} : { style: props.style })}
               onGrab={(event, handle) => onGrabEditor(event, item().annotation, handle)}
               onRelease={onReleaseEditor}
-              onChange={updateAnnotation} />
+              onChange={onChangeTarget} />
           )}
         </For>
       </Show>
