@@ -40,13 +40,13 @@ interface EditOverlayProps<E> {
 }
 
 export const EditOverlay = <E,>(props: EditOverlayProps<E>) => {
-  const editors = createEditors(props.store, props.state, props.editorRegistry);
-
   const images = createMemo(() => props.images.all());
 
   const { draftPromotion, drawing, style } = createEditOverlaySettings(props.settings);
 
   const activeTool = createActiveTool(drawing, props.toolRegistry);
+
+  const editors = createEditors(props.store, props.state, props.editorRegistry);
 
   return (
     <div class="a9s-osd-annotation-layer">
