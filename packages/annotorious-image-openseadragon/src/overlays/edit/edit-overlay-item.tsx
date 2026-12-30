@@ -5,9 +5,7 @@ import type { ImageRegistry, RegisteredImage } from '../../state';
 import {
   createSelection,
   EditorMount,
-  isMultiSelectClick,
-  ToolMount,
-  updateSelection
+  ToolMount
 } from '@annotorious/core-image';
 import { 
   createMemo, 
@@ -162,17 +160,9 @@ export const EditOverlayItem = <E,>(props: EditOverlayItemProps<E>) => {
       onChangeTarget({ ...annotation.target, source: nextSource, selector });
     }
 
-    const isClick = event.type !== 'pointercancel' &&
-      Math.hypot(event.clientX - start.x, event.clientY - start.y) < 5;
-
-    if (isClick && start.handle === 'SHAPE')
+    if (event.type !== 'pointercancel' && start.handle === 'SHAPE' &&
+      Math.hypot(event.clientX - start.x, event.clientY - start.y) < 5)
       props.onClickEditor(event, annotation);
-
-    // Editors only exist for a single selection: only a modifier-click changes it
-    if (isClick && isMultiSelectClick(event, props.multiSelect)) {
-      const next = updateSelection(start.annotationId, event, props.state.selection.selected, true);
-      if (next !== undefined) props.state.selection.userSelect(next, event);
-    }
   }
 
   const onChangeTarget = (target: RuntimeImageAnnotationTarget) =>

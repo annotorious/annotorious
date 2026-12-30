@@ -95,14 +95,14 @@ describe('OpenSeadragon pointer handling', () => {
 
     const onClickAnnotation = vi.fn();
 
-    attachPointerEvents(viewer, store, state, registry, indexes, {
+    const { onEditorClick } = attachPointerEvents(viewer, store, state, registry, indexes, {
       drawingEnabled: () => drawingEnabled,
       drawingMode: () => drawingMode,
       getFilter: () => undefined,
       multiSelect: () => multiSelect,
       onClickAnnotation
     });
-    return { onClickAnnotation, registry, state };
+    return { onClickAnnotation, onEditorClick, registry, state };
   };
 
   const releaseGesture = (start: OpenSeadragon.Point, end: OpenSeadragon.Point, modifiers = {}) => {
@@ -155,6 +155,27 @@ describe('OpenSeadragon pointer handling', () => {
     vi.mocked(registry.getImageAt).mockReturnValue(undefined);
     releaseGesture(point(10, 20), point(10, 20), { ctrlKey: true });
     expect(selection.userSelect).toHaveBeenLastCalledWith([], expect.anything());
+  });
+
+  it('selects an annotation inside the edited shape, or toggles it with a modifier key', () => {
+    const { onClickAnnotation, onEditorClick } = setup(false, 'drag', true);
+    selection.selected = [{ id: 'outer' }];
+
+    const click = (id: string, modifiers = {}) => onEditorClick(
+      { clientX: 10, clientY: 20, ...modifiers } as PointerEvent,
+      { id } as RuntimeImageAnnotation);
+
+    click('outer');
+    expect(onClickAnnotation).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'annotation-1' }), expect.anything());
+    expect(selection.userSelect).toHaveBeenLastCalledWith('annotation-1', expect.anything());
+
+    click('outer', { shiftKey: true });
+    expect(selection.userSelect).toHaveBeenLastCalledWith(['outer', 'annotation-1'], expect.anything());
+
+    // Nothing else under the pointer: the selection stays
+    selection.userSelect.mockClear();
+    click('annotation-1');
+    expect(selection.userSelect).not.toHaveBeenCalled();
   });
 
   it('selects annotations when drawing is disabled', () => {

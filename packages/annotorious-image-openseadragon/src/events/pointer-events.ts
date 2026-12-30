@@ -2,7 +2,7 @@ import type OpenSeadragon from 'openseadragon';
 import { UserSelectAction } from '@annotorious/core';
 import type { AnnotationFilter, AnnotationStateStore, RuntimeDraftAnnotation } from '@annotorious/core';
 import type { AnnotationIndexes, ImageRegistry } from '../state';
-import { updateSelection } from '@annotorious/core-image';
+import { isMultiSelectClick, updateSelection } from '@annotorious/core-image';
 import type {
   DrawingMode,
   ImageAnnotationStore,
@@ -118,9 +118,26 @@ export const attachPointerEvents = <E>(
     selection.userSelect(next, event);
   }
 
-  /** A click on the shape of an annotation that is open in an editor **/
-  const onEditorClick = (event: PointerEvent, annotation: RuntimeImageAnnotation) =>
-    options.onClickAnnotation(hitTest(clientToScreenPoint(viewer, event)) ?? annotation, event);
+  /**
+   * A click on the shape of an annotation that is open in an editor. Selects the
+   * smallest selectable annotation under the pointer, so that users can select
+   * annotations that sit inside the edited shape. A modifier-click toggles that
+   * annotation in a multi-selection.
+   */
+  const onEditorClick = (event: PointerEvent, annotation: RuntimeImageAnnotation) => {
+    const point = clientToScreenPoint(viewer, event);
+
+    options.onClickAnnotation(hitTest(point) ?? annotation, event);
+
+    const target = hitTest(point, true) ?? annotation;
+
+    if (isMultiSelectClick(event, options.multiSelect())) {
+      const next = updateSelection(target.id, event, selection.selected, true);
+      if (next !== undefined) selection.userSelect(next, event);
+    } else if (target.id !== annotation.id) {
+      selection.userSelect(target.id, event);
+    }
+  }
 
   const onPointerUpCapture = (event: PointerEvent) => {
     if (!pointerDown || pointerDown.pointerId !== event.pointerId) return;
