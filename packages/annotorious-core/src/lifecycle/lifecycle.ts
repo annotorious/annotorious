@@ -10,7 +10,7 @@ import {
   type StoreChanges
 } from '../state';
 
-const UPDATE_DEBOUNCE_MS = 1000;
+const UPDATE_DEBOUNCE_MS = 500;
 
 type LifecycleEmitter<I extends RuntimeAnnotation> = {
 
