@@ -95,14 +95,14 @@ describe('OpenSeadragon pointer handling', () => {
 
     const onClickAnnotation = vi.fn();
 
-    const { onEditorClick } = attachPointerEvents(viewer, store, state, registry, indexes, {
+    const { onClick } = attachPointerEvents(viewer, store, state, registry, indexes, {
       drawingEnabled: () => drawingEnabled,
       drawingMode: () => drawingMode,
       getFilter: () => undefined,
       multiSelect: () => multiSelect,
       onClickAnnotation
     });
-    return { onClickAnnotation, onEditorClick, registry, state };
+    return { onClickAnnotation, onClick, registry, state };
   };
 
   const releaseGesture = (start: OpenSeadragon.Point, end: OpenSeadragon.Point, modifiers = {}) => {
@@ -158,10 +158,10 @@ describe('OpenSeadragon pointer handling', () => {
   });
 
   it('selects an annotation inside the edited shape, or toggles it with a modifier key', () => {
-    const { onClickAnnotation, onEditorClick } = setup(false, 'drag', true);
+    const { onClickAnnotation, onClick } = setup(false, 'drag', true);
     selection.selected = [{ id: 'outer' }];
 
-    const click = (id: string, modifiers = {}) => onEditorClick(
+    const click = (id: string, modifiers = {}) => onClick(
       { clientX: 10, clientY: 20, ...modifiers } as PointerEvent,
       { id } as RuntimeImageAnnotation);
 

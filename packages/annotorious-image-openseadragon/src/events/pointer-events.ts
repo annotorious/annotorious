@@ -98,45 +98,42 @@ export const attachPointerEvents = <E>(
     pointerDown = { x: event.clientX, y: event.clientY, pointerId: event.pointerId };
   }
 
-  const onClick = (event: PointerEvent) => {
+  const isClickDrawing = () =>
+    options.drawingEnabled() && options.drawingMode() === 'click';
+
+  /**
+   * Reports the click, and updates the selection. If the click was on an open
+   * editor, `editedAnnotation` is the annotation it belongs to. Smaller annotations
+   * under the pointer take precedence, so that users can select annotations that
+   * sit inside the edited shape.
+   */
+  const onClick = (event: PointerEvent, editedAnnotation?: RuntimeImageAnnotation) => {
+    // In click drawing mode, clicks are for drawing only, except on an editor
+    if (isClickDrawing() && !editedAnnotation) {
+      if (!selection.isEmpty() && !isMultiSelectClick(event, options.multiSelect()))
+        selection.userSelect([], event);
+
+      return;
+    }
+
     const point = clientToScreenPoint(viewer, event);
 
-    // In click drawing mode, clicks are for drawing only
-    const isClickDrawing = options.drawingEnabled() && options.drawingMode() === 'click';
-
-    const clicked = isClickDrawing ? undefined : hitTest(point);
+    const clicked = hitTest(point) ?? editedAnnotation;
     if (clicked)
       options.onClickAnnotation(clicked, event);
 
-    const hit = isClickDrawing ? undefined : hitTest(point, true);
+    // May differ from `clicked`, which isn't necessarily selectable
+    const target = hitTest(point, true) ?? editedAnnotation;
 
-    const next = updateSelection(hit?.id, event, selection.selected, options.multiSelect());
+    const next = updateSelection(target?.id, event, selection.selected, options.multiSelect());
 
-    // Nothing to clear if there is no selection
-    if (next === undefined || (!hit && selection.isEmpty())) return;
+    // Modifier-click on empty space, or nothing to clear
+    if (next === undefined || (!target && selection.isEmpty())) return;
+
+    // Already being edited
+    if (next === editedAnnotation?.id) return;
 
     selection.userSelect(next, event);
-  }
-
-  /**
-   * A click on the shape of an annotation that is open in an editor. Selects the
-   * smallest selectable annotation under the pointer, so that users can select
-   * annotations that sit inside the edited shape. A modifier-click toggles that
-   * annotation in a multi-selection.
-   */
-  const onEditorClick = (event: PointerEvent, annotation: RuntimeImageAnnotation) => {
-    const point = clientToScreenPoint(viewer, event);
-
-    options.onClickAnnotation(hitTest(point) ?? annotation, event);
-
-    const target = hitTest(point, true) ?? annotation;
-
-    if (isMultiSelectClick(event, options.multiSelect())) {
-      const next = updateSelection(target.id, event, selection.selected, true);
-      if (next !== undefined) selection.userSelect(next, event);
-    } else if (target.id !== annotation.id) {
-      selection.userSelect(target.id, event);
-    }
   }
 
   const onPointerUpCapture = (event: PointerEvent) => {
@@ -170,7 +167,7 @@ export const attachPointerEvents = <E>(
   }
 
   const onCanvasClick = (event: OpenSeadragon.CanvasClickEvent) => {
-    if (options.drawingEnabled() && options.drawingMode() === 'click' &&
+    if (isClickDrawing() &&
       registry.getImageAt(canvasEventToScreenPoint(viewer, event)))
       event.preventDefaultAction = true;
   }
@@ -225,5 +222,5 @@ export const attachPointerEvents = <E>(
     hover.set(null);
   };
 
-  return { destroy, onEditorClick };
+  return { destroy, onClick };
 }

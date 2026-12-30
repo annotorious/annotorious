@@ -188,7 +188,7 @@ export const createOpenSeadragonAnnotator = <
       editorRegistry={editorRegistry}
       toolRegistry={toolRegistry}
       onChangeDraft={deckOverlay.setActiveDraft}
-      onClickEditor={pointerEvents.onEditorClick} />
+      onClickEditor={pointerEvents.onClick} />
   ), annotationContainer);
 
   // Disable mouse navigation when dragging should draw a new annotation.

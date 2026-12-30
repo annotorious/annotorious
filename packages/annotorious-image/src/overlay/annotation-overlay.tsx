@@ -175,10 +175,11 @@ export const AnnotationOverlay = <E,>(props: AnnotationOverlayProps<E>) => {
     const start = editStart;
     editStart = undefined;
 
-    if (!start || event.type === 'pointercancel') return;
+    // Clicks on other handles (e.g. corners) are for editing only
+    if (event.type === 'pointercancel' || start?.handle !== 'SHAPE') return;
 
     if (Math.hypot(event.clientX - start.x, event.clientY - start.y) < CLICK_THRESHOLD_PX)
-      pointer.onEditorClick(event, start.annotation, start.handle);
+      pointer.onClick(event, start.annotation);
   }
 
   // EditorMount's style prop is optional, and must not be set to undefined
