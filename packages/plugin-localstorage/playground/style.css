@@ -1,0 +1,188 @@
+:root {
+  background: oklch(27.4% 0.006 286.033); /** zinc-800 **/
+  font: 15px/1.5 system-ui, sans-serif;
+}
+
+body {
+  margin: 0;
+  padding: 0;
+}
+
+main {
+  box-sizing: border-box;
+  width: min(1216px, 100%);
+  height: 100dvh;
+  margin: 0 auto;
+  padding: 0 8px;
+  display: flex;
+  flex-direction: column;
+}
+
+section.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 24px;
+  padding: 8px 0;
+  color: oklch(92% 0.004 286.32); /** zinc-200 **/
+  font-size: 13px;
+}
+
+fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+section.stage {
+  flex-grow: 1;
+  min-height: 0;
+  display: flex;
+  position: relative;
+  background: oklch(87.1% 0.006 286.286); /** zinc-300 **/
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+section.stage:after {
+  content: "";
+  position: absolute;
+  pointer-events: none; /* keeps pan, zoom and drawing working */
+  z-index: 1;
+  inset: 0;
+  box-shadow:
+    inset 0 2px 6px rgb(0 0 0 / 0.20),
+    inset 0 0 24px rgb(0 0 0 / 0.12);
+}
+
+#viewer {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+}
+
+.openseadragon-canvas {
+  outline: none;
+}
+
+footer {
+  padding: 8px 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  color: oklch(70.5% 0.015 286.067); /** zinc-400 **/
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+#status {
+  flex: 1;
+}
+
+button,
+input {
+  box-sizing: border-box;
+  height: 32px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+
+button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 10px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+button:hover:not(:disabled),
+.segmented label:hover {
+  background: oklch(37% 0.013 285.805); /** zinc-700 **/
+}
+
+button:focus-visible,
+input:focus-visible,
+.segmented label:has(:focus-visible) {
+  outline: 2px solid oklch(70.5% 0.015 286.067); /** zinc-400 **/
+  outline-offset: 1px;
+}
+
+fieldset:disabled,
+fieldset:enabled button:disabled {
+  opacity: 0.4;
+}
+
+fieldset:disabled :is(button, label),
+button:disabled {
+  cursor: default;
+  pointer-events: none;
+}
+
+.icon {
+  width: 16px;
+  height: 16px;
+}
+
+/** Move / Draw toggle **/
+
+#move-or-draw {
+  width: 80px;
+  margin-right: 4px;
+  background: oklch(37% 0.013 285.805); /** zinc-700 **/
+}
+
+#move-or-draw:hover {
+  background: oklch(44.2% 0.017 285.786); /** zinc-600 **/
+}
+
+#move-or-draw[data-mode="draw"] {
+  background: oklch(96.7% 0.001 286.375); /** zinc-100 **/
+  color: oklch(21% 0.006 285.885); /** zinc-900 **/
+}
+
+#move-or-draw[data-mode="move"] .icon-draw,
+#move-or-draw[data-mode="draw"] .icon-move {
+  display: none;
+}
+
+/** Tool selection **/
+
+.segmented {
+  display: flex;
+  gap: 2px;
+}
+
+.segmented label {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 4px;
+  color: oklch(70.5% 0.015 286.067); /** zinc-400 **/
+  cursor: pointer;
+}
+
+.segmented input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.segmented label:has(:checked) {
+  background: oklch(37% 0.013 285.805); /** zinc-700 **/
+  color: #fff;
+}
+

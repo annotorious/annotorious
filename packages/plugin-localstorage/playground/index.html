@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Annotorious | LocalStorage Playground</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <main>
+      <section class="toolbar" aria-label="Controls">
+        <fieldset id="annotation-controls" aria-label="Annotation controls" disabled>
+          <button id="move-or-draw" type="button" data-mode="move">
+            <i class="icon icon-move" data-lucide="move"></i>
+            <i class="icon icon-draw" data-lucide="pencil"></i>
+            <span id="mode-label">Move</span>
+          </button>
+
+          <div id="tools" class="segmented" role="radiogroup" aria-label="Drawing tool">
+            <label title="Rectangle">
+              <input type="radio" name="tool" value="rectangle" aria-label="Rectangle" checked />
+              <i class="icon" data-lucide="rectangle-horizontal"></i>
+            </label>
+            <label title="Polygon">
+              <input type="radio" name="tool" value="polygon" aria-label="Polygon" />
+              <i class="icon" data-lucide="pentagon"></i>
+            </label>
+            <label title="Point">
+              <input type="radio" name="tool" value="point" aria-label="Point" />
+              <i class="icon" data-lucide="circle-dot"></i>
+            </label>
+          </div>
+        </fieldset>
+
+        <button id="clear" type="button">Clear all</button>
+      </section>
+
+      <section class="stage" aria-label="Deep zoom image viewer">
+        <div id="viewer"></div>
+      </section>
+
+      <footer>
+        <span id="annotation-total">0 annotations</span>
+        <output id="status" aria-live="polite">Loading image…</output>
+        <span>Reload the page to see annotations restored</span>
+      </footer>
+    </main>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

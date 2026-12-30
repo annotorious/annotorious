@@ -1,0 +1,52 @@
+{
+  "name": "@annotorious/plugin-localstorage",
+  "description": "A demo plugin that persists Annotorious annotations in the browser's localStorage",
+  "version": "4.0.0-preview.1",
+  "author": "Rainer Simon",
+  "license": "MIT",
+  "homepage": "https://annotorious.dev",
+  "keywords": [
+    "annotation",
+    "image annotation",
+    "localstorage"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/annotorious/annotorious.git"
+  },
+  "bugs": {
+    "url": "https://github.com/annotorious/annotorious/issues"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.mjs",
+  "types": "./dist/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/types/index.d.ts",
+      "import": "./dist/index.mjs",
+      "require": "./dist/index.cjs",
+      "default": "./dist/index.mjs"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "start": "vite",
+    "build": "vite build && tsc -b --force",
+    "prepack": "npm run build"
+  },
+  "peerDependencies": {
+    "@annotorious/core": "^4.0.0-preview.1"
+  },
+  "devDependencies": {
+    "@annotorious/core": "^4.0.0-preview.1",
+    "@annotorious/openseadragon": "^4.0.0-preview.1",
+    "lucide": "^1.96.0",
+    "openseadragon": "^6.1.1",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
+  }
+}
