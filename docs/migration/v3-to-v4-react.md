@@ -367,6 +367,6 @@ const MyPopup = () => {
 | `useAnnotationState(id)` | The state of a single annotation: selected, hovered, custom state, and the evaluated select action |
 | `useStoreObserver(onChange, options?)` | Observe store changes without re-rendering. For large annotation sets and realtime use cases |
 | `useLifecycleEvent(event, callback)` | Subscribe to a lifecycle event, anywhere inside `<Annotorious>` |
-| `usePlugin(plugin, opts?)` | Mount a plugin, and get its instance |
+| `usePlugin(plugin, opts?)` | Add a [plugin](../plugins.md), and get its instance |
 | `useBodyActions(id)` | Add, update and delete the bodies of an annotation, as the current user |
 | `useAnnotationClientBounds(id)` | The bounding box of an annotation in the browser window, to build [custom popups](#custom-popups). From `@annotorious/react/openseadragon` |

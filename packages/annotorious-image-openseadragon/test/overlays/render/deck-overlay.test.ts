@@ -1,7 +1,7 @@
 import type OpenSeadragon from 'openseadragon';
 import { Matrix4 } from '@math.gl/core/matrix';
 import { createAnnotationStateStore, type AnnotationFilter, type DrawingStyleExpression, type RuntimeDraftAnnotation } from '@annotorious/core';
-import { createImageAnnotationStore, type RuntimeImageAnnotation, type Shape } from '@annotorious/core-image';
+import { createEditorRegistry, createImageAnnotationStore, type RuntimeImageAnnotation, type Shape } from '@annotorious/core-image';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createDeckOverlay } from '../../../src/overlays/render/deck-overlay';
 import type { RenderRow } from '../../../src/overlays/render/deck-overlay-utils';
@@ -81,7 +81,8 @@ describe('DeckGL selection rendering', () => {
     const imageIndexes = buildAnnotationIndexes(store, registry.resolveSource);
     const state = createAnnotationStateStore<RuntimeImageAnnotation, RuntimeImageAnnotation>(store);
     state.selection.setSelected('a', false);
-    const overlay = createDeckOverlay(viewer, store, state, registry, imageIndexes, {
+    const editorRegistry = createEditorRegistry();
+    const overlay = createDeckOverlay(viewer, store, state, registry, imageIndexes, editorRegistry, {
       filter: () => filter,
       style: () => style
     });
@@ -121,6 +122,14 @@ describe('DeckGL selection rendering', () => {
     const layers = deck.setProps.mock.calls.at(-1)?.[0].layers;
     const polygonRows = layers.find((layer: { id: string }) => layer.id === 'a9s-polygons-image-0').props.data;
     expect(polygonRows[0].style.fillColor).toEqual([255, 0, 0, 64]);
+
+    // Registering an editor hands the selected shape over to it, removing the editor takes it back
+    const polygonCount = () => (deck.setProps.mock.calls.at(-1)?.[0].layers as { id: string, props: { data: RenderRow[] } }[])
+      .find(layer => layer.id === 'a9s-polygons-image-0')?.props.data.length ?? 0;
+    const unregister = editorRegistry.register('ELLIPSE', { component: () => null });
+    expect(polygonCount()).toBe(0);
+    unregister();
+    expect(polygonCount()).toBe(1);
 
     store.updateTarget(annotation.target);
     expect(rows()).toHaveLength(0);
@@ -188,7 +197,7 @@ describe('DeckGL draft rendering', () => {
     const state = createAnnotationStateStore<RuntimeImageAnnotation, RuntimeImageAnnotation>(store);
     const imageIndexes = buildAnnotationIndexes(store, registry.resolveSource);
 
-    const overlay = createDeckOverlay(createViewer(), store, state, registry, imageIndexes, {
+    const overlay = createDeckOverlay(createViewer(), store, state, registry, imageIndexes, createEditorRegistry(), {
       filter: () => undefined,
       style: () => undefined
     });

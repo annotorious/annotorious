@@ -2,7 +2,7 @@ import OpenSeadragon from 'openseadragon';
 import { createOpenSeadragonAnnotator } from '@annotorious/openseadragon';
 import type { DrawingStyleExpression } from '@annotorious/core';
 import type { ImageAnnotation, RuntimeImageAnnotation } from '@annotorious/core-image';
-import { mountBroadcastSync, type MountedSync } from '../src';
+import { BroadcastSync, type MountedSync } from '../src';
 import {
   CircleDot,
   createIcons,
@@ -80,13 +80,13 @@ const annotator = createOpenSeadragonAnnotator(viewer, {
 let sync: MountedSync | undefined;
 
 const connect = () => {
-  sync = mountBroadcastSync(annotator, { channel: CHANNEL });
+  sync = annotator.addPlugin(BroadcastSync, { channel: CHANNEL });
   peerId.textContent = `Peer ${sync.peerId.slice(0, 8)}`;
   toggleSync.textContent = 'Disconnect';
 };
 
 const disconnect = () => {
-  sync?.unmount();
+  sync?.destroy();
   sync = undefined;
   peerId.textContent = 'Offline';
   toggleSync.textContent = 'Connect';

@@ -69,7 +69,7 @@ export type SyncMessageBody<
   /** Periodic presence signal. Carries the sender's current drafts, for reconciliation **/
   | { type: 'heartbeat', drafts: D[] }
 
-  /** Sent on unmount and page hide. Lets other peers remove this peer's drafts immediately **/
+  /** Sent when sync is destroyed, and on page hide. Lets other peers remove this peer's drafts immediately **/
   | { type: 'goodbye' };
 
 export type SyncMessage<

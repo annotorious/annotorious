@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { mountBroadcastSync } from '../src';
+import { BroadcastSync } from '../src';
 import { annotation, createAnnotator, draftInput } from './fixtures';
 
-describe('mountBroadcastSync', () => {
+describe('BroadcastSync', () => {
 
   const nextTick = () => new Promise(resolve => setTimeout(resolve, 20));
 
@@ -12,8 +12,8 @@ describe('mountBroadcastSync', () => {
     const a = createAnnotator();
     const b = createAnnotator();
 
-    const syncA = mountBroadcastSync(a, { channel, heartbeatInterval: 0 });
-    const syncB = mountBroadcastSync(b, { channel, heartbeatInterval: 0 });
+    const syncA = BroadcastSync(a, { channel, heartbeatInterval: 0 });
+    const syncB = BroadcastSync(b, { channel, heartbeatInterval: 0 });
 
     a.store.addAnnotation(annotation('a1'));
     await nextTick();
@@ -23,26 +23,26 @@ describe('mountBroadcastSync', () => {
     await nextTick();
     expect(a.store.getDraft('d1')).toBeDefined();
 
-    syncB.unmount();
+    syncB.destroy();
     await nextTick();
     expect(a.store.getDraft('d1')).toBeUndefined();
 
-    syncA.unmount();
+    syncA.destroy();
   });
 
   it('does not sync across channels', async () => {
     const a = createAnnotator();
     const b = createAnnotator();
 
-    const syncA = mountBroadcastSync(a, { channel: `test-${crypto.randomUUID()}`, heartbeatInterval: 0 });
-    const syncB = mountBroadcastSync(b, { channel: `test-${crypto.randomUUID()}`, heartbeatInterval: 0 });
+    const syncA = BroadcastSync(a, { channel: `test-${crypto.randomUUID()}`, heartbeatInterval: 0 });
+    const syncB = BroadcastSync(b, { channel: `test-${crypto.randomUUID()}`, heartbeatInterval: 0 });
 
     a.store.addAnnotation(annotation('a1'));
     await nextTick();
     expect(b.store.getAnnotations()).toHaveLength(0);
 
-    syncA.unmount();
-    syncB.unmount();
+    syncA.destroy();
+    syncB.destroy();
   });
 
 });

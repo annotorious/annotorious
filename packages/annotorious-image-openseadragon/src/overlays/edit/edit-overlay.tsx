@@ -9,9 +9,12 @@ import type {
   RuntimeDraftAnnotation
 } from '@annotorious/core';
 import {
+  createActiveTool,
   createEditors,
+  type EditorRegistry,
   type ImageAnnotationStore,
-  type RuntimeImageAnnotation
+  type RuntimeImageAnnotation,
+  type ToolRegistry
 } from '@annotorious/core-image';
 
 interface EditOverlayProps<E> {
@@ -26,16 +29,24 @@ interface EditOverlayProps<E> {
 
   settings: AnnotatorSettingsStore;
 
+  editorRegistry: EditorRegistry;
+
+  toolRegistry: ToolRegistry;
+
   onChangeDraft(source: string | undefined, draftId: string | undefined): void;
+
+  onClickEditor(event: PointerEvent, annotation: RuntimeImageAnnotation): void;
 
 }
 
 export const EditOverlay = <E,>(props: EditOverlayProps<E>) => {
-  const editors = createEditors(props.store, props.state);
-
   const images = createMemo(() => props.images.all());
 
-  const { drawing, style } = createEditOverlaySettings(props.settings);
+  const { draftPromotion, drawing, style } = createEditOverlaySettings(props.settings);
+
+  const activeTool = createActiveTool(drawing, props.toolRegistry);
+
+  const editors = createEditors(props.store, props.state, props.editorRegistry);
 
   return (
     <div class="a9s-osd-annotation-layer">
@@ -53,13 +64,15 @@ export const EditOverlay = <E,>(props: EditOverlayProps<E>) => {
             image={image}
             registry={props.images}
             editors={editors}
-            drawing={drawing}
+            activeTool={activeTool}
+            draftPromotion={draftPromotion()}
             currentUser={props.settings.user()}
             store={props.store}
             state={props.state}
             multiSelect={props.settings.multiSelect()}
             style={style()}
-            onChangeDraft={draftId => props.onChangeDraft(image.source, draftId)} />
+            onChangeDraft={draftId => props.onChangeDraft(image.source, draftId)}
+            onClickEditor={props.onClickEditor} />
         )}
       </For>
     </div>

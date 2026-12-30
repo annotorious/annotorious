@@ -1,4 +1,5 @@
 import type { Component } from 'solid-js';
+import { createRegistry, type Registry } from '../registry';
 import { PointTool } from './point';
 import { PolygonTool } from './polygon';
 import { RectangleTool } from './rectangle';
@@ -12,18 +13,14 @@ export type RegisteredTool = {
 
 }
 
-const REGISTERED = new Map<DrawingTool, RegisteredTool>([
-  ['point', { component: PointTool }],
-  ['polygon', { component: PolygonTool }],
-  ['rectangle', { component: RectangleTool }]
-]);
+export type ToolRegistry = Registry<DrawingTool, RegisteredTool>;
 
-export const listDrawingTools = () => [...REGISTERED.keys()];
+export const DEFAULT_DRAWING_TOOL: DrawingTool = 'rectangle';
 
-export const getTool = (name: string) => REGISTERED.get(name);
-
-export const registerTool = (
-  name: DrawingTool,
-  component: Component<DrawingToolProps>,
-  opts: DrawingToolConfigOptions = {}
-) => REGISTERED.set(name, { component, opts });
+/** The drawing tools of one annotator, starting with the built-in ones **/
+export const createToolRegistry = (): ToolRegistry =>
+  createRegistry<DrawingTool, RegisteredTool>([
+    ['point', { component: PointTool }],
+    ['polygon', { component: PolygonTool }],
+    ['rectangle', { component: RectangleTool }]
+  ]);

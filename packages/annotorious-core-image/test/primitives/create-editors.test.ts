@@ -1,7 +1,7 @@
 import { createRoot, flush } from 'solid-js';
 import { describe, expect, it } from 'vitest';
 import { createAnnotationStateStore, type RuntimeDraftAnnotation } from '@annotorious/core';
-import { createImageAnnotationStore, type RuntimeImageAnnotation, type Shape } from '@annotorious/core-image';
+import { createEditorRegistry, createImageAnnotationStore, type RuntimeImageAnnotation, type Shape } from '@annotorious/core-image';
 import { createEditors } from '../../src/primitives/create-editors';
 
 const point: Shape = {
@@ -24,7 +24,7 @@ describe('image editor selection', () => {
     store.addAnnotation(annotation);
 
     createRoot(dispose => {
-      const editors = createEditors(store, state);
+      const editors = createEditors(store, state, createEditorRegistry());
 
       flush();
       state.selection.setSelected('a', false);

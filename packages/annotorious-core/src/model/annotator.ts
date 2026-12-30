@@ -2,6 +2,7 @@ import type { Annotation, RuntimeAnnotation, SelectorOf, UserOf } from './annota
 import type { DrawingStyleExpression } from './drawing-style';
 import type { AnnotationFilter } from './filter';
 import { type FormatAdapter, parseAll } from './format-adapter';
+import type { MountedPlugin } from './plugin';
 import type { LifecycleEvents } from '../lifecycle';
 import { Origin } from '../state';
 import type {
@@ -26,6 +27,11 @@ export interface Annotator<
 > {
 
   addAnnotation(annotation: E): void;
+
+  addPlugin<O extends unknown[], P extends MountedPlugin>(
+    plugin: (anno: this, ...opts: O) => P,
+    ...opts: O
+  ): P;
 
   cancelSelected(): void;
 

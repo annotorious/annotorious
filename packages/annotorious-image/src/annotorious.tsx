@@ -1,5 +1,4 @@
 import { render } from '@solidjs/web';
-import type { Component } from 'solid-js';
 import { attachKeyboardCommands } from './events/keyboard-events';
 import { AnnotationOverlay } from './overlay';
 import { buildAnnotatorSettings } from './state';
@@ -8,10 +7,10 @@ import {
   createAnnotationStateStore,
   createBaseAnnotator,
   createLifecycleObserver,
+  createPluginManager,
   createUndoStack,
   UserSelectAction,
   type AnnotationFilter,
-  type Annotator,
   type DrawingStyleExpression,
   type FormatAdapter,
   type History,
@@ -20,65 +19,22 @@ import {
   type UserOf
 } from '@annotorious/core';
 import {
+  createEditorRegistry,
   createImageAnnotationStore,
+  createToolRegistry,
+  DEFAULT_DRAWING_TOOL,
   fillDefaults,
-  getTool,
-  listDrawingTools,
-  registerEditor,
-  registerTool,
   type AnnotoriousImageOpts,
   type DrawingMode,
   type DrawingTool,
-  type DrawingToolConfigOptions,
-  type DrawingToolProps,
-  type EditorImplementationProps,
   type ImageAnnotation,
+  type ImageAnnotator,
   type RuntimeImageAnnotation,
-  type Shape,
-  type ShapeType
+  type Shape
 } from '@annotorious/core-image';
 
 import '@annotorious/core-image/style.css';
 import './annotorious.css';
-
-export type EditorConfigOptions = Parameters<typeof registerEditor>[2];
-
-export interface ImageAnnotator<
-  I extends ImageAnnotation = ImageAnnotation,
-  E = I
-> extends Annotator<RuntimeImageAnnotation, E> {
-
-  /** The container element that wraps the image and the annotation layer **/
-  element: HTMLDivElement;
-
-  /** Cancels the shape the user is currently drawing, if any **/
-  cancelDrawing(): void;
-
-  getDrawingTool(): string;
-
-  isDrawingEnabled(): boolean;
-
-  listDrawingTools(): string[];
-
-  /**
-   * Registers a drawing tool. Note that the tool registry is shared by all
-   * annotators on the page.
-   */
-  registerDrawingTool(name: string, tool: Component<DrawingToolProps>, opts?: DrawingToolConfigOptions): void;
-
-  /**
-   * Registers an editor for a shape type. Note that the editor registry is
-   * shared by all annotators on the page.
-   */
-  registerShapeEditor(shapeType: ShapeType, editor: Component<EditorImplementationProps>, opts?: EditorConfigOptions): void;
-
-  setDrawingEnabled(enabled: boolean): void;
-
-  setDrawingMode(mode: DrawingMode): void;
-
-  setDrawingTool(name: DrawingTool): void;
-
-}
 
 export const createImageAnnotator = <
   I extends ImageAnnotation = ImageAnnotation,
@@ -109,6 +65,18 @@ export const createImageAnnotator = <
     style: opts.style as DrawingStyleExpression<RuntimeImageAnnotation> | undefined
   });
 
+  const plugins = createPluginManager();
+
+  const toolRegistry = createToolRegistry();
+
+  const editorRegistry = createEditorRegistry();
+
+  // Don't leave the user without a tool if the current one gets removed
+  const unsubscribeTools = toolRegistry.subscribe(() => {
+    if (!toolRegistry.get(settings.drawing.current.tool))
+      settings.drawing.setTool(DEFAULT_DRAWING_TOOL);
+  });
+
   const store = createImageAnnotationStore<RuntimeImageAnnotation, RuntimeDraftAnnotation>();
 
   const adapter = opts.adapter as FormatAdapter<RuntimeImageAnnotation, E> | undefined;
@@ -136,6 +104,8 @@ export const createImageAnnotator = <
       store={store}
       state={state}
       settings={settings}
+      editorRegistry={editorRegistry}
+      toolRegistry={toolRegistry}
       onClickAnnotation={(annotation, event) => lifecycle.emit('clickAnnotation', annotation, event)} />
   ), container);
 
@@ -165,15 +135,11 @@ export const createImageAnnotator = <
 
   const cancelDrawing = () => settings.drawing.cancel();
 
-  const registerDrawingTool = (name: string, tool: Component<DrawingToolProps>, opts?: DrawingToolConfigOptions) => {
-    registerTool(name, tool, opts);
-    settings.refreshRegistry();
-  }
+  const registerDrawingTool: ImageAnnotator['registerDrawingTool'] = (name, component, opts) =>
+    toolRegistry.register(name, { component, opts });
 
-  const registerShapeEditor = (shapeType: ShapeType, editor: Component<EditorImplementationProps>, opts?: EditorConfigOptions) => {
-    registerEditor(shapeType, editor, opts);
-    settings.refreshRegistry();
-  }
+  const registerShapeEditor: ImageAnnotator['registerShapeEditor'] = (shapeType, component, opts) =>
+    editorRegistry.register(shapeType, { component, opts });
 
   const setDrawingEnabled = (enabled: boolean) => {
     settings.drawing.setEnabled(enabled);
@@ -193,7 +159,7 @@ export const createImageAnnotator = <
   }
 
   const setDrawingTool = (name: DrawingTool) => {
-    if (!getTool(name))
+    if (!toolRegistry.get(name))
       throw new Error(`No drawing tool named "${name}"`);
 
     settings.drawing.setTool(name);
@@ -215,6 +181,10 @@ export const createImageAnnotator = <
     if (destroyed) return;
     destroyed = true;
 
+    // Plugins first, while everything they depend on still works
+    plugins.destroy();
+    unsubscribeTools();
+
     keyboardCommands.destroy();
 
     // Move the image out first: disposing the Solid root clears the container
@@ -226,15 +196,16 @@ export const createImageAnnotator = <
     state.destroy();
   }
 
-  return {
+  const anno = {
     ...base,
     element: container,
+    addPlugin: (plugin, ...opts) => plugins.add(anno, plugin, ...opts),
     cancelDrawing,
     destroy,
     getDrawingTool: () => settings.drawing.current.tool,
     getUser: () => settings.user() as U,
     isDrawingEnabled: () => settings.drawing.current.enabled,
-    listDrawingTools,
+    listDrawingTools: toolRegistry.keys,
     off: lifecycle.off,
     on: lifecycle.on,
     registerDrawingTool,
@@ -249,4 +220,6 @@ export const createImageAnnotator = <
     state,
     store
   } as ImageAnnotator<I, E>;
+
+  return anno;
 }

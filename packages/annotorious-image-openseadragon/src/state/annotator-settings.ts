@@ -1,5 +1,6 @@
 import { atom } from 'nanostores';
 import { createAnonymousGuest } from '@annotorious/core';
+import { DEFAULT_DRAWING_TOOL } from '@annotorious/core-image';
 import type { AnnotationFilter, DrawingStyleExpression, User } from '@annotorious/core';
 import type {
   DraftPromotion,
@@ -63,7 +64,7 @@ export const buildAnnotatorSettings = ({
     drawing: {
       enabled: drawingEnabled,
       mode: initialDrawingMode,
-      tool: 'rectangle',
+      tool: DEFAULT_DRAWING_TOOL,
       cancelVersion: 0
     },
     multiSelect,

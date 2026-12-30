@@ -80,8 +80,10 @@ viewer.addHandler('open', () => {
 - Selected annotations remain in Deck.GL unless they are editable and have a
   registered editor. Use a style function that checks `state.selected` to
   emphasize selections rendered in Deck.GL; the default style does not do so.
-  Register custom editors before selecting annotations: editor registration
-  does not itself refresh an existing selection.
+- `registerDrawingTool(name, component, opts)` and
+  `registerShapeEditor(shapeType, component, opts)` add custom tools and editors to
+  this annotator. Both return a function that removes the tool or editor again.
+- `addPlugin(plugin, opts)` adds a plugin. See [Plugins](../../docs/plugins.md).
 - Call `unregisterImage(source)` after removing an image from OpenSeadragon, and
   `destroy()` to dispose the annotator.
 

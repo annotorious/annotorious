@@ -24,7 +24,7 @@ export interface BroadcastSyncOptions extends SyncOptions {
  * Syncs an annotator with all other annotators on the same BroadcastChannel,
  * across browser tabs and windows of the same origin.
  */
-export const mountBroadcastSync = <
+export const BroadcastSync = <
   T extends RuntimeAnnotation,
   D extends RuntimeDraftAnnotation = RuntimeDraftAnnotation
 >(
@@ -36,10 +36,10 @@ export const mountBroadcastSync = <
   const transport = createBroadcastChannelTransport<SyncMessage<T, D>>(channel);
   const sync = mountSync(anno, transport, syncOpts);
 
-  const unmount = () => {
-    sync.unmount();
+  const destroy = () => {
+    sync.destroy();
     transport.destroy();
   }
 
-  return { peerId: sync.peerId, unmount };
+  return { peerId: sync.peerId, destroy };
 }

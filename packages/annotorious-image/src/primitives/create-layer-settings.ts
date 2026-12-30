@@ -1,37 +1,24 @@
 import { createMemo, createSignal, onCleanup, type Accessor } from 'solid-js';
 import type { AnnotationFilter, DrawingStyleExpression, User } from '@annotorious/core';
+import type { AnnotatorSettings, AnnotatorSettingsStore } from '../state';
 import type {
   DraftPromotion,
-  DrawingMode,
-  DrawingTool,
+  DrawingSettings,
   RuntimeImageAnnotation,
   Shape
 } from '@annotorious/core-image';
-import type { AnnotatorSettings, AnnotatorSettingsStore } from '../state';
 
 export interface LayerSettings {
 
   draftPromotion: Accessor<DraftPromotion>;
 
-  drawing: {
-
-    enabled: Accessor<boolean>;
-
-    mode: Accessor<DrawingMode>;
-
-    tool: Accessor<DrawingTool>;
-
-    cancelVersion: Accessor<number>;
-
-  };
+  drawing: DrawingSettings;
 
   filter: Accessor<AnnotationFilter<Shape> | undefined>;
 
   modalSelect: Accessor<boolean>;
 
   multiSelect: Accessor<boolean>;
-
-  registryVersion: Accessor<number>;
 
   style: Accessor<DrawingStyleExpression<RuntimeImageAnnotation> | undefined>;
 
@@ -60,7 +47,6 @@ export const createLayerSettings = (store: AnnotatorSettingsStore): LayerSetting
     filter: createMemo(() => settings().filter),
     modalSelect: createMemo(() => settings().modalSelect),
     multiSelect: createMemo(() => settings().multiSelect),
-    registryVersion: createMemo(() => settings().registryVersion),
     style: createMemo(() => settings().style),
     user: createMemo(() => settings().user),
     visible: createMemo(() => settings().visible)

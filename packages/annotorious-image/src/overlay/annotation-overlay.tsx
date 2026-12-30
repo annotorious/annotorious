@@ -8,19 +8,18 @@ import { AnnotationShape, DraftShape } from './shapes';
 import { buildPointerTransform } from './annotation-overlay-utils';
 import { SelectionLayer } from './selection-layer';
 import {
+  createActiveTool,
   createAnnotations,
-  createEditableAnnotations,
+  createEditors,
   EditorMount,
-  getEditor,
-  getTool,
   isImageAnnotation,
   isImageAnnotationTarget,
-  resolveDrawingMode,
   ToolMount,
-  type AnnotationEditorEntry,
+  type EditorRegistry,
   type ImageAnnotationStore,
   type RuntimeImageAnnotation,
-  type RuntimeImageAnnotationTarget
+  type RuntimeImageAnnotationTarget,
+  type ToolRegistry
 } from '@annotorious/core-image';
 import {
   createAnnotationState,
@@ -40,6 +39,10 @@ export interface AnnotationOverlayProps<E> {
 
   settings: AnnotatorSettingsStore;
 
+  editorRegistry: EditorRegistry;
+
+  toolRegistry: ToolRegistry;
+
   onClickAnnotation(annotation: RuntimeImageAnnotation, event: PointerEvent): void;
 
 }
@@ -58,7 +61,9 @@ export const AnnotationOverlay = <E,>(props: AnnotationOverlayProps<E>) => {
   // The draft the tool is currently drawing
   const [activeDraft, setActiveDraft] = createSignal<string | undefined>(undefined, { ownedWrite: true });
 
-  const editable = createEditableAnnotations(props.store, props.state);
+  const editable = createEditors(props.store, props.state, props.editorRegistry);
+
+  const activeTool = createActiveTool(settings.drawing, props.toolRegistry);
 
   /** Selection & editing **/
 
@@ -67,20 +72,8 @@ export const AnnotationOverlay = <E,>(props: AnnotationOverlayProps<E>) => {
   const isMultiSelection = createMemo(() =>
     settings.multiSelect() && annotationState.selected().length > 1);
 
-  const editors = createMemo<AnnotationEditorEntry[]>(() => {
-    // Re-resolve when editors get registered through the annotator
-    settings.registryVersion();
-
-    if (isMultiSelection()) return [];
-
-    const filter = settings.filter();
-
-    return editable().flatMap(annotation => {
-      if (filter && !filter(annotation)) return [];
-      const editor = getEditor(annotation.target.selector);
-      return editor ? [{ annotation, editor }] : [];
-    });
-  });
+  // The editors to show. Note that `editable` blocks drawing, even in a multi-selection.
+  const editors = createMemo(() => isMultiSelection() ? [] : editable());
 
   const editing = createMemo(() => new Set(editors().map(({ annotation }) => annotation.id)));
 
@@ -113,23 +106,6 @@ export const AnnotationOverlay = <E,>(props: AnnotationOverlayProps<E>) => {
         ? [{ draftId, shape: target.selector }] : []));
 
   /** Drawing **/
-
-  const activeTool = createMemo(() => {
-    if (!settings.drawing.enabled()) return;
-
-    // Re-resolve when tools get registered through the annotator
-    settings.registryVersion();
-
-    const tool = getTool(settings.drawing.tool());
-    if (!tool) return;
-
-    // A new object (re)mounts the tool on tool, mode, and cancel changes
-    return {
-      tool,
-      mode: resolveDrawingMode(tool, settings.drawing.mode()),
-      cancelVersion: settings.drawing.cancelVersion()
-    };
-  });
 
   const drawingMode = createMemo(() => activeTool()?.mode ?? settings.drawing.mode());
 
@@ -199,10 +175,11 @@ export const AnnotationOverlay = <E,>(props: AnnotationOverlayProps<E>) => {
     const start = editStart;
     editStart = undefined;
 
-    if (!start || event.type === 'pointercancel') return;
+    // Clicks on handles are for editing only - don't fire the clickAnnotation event
+    if (event.type === 'pointercancel' || start?.handle !== 'SHAPE') return;
 
     if (Math.hypot(event.clientX - start.x, event.clientY - start.y) < CLICK_THRESHOLD_PX)
-      pointer.onEditorClick(event, start.annotation, start.handle);
+      pointer.onClick(event, start.annotation);
   }
 
   // EditorMount's style prop is optional, and must not be set to undefined
@@ -258,7 +235,7 @@ export const AnnotationOverlay = <E,>(props: AnnotationOverlayProps<E>) => {
         {/* Tools attach their listeners to the layer element on mount */}
         <Show when={svg()}>
           <Show
-            when={editors().length > 0}
+            when={editable().length > 0}
             fallback={
               <Show when={activeTool()} keyed>
                 {active => (

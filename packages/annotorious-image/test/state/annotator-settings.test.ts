@@ -40,13 +40,11 @@ describe('annotator settings', () => {
     settings.setStyle(style);
     settings.setUser(user);
     settings.setVisible(false);
-    settings.refreshRegistry();
 
     expect(settings.filter()).toBe(filter);
     expect(settings.style()).toBe(style);
     expect(settings.user()).toBe(user);
     expect(settings.visible()).toBe(false);
-    expect(settings.current.registryVersion).toBe(1);
-    expect(listener).toHaveBeenCalledTimes(9);
+    expect(listener).toHaveBeenCalledTimes(8);
   });
 });

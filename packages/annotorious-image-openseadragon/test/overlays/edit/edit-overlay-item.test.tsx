@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createAnnotationStateStore, type RuntimeDraftAnnotation } from '@annotorious/core';
 import {
   createImageAnnotationStore,
-  registerTool,
+  type ActiveTool,
   type AnnotationEditorEntry,
   type DrawingToolProps,
   type EditorImplementationProps,
@@ -93,9 +93,11 @@ const setup = ({ drawing = false } = {}) => {
 
   // A stub tool that hands us its callbacks
   let tool!: DrawingToolProps;
-  registerTool('stub', props => { tool = props; return null; });
+  const stub = { component: (props: DrawingToolProps) => { tool = props; return null; } };
+  const activeTool: ActiveTool | undefined = drawing ? { tool: stub, mode: 'drag', cancelVersion: 0 } : undefined;
 
   const onChangeDraft = vi.fn();
+  const onClickEditor = vi.fn();
 
   dispose = render(() => (
     <EditOverlayItem
@@ -104,16 +106,12 @@ const setup = ({ drawing = false } = {}) => {
       registry={registry}
       editors={() => drawing ? [] : entries}
       currentUser={bob}
-      drawing={{
-        cancelVersion: () => 0,
-        draftPromotion: () => 'auto',
-        enabled: () => drawing,
-        mode: () => 'drag',
-        tool: () => 'stub'
-      }}
+      activeTool={() => activeTool}
+      draftPromotion="auto"
       state={state}
       store={store}
-      onChangeDraft={onChangeDraft} />
+      onChangeDraft={onChangeDraft}
+      onClickEditor={onClickEditor} />
   ), document.body);
 
   flush();
@@ -127,7 +125,7 @@ const setup = ({ drawing = false } = {}) => {
     flush();
   }
 
-  return { drag, images, onChangeDraft, registry, store, target, tool };
+  return { drag, images, onChangeDraft, onClickEditor, registry, store, target, tool };
 }
 
 describe('EditOverlayItem', () => {
@@ -140,6 +138,17 @@ describe('EditOverlayItem', () => {
 
     tool.onComplete(rectangle(10));
     expect(onChangeDraft.mock.calls).toEqual([[draftId], [undefined]]);
+  });
+
+  it('reports clicks on the edited shape, but not drags', () => {
+    const { drag, onClickEditor } = setup();
+
+    drag(50);
+    drag(0, 'pointercancel');
+    expect(onClickEditor).not.toHaveBeenCalled();
+
+    drag(2);
+    expect(onClickEditor).toHaveBeenCalledExactlyOnceWith(expect.any(PointerEvent), expect.objectContaining({ id: 'a' }));
   });
 
   it('sets modified and modifiedBy on edits', () => {

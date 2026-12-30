@@ -74,11 +74,12 @@ Beyond the shared Annotorious API (`setAnnotations`, `getSelected`, `setSelected
   the selection, so that the tool is ready right away
 - `setDrawingMode(mode)`
 - `registerDrawingTool(name, component, opts)`,
-  `registerShapeEditor(shapeType, component, opts)`: custom tools and editors.
-  Note that the registries are shared by all annotators on the page
+  `registerShapeEditor(shapeType, component, opts)`: custom tools and editors for
+  this annotator. Both return a function that removes the tool or editor again
+- `addPlugin(plugin, opts)`: see [Plugins](../../docs/plugins.md)
 - `setFilter(filter)`, `setStyle(style)`, `setVisible(visible)`
 - `setUser(user)`, `getUser()`
-- `destroy()`: removes the annotation layer and puts the image back in place
+- `destroy()`: destroys all plugins, removes the annotation layer, and puts the image back in place
 
 ## Layout notes
 

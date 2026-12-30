@@ -2,13 +2,11 @@ import type OpenSeadragon from 'openseadragon';
 import { applyModified } from '@annotorious/core';
 import { buildToolEventListener } from './tool-event-listener';
 import type { ImageRegistry, RegisteredImage } from '../../state';
+import { createImageScreenLayout } from '../../primitives';
 import {
   createSelection,
   EditorMount,
-  getTool,
-  isMultiSelectClick,
-  ToolMount,
-  updateSelection
+  ToolMount
 } from '@annotorious/core-image';
 import { 
   createMemo, 
@@ -24,8 +22,10 @@ import type {
   User
 } from '@annotorious/core';
 import type {
-  ImageAnnotationStore,
+  ActiveTool,
   AnnotationEditorEntry,
+  DraftPromotion,
+  ImageAnnotationStore,
   RuntimeImageAnnotation,
   RuntimeImageAnnotationTarget
 } from '@annotorious/core-image';
@@ -36,10 +36,6 @@ import {
   screenToImagePoint,
   shapeIntersectsRect 
 } from '../../utils';
-import { 
-  createImageScreenLayout, 
-  type DrawingSettings
-} from '../../primitives';
 
 interface EditOverlayItemProps<E> {
 
@@ -51,9 +47,11 @@ interface EditOverlayItemProps<E> {
 
   editors: Accessor<AnnotationEditorEntry[]>;
 
+  activeTool: Accessor<ActiveTool | undefined>;
+
   currentUser: User;
 
-  drawing: DrawingSettings;
+  draftPromotion: DraftPromotion;
 
   multiSelect?: boolean | undefined;
 
@@ -64,6 +62,8 @@ interface EditOverlayItemProps<E> {
   style?: DrawingStyleExpression<RuntimeImageAnnotation> | undefined;
 
   onChangeDraft(draftId: string | undefined): void;
+
+  onClickEditor(event: PointerEvent, annotation: RuntimeImageAnnotation): void;
 
 }
 
@@ -82,12 +82,6 @@ export const EditOverlayItem = <E,>(props: EditOverlayItemProps<E>) => {
     (props.multiSelect && selected().length > 1 ? [] : props.editors()).filter(({ annotation }) =>
       props.registry.resolveSource(annotation.target.source) === props.image.source));
 
-  const activeTool = createMemo(() => {
-    const tool = props.drawing.enabled() ? getTool(props.drawing.tool()) : undefined;
-    // A new key remounts the tool when drawing is cancelled.
-    return tool ? { tool, version: props.drawing.cancelVersion() } : undefined;
-  });
-
   const pointerTransform = {
     toImageCoordinates: (event: PointerEvent): [number, number] => {
       const { x, y } = clientToScreenPoint(props.viewer, event);
@@ -100,7 +94,7 @@ export const EditOverlayItem = <E,>(props: EditOverlayItemProps<E>) => {
     props.viewer, 
     props.image, 
     props.registry, 
-    props.drawing.mode,
+    () => props.activeTool()?.mode,
     svg);
 
   let editStart: {
@@ -160,12 +154,9 @@ export const EditOverlayItem = <E,>(props: EditOverlayItemProps<E>) => {
       onChangeTarget({ ...annotation.target, source: nextSource, selector });
     }
 
-    // Editors only exist for a single selection: only a modifier-click changes it
-    if (event.type !== 'pointercancel' && isMultiSelectClick(event, props.multiSelect) &&
-      Math.hypot(event.clientX - start.x, event.clientY - start.y) < 5) {
-      const next = updateSelection(start.annotationId, event, props.state.selection.selected, true);
-      if (next !== undefined) props.state.selection.userSelect(next, event);
-    }
+    if (event.type !== 'pointercancel' && start.handle === 'SHAPE' &&
+      Math.hypot(event.clientX - start.x, event.clientY - start.y) < 5)
+      props.onClickEditor(event, annotation);
   }
 
   const onChangeTarget = (target: RuntimeImageAnnotationTarget) =>
@@ -185,20 +176,20 @@ export const EditOverlayItem = <E,>(props: EditOverlayItemProps<E>) => {
         width: `${layout().width}px`,
         height: `${layout().height}px`,
         transform: layoutToCSSTransform(layout()),
-        'pointer-events': props.drawing.enabled() ? 'auto' : 'none'
+        'pointer-events': props.activeTool() ? 'auto' : 'none'
       }}>
       <Show
         when={props.editors().length > 0}
         fallback={
-          <Show when={activeTool()} keyed>
+          <Show when={props.activeTool()} keyed>
             {active => (
               <ToolMount
                 tool={active.tool}
-                drawingMode={props.drawing.mode()}
+                drawingMode={active.mode}
                 transform={pointerTransform}
                 viewportScale={layout().scale || 1}
                 addEventListener={addEventListener}
-                draftPromotion={props.drawing.draftPromotion()}
+                draftPromotion={props.draftPromotion}
                 store={props.store}
                 selection={props.state.selection}
                 user={props.currentUser}

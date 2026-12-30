@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { useEffect } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import type { Annotator } from '@annotorious/core';
 import { AnnotoriousPlugin, usePlugin, type AnnotatorPlugin } from '../src';
@@ -7,19 +8,19 @@ import { createTestAnnotator, render, WithAnnotator } from './fixtures';
 interface CounterOpts { start: number, onCount?(): void }
 
 const createCounterPlugin = () => {
-  const unmount = vi.fn();
+  const destroy = vi.fn();
 
-  const plugin = vi.fn<AnnotatorPlugin<Annotator, CounterOpts, { count: number, unmount(): void }>>(
-    (_, opts) => ({ count: opts.start, unmount }));
+  const plugin = vi.fn<AnnotatorPlugin<Annotator, CounterOpts, { count: number, destroy(): void }>>(
+    (_, opts) => ({ count: opts.start, destroy }));
 
-  return { plugin, unmount };
+  return { plugin, destroy };
 }
 
 describe('usePlugin', () => {
 
-  it('mounts the plugin, returns its handle, and unmounts it', () => {
+  it('mounts the plugin, returns its handle, and destroys it', () => {
     const annotator = createTestAnnotator();
-    const { plugin, unmount: onUnmount } = createCounterPlugin();
+    const { plugin, destroy } = createCounterPlugin();
 
     const Probe = () => <>{usePlugin(plugin, { start: 5 })?.count ?? 'none'}</>;
 
@@ -32,12 +33,45 @@ describe('usePlugin', () => {
     expect(container.textContent).toBe('5');
 
     unmount();
-    expect(onUnmount).toHaveBeenCalledTimes(1);
+    expect(destroy).toHaveBeenCalledTimes(1);
+  });
+
+  it('destroys the plugin once, if the annotator is destroyed first', () => {
+    const annotator = createTestAnnotator();
+    const { plugin, destroy } = createCounterPlugin();
+
+    const Probe = () => <>{usePlugin(plugin, { start: 5 })?.count}</>;
+
+    const { unmount } = render(<WithAnnotator annotator={annotator}><Probe /></WithAnnotator>);
+
+    annotator.destroy();
+    unmount();
+
+    expect(destroy).toHaveBeenCalledTimes(1);
+  });
+
+  it('mounts before the effects of other components run, regardless of their order', () => {
+    const { plugin } = createCounterPlugin();
+    const calls: number[] = [];
+
+    const Before = () => {
+      useEffect(() => { calls.push(plugin.mock.calls.length); }, []);
+      return null;
+    }
+
+    render(
+      <WithAnnotator annotator={createTestAnnotator()}>
+        <Before />
+        <AnnotoriousPlugin plugin={plugin} opts={{ start: 5 }} />
+      </WithAnnotator>
+    );
+
+    expect(calls).toEqual([1]);
   });
 
   it('does not re-mount the plugin when options change, including inline callbacks', () => {
     const annotator = createTestAnnotator();
-    const { plugin, unmount } = createCounterPlugin();
+    const { plugin, destroy } = createCounterPlugin();
 
     const Probe = (props: { start: number }) => {
       usePlugin(plugin, { start: props.start, onCount: () => {} });
@@ -48,7 +82,7 @@ describe('usePlugin', () => {
     rerender(<WithAnnotator annotator={annotator}><Probe start={2} /></WithAnnotator>);
 
     expect(plugin).toHaveBeenCalledTimes(1);
-    expect(unmount).not.toHaveBeenCalled();
+    expect(destroy).not.toHaveBeenCalled();
   });
 
 });
@@ -74,7 +108,7 @@ describe('<AnnotoriousPlugin>', () => {
 
     // A plugin that declares only the annotator capabilities it needs, with optional options
     const mountLogger: AnnotatorPlugin<Pick<Annotator, 'getAnnotations'>, { prefix: string } | undefined> =
-      () => ({ unmount: () => {} });
+      () => ({ destroy: () => {} });
 
     const elements = [
       <AnnotoriousPlugin plugin={mountLogger} />,
