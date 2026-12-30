@@ -1,3 +1,6 @@
+/**
+ * Common registry helper for Tool and Editor registries
+ */
 export interface Registry<K, V> {
 
   get(key: K): V | undefined;
@@ -24,7 +27,6 @@ export const createRegistry = <K, V extends object>(defaults: [K, V][]): Registr
   const notify = () => [...listeners].forEach(onChange => onChange());
 
   const register = (key: K, value: V) => {
-    // A distinct object per call, so that each call removes only its own registration
     const entry = { ...value };
 
     entries.set(key, [...(entries.get(key) ?? []), entry]);
