@@ -28,13 +28,6 @@ export interface Annotator<
 
   addAnnotation(annotation: E): void;
 
-  /**
-   * Mounts a plugin, and returns the plugin's instance. To remove the plugin,
-   * call `destroy()` on the instance. Plugins are destroyed automatically when
-   * the annotator is.
-   *
-   * @example const sync = anno.addPlugin(BroadcastSync, { channel: 'doc-1' });
-   */
   addPlugin<O extends unknown[], P extends MountedPlugin>(
     plugin: (anno: this, ...opts: O) => P,
     ...opts: O
