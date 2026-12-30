@@ -62,7 +62,6 @@ interface EditOverlayItemProps<E> {
 
   onChangeDraft(draftId: string | undefined): void;
 
-  /** User clicked (rather than dragged) the shape in an editor **/
   onClickEditor(event: PointerEvent, annotation: RuntimeImageAnnotation): void;
 
 }
