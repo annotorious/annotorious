@@ -15,8 +15,6 @@ export interface EditOverlaySettings {
 
 /** Bridges the annotator settings nanostore into Solid accessors **/
 export const createEditOverlaySettings = (store: AnnotatorSettingsStore): EditOverlaySettings => {
-  // Note: not Solid's `from()`, which yields an async iterable in Solid 2,
-  // and would apply settings changes only after a macrotask
   const [settings, setSettings] = createSignal<AnnotatorSettings>(store.current, { ownedWrite: true });
 
   onCleanup(store.subscribe(value => setSettings(() => value)));
