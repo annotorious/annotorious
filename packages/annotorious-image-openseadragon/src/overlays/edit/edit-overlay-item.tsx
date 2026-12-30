@@ -2,6 +2,7 @@ import type OpenSeadragon from 'openseadragon';
 import { applyModified } from '@annotorious/core';
 import { buildToolEventListener } from './tool-event-listener';
 import type { ImageRegistry, RegisteredImage } from '../../state';
+import { createImageScreenLayout } from '../../primitives';
 import {
   createSelection,
   EditorMount,
@@ -35,7 +36,6 @@ import {
   screenToImagePoint,
   shapeIntersectsRect 
 } from '../../utils';
-import { createImageScreenLayout } from '../../primitives';
 
 interface EditOverlayItemProps<E> {
 
