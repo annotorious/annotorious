@@ -179,13 +179,13 @@ export const createOpenSeadragonAnnotator = <
       onChangeDraft={deckOverlay.setActiveDraft} />
   ), annotationContainer);
 
+  let isVisible = true;
+
   // Disable mouse navigation when dragging should draw a new annotation.
   const updateMouseNavigation = () => viewer.setMouseNavEnabled(
-    !(settings.drawing.current.enabled && settings.drawing.current.mode === 'drag' && state.selection.isEmpty()));
+    !(isVisible && settings.drawing.current.enabled && settings.drawing.current.mode === 'drag' && state.selection.isEmpty()));
 
   const unsubscribeNavigation = state.selection.subscribe(updateMouseNavigation);
-
-  let isVisible = true;
 
   // Show a pointer cursor over annotations, except while drawing. The class goes on
   // `viewer.canvas` because the host app owns (and may re-render) `viewer.element`.
@@ -197,10 +197,11 @@ export const createOpenSeadragonAnnotator = <
   const keyboardEvents = attachKeyboardEvents(viewer.element, state.selection, undoStack, opts.undoRedoKeys);
 
   const pointerEvents = attachPointerEvents(viewer, store, state, registry, imageIndexes, {
-    drawingEnabled: () => settings.drawing.current.enabled,
+    drawingEnabled: () => isVisible && settings.drawing.current.enabled,
     drawingMode: () => settings.drawing.current.mode,
     drawingTool: () => settings.drawing.current.tool,
-    getFilter: settings.filter,
+    // Hidden annotations don't respond to the pointer
+    getFilter: () => isVisible ? settings.filter() : () => false,
     multiSelect: settings.multiSelect,
     onClickAnnotation: (annotation, event) => lifecycle.emit('clickAnnotation', annotation, event)
   });
@@ -279,6 +280,7 @@ export const createOpenSeadragonAnnotator = <
 
   const setVisible = (visible: boolean) => {
     isVisible = visible;
+    updateMouseNavigation();
     updateHoverClass();
     deckOverlay.setVisible(visible);
     annotationContainer.style.display = visible ? '' : 'none';
