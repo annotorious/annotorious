@@ -164,6 +164,17 @@ export const createOpenSeadragonAnnotator = <
 
   registry.startAutoRegistration();
 
+  let isVisible = true;
+
+  const pointerEvents = attachPointerEvents(viewer, store, state, registry, imageIndexes, {
+    drawingEnabled: () => isVisible && settings.drawing.current.enabled,
+    drawingMode: getDrawingMode,
+    // Hidden annotations don't respond to the pointer
+    getFilter: () => isVisible ? settings.filter() : () => false,
+    multiSelect: settings.multiSelect,
+    onClickAnnotation: (annotation, event) => lifecycle.emit('clickAnnotation', annotation, event)
+  });
+
   const annotationContainer = document.createElement('div');
   viewer.canvas.appendChild(annotationContainer);
 
@@ -177,10 +188,8 @@ export const createOpenSeadragonAnnotator = <
       editorRegistry={editorRegistry}
       toolRegistry={toolRegistry}
       onChangeDraft={deckOverlay.setActiveDraft}
-      onClickEditor={(event, annotation) => pointerEvents.onEditorClick(event, annotation)} />
+      onClickEditor={pointerEvents.onEditorClick} />
   ), annotationContainer);
-
-  let isVisible = true;
 
   // Disable mouse navigation when dragging should draw a new annotation.
   const updateMouseNavigation = () => viewer.setMouseNavEnabled(
@@ -204,15 +213,6 @@ export const createOpenSeadragonAnnotator = <
   const unsubscribeHover = state.hover.subscribe(updateHoverClass);
 
   const keyboardEvents = attachKeyboardEvents(viewer.element, state.selection, undoStack, opts.undoRedoKeys);
-
-  const pointerEvents = attachPointerEvents(viewer, store, state, registry, imageIndexes, {
-    drawingEnabled: () => isVisible && settings.drawing.current.enabled,
-    drawingMode: getDrawingMode,
-    // Hidden annotations don't respond to the pointer
-    getFilter: () => isVisible ? settings.filter() : () => false,
-    multiSelect: settings.multiSelect,
-    onClickAnnotation: (annotation, event) => lifecycle.emit('clickAnnotation', annotation, event)
-  });
 
   const base = createBaseAnnotator<RuntimeImageAnnotation, E>(
     store,
