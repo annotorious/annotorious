@@ -1,6 +1,6 @@
 import { createMemo, createSignal, onCleanup, type Accessor } from 'solid-js';
 import {
-  createRegistryLookup,
+  createRegistrySignal,
   resolveDrawingMode,
   type DraftPromotion,
   type DrawingMode,
@@ -34,7 +34,7 @@ export const createEditOverlaySettings = (
 
   onCleanup(annotatorSettings.subscribe(value => setSettings(() => value)));
 
-  const getTool = createRegistryLookup(toolRegistry);
+  const getTool = createRegistrySignal(toolRegistry);
 
   const tool = createMemo(() => getTool(settings().drawing.tool));
 

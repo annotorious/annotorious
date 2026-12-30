@@ -10,7 +10,7 @@ import { SelectionLayer } from './selection-layer';
 import {
   createAnnotations,
   createEditableAnnotations,
-  createRegistryLookup,
+  createRegistrySignal,
   EditorMount,
   isImageAnnotation,
   isImageAnnotationTarget,
@@ -65,9 +65,9 @@ export const AnnotationOverlay = <E,>(props: AnnotationOverlayProps<E>) => {
 
   const editable = createEditableAnnotations(props.store, props.state);
 
-  const getEditor = createRegistryLookup(props.editorRegistry);
+  const getEditor = createRegistrySignal(props.editorRegistry);
 
-  const getTool = createRegistryLookup(props.toolRegistry);
+  const getTool = createRegistrySignal(props.toolRegistry);
 
   /** Selection & editing **/
 

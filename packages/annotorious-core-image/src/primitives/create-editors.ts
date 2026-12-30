@@ -3,7 +3,7 @@ import type { AnnotationStateStore, RuntimeDraftAnnotation } from '@annotorious/
 import type { ImageAnnotationStore } from '../state';
 import type { RuntimeImageAnnotation } from '../model';
 import { createEditableAnnotations } from './create-editable-annotations';
-import { createRegistryLookup } from './create-registry-lookup';
+import { createRegistrySignal } from './create-registry-signal';
 import type { EditorRegistry, RegisteredEditor } from '../components';
 
 export interface AnnotationEditorEntry {
@@ -19,7 +19,7 @@ export const createEditors = <E>(
   state: AnnotationStateStore<RuntimeImageAnnotation, E>,
   editorRegistry: EditorRegistry
 ) => {
-  const getEditor = createRegistryLookup(editorRegistry);
+  const getEditor = createRegistrySignal(editorRegistry);
 
   const editable = createEditableAnnotations(store, state);
 
