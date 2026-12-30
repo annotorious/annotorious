@@ -138,7 +138,6 @@ describe('point drawing', () => {
     onStart.mockImplementation(() => { throw new Error('draft active'); });
 
     send('pointerdown');
-    const event = new Event('pointerup');
     expect(() => send('pointerup', { time: 100 })).toThrow('draft active');
 
     expect(onComplete).not.toHaveBeenCalled();

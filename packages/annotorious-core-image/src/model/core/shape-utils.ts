@@ -168,7 +168,6 @@ export const distance = (a: [number, number], b: [number, number]): number => {
  */
 export const computePolygonArea = (points: [number, number][]): number => {
   let area = 0;
-  let j = points.length - 1;
   let previous = points.at(-1);
 
   if (!previous) return 0; // empty polygon
