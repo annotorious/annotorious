@@ -175,7 +175,7 @@ export const AnnotationOverlay = <E,>(props: AnnotationOverlayProps<E>) => {
     const start = editStart;
     editStart = undefined;
 
-    // Clicks on other handles (e.g. corners) are for editing only
+    // Clicks on handles are for editing only - don't fire the clickAnnotation event
     if (event.type === 'pointercancel' || start?.handle !== 'SHAPE') return;
 
     if (Math.hypot(event.clientX - start.x, event.clientY - start.y) < CLICK_THRESHOLD_PX)
