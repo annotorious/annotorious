@@ -93,14 +93,16 @@ describe('OpenSeadragon pointer handling', () => {
       hover: { current: null, set: vi.fn() }
     } as unknown as AnnotationStateStore<RuntimeImageAnnotation, never>;
 
+    const onClickAnnotation = vi.fn();
+
     attachPointerEvents(viewer, store, state, registry, indexes, {
       drawingEnabled: () => drawingEnabled,
       drawingMode: () => drawingMode,
       getFilter: () => undefined,
       multiSelect: () => multiSelect,
-      onClickAnnotation: vi.fn()
+      onClickAnnotation
     });
-    return { registry, state };
+    return { onClickAnnotation, registry, state };
   };
 
   const releaseGesture = (start: OpenSeadragon.Point, end: OpenSeadragon.Point, modifiers = {}) => {
@@ -223,8 +225,8 @@ describe('OpenSeadragon pointer handling', () => {
     expect(selection.userSelect).not.toHaveBeenCalled();
   });
 
-  it('does not select in click drawing mode and suppresses OSD click-to-zoom', () => {
-    setup(true, 'click');
+  it('does not click or select in click drawing mode and suppresses OSD click-to-zoom', () => {
+    const { onClickAnnotation } = setup(true, 'click');
     const clickEvent = {
       position: point(10, 20),
       preventDefaultAction: false
@@ -233,6 +235,7 @@ describe('OpenSeadragon pointer handling', () => {
     releaseGesture(point(10, 20), point(11, 20));
     fire('canvas-click', clickEvent);
 
+    expect(onClickAnnotation).not.toHaveBeenCalled();
     expect(selection.userSelect).not.toHaveBeenCalled();
     expect(clickEvent.preventDefaultAction).toBe(true);
   });
@@ -266,25 +269,27 @@ describe('OpenSeadragon pointer handling', () => {
     expect(selection.userSelect).not.toHaveBeenCalled();
   });
 
-  it('does not select after a pan gesture', () => {
-    setup(false, 'drag');
+  it('does not click or select after a pan gesture', () => {
+    const { onClickAnnotation } = setup(false, 'drag');
 
     releaseGesture(point(10, 20), point(20, 20));
 
+    expect(onClickAnnotation).not.toHaveBeenCalled();
     expect(selection.userSelect).not.toHaveBeenCalled();
   });
 
-  it('does not select annotations whose selection action is NONE', () => {
-    setup(false, 'drag');
+  it('reports a click, but does not select, if the selection action is NONE', () => {
+    const { onClickAnnotation } = setup(false, 'drag');
     selection.evalSelectAction.mockReturnValue(UserSelectAction.NONE);
 
     releaseGesture(point(10, 20), point(10, 20));
 
+    expect(onClickAnnotation).toHaveBeenCalledOnce();
     expect(selection.userSelect).not.toHaveBeenCalled();
   });
 
   it('lets a polygon consume vertex clicks over existing annotations', () => {
-    setup(true, 'drag');
+    const { onClickAnnotation } = setup(true, 'drag');
     const toolHandlers = new Map<string, EventListener>();
     const onComplete = vi.fn();
     const dispose = createRoot(dispose => {
@@ -332,6 +337,7 @@ describe('OpenSeadragon pointer handling', () => {
       [10, 10], [90, 10], [90, 90]
     ]);
     expect(selection.userSelect).not.toHaveBeenCalled();
+    expect(onClickAnnotation).not.toHaveBeenCalled();
 
     send('pointermove', 100, 100);
     send('pointerdown', 100, 100);

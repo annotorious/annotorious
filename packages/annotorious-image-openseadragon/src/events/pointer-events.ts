@@ -95,20 +95,20 @@ export const attachPointerEvents = <E>(
     if (event.button !== 0 || !event.isPrimary || !isOnCanvas(event)) return;
     if ((event.target as Element).closest('.a9s-editor')) return;
 
-    if (hover.current) {
-      const annotation = store.getAnnotation(hover.current);
-      if (annotation)
-        options.onClickAnnotation(annotation, event);
-    }
-
     pointerDown = { x: event.clientX, y: event.clientY, pointerId: event.pointerId };
   }
 
-  const selectAtPointer = (event: PointerEvent) => {
-    // In click drawing mode, clicks never select
-    const hit = options.drawingEnabled() && options.drawingMode() === 'click'
-      ? undefined
-      : hitTest(clientToScreenPoint(viewer, event), true);
+  const onClick = (event: PointerEvent) => {
+    const point = clientToScreenPoint(viewer, event);
+
+    // In click drawing mode, clicks are for drawing only
+    const isClickDrawing = options.drawingEnabled() && options.drawingMode() === 'click';
+
+    const clicked = isClickDrawing ? undefined : hitTest(point);
+    if (clicked)
+      options.onClickAnnotation(clicked, event);
+
+    const hit = isClickDrawing ? undefined : hitTest(point, true);
 
     const next = updateSelection(hit?.id, event, selection.selected, options.multiSelect());
 
@@ -130,12 +130,11 @@ export const attachPointerEvents = <E>(
 
     if (moved >= CLICK_THRESHOLD_PX) return;
 
-    // Let the tool consume the click (e.g. to add a polygon vertex) before
-    // selecting underneath it.
+    // Let the tool consume the click first (e.g. to add a polygon vertex)
     if (options.drawingEnabled() && options.drawingMode() === 'drag')
       pendingClicks.set(event, selectionKey());
     else
-      selectAtPointer(event);
+      onClick(event);
   }
 
   const onPointerUp = (event: PointerEvent) => {
@@ -146,7 +145,7 @@ export const attachPointerEvents = <E>(
 
     // The tool may have completed and selected a shape on this click
     if (selectionKey() === before)
-      selectAtPointer(event);
+      onClick(event);
   }
 
   const onCanvasClick = (event: OpenSeadragon.CanvasClickEvent) => {
