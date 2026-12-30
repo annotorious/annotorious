@@ -102,6 +102,7 @@ export const createLayerPointerHandlers = <E>(
       return;
     }
 
+    // Hit test could be empty during editing: points, filter change, UserSelectAction.NONE
     const clicked = hitTest(event) ?? editedAnnotation;
     if (clicked)
       options.onClickAnnotation(clicked, event);

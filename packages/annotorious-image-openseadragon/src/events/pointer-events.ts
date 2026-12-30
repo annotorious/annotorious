@@ -118,6 +118,7 @@ export const attachPointerEvents = <E>(
 
     const point = clientToScreenPoint(viewer, event);
 
+    // Hit test could be empty during editing: points, filter change, UserSelectAction.NONE
     const clicked = hitTest(point) ?? editedAnnotation;
     if (clicked)
       options.onClickAnnotation(clicked, event);
