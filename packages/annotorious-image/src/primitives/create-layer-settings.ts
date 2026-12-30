@@ -1,12 +1,12 @@
 import { createMemo, createSignal, onCleanup, type Accessor } from 'solid-js';
 import type { AnnotationFilter, DrawingStyleExpression, User } from '@annotorious/core';
+import type { AnnotatorSettings, AnnotatorSettingsStore } from '../state';
 import type {
   DraftPromotion,
   DrawingSettings,
   RuntimeImageAnnotation,
   Shape
 } from '@annotorious/core-image';
-import type { AnnotatorSettings, AnnotatorSettingsStore } from '../state';
 
 export interface LayerSettings {
 
