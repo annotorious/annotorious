@@ -2,7 +2,7 @@
 import type OpenSeadragon from 'openseadragon';
 import { flush } from 'solid-js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { DrawingToolProps, ToolHost } from '@annotorious/core-image';
+import type { AnyImageAnnotator, DrawingToolProps } from '@annotorious/core-image';
 import { createOpenSeadragonAnnotator, type OpenSeadragonAnnotator } from '../src';
 
 vi.mock('@deck.gl/core', async importOriginal => ({
@@ -68,7 +68,7 @@ let anno: OpenSeadragonAnnotator;
 let tool: DrawingToolProps | undefined;
 
 /** A tool that always works by dragging, whatever the annotator's drawing mode **/
-const FreehandPlugin = (anno: ToolHost) => ({
+const FreehandPlugin = (anno: AnyImageAnnotator) => ({
   destroy: anno.registerDrawingTool('freehand', props => {
     tool = props;
     return null;

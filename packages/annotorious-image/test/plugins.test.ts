@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { flush, onCleanup } from 'solid-js';
-import { createImageAnnotator, type DrawingToolProps, type EditorImplementationProps, type ToolHost } from '../src';
+import { createImageAnnotator, type AnyImageAnnotator, type DrawingToolProps, type EditorImplementationProps } from '../src';
 import { ALL_SHAPES, annotation, rect, setup, teardown } from './fixtures';
 
 afterEach(teardown);
@@ -12,7 +12,7 @@ const group = (className: string) => {
 }
 
 /** A plugin that adds a tool and an editor, and works with any image annotator **/
-const EllipsePlugin = (anno: ToolHost, opts: { drawingMode?: 'click' | 'drag' } = {}) => {
+const EllipsePlugin = (anno: AnyImageAnnotator, opts: { drawingMode?: 'click' | 'drag' } = {}) => {
   const unregister = [
     anno.registerDrawingTool('ellipse', (props: DrawingToolProps) => group(`ellipse-tool ${props.drawingMode}`), opts),
     anno.registerShapeEditor('ELLIPSE', (_: EditorImplementationProps) => group('ellipse-editor'))

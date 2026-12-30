@@ -13,7 +13,6 @@ import {
   createUndoStack,
   UserSelectAction,
   type AnnotationFilter,
-  type Annotator,
   type DrawingStyleExpression,
   type FormatAdapter,
   type History,
@@ -34,9 +33,9 @@ import {
   type DrawingMode,
   type DrawingTool,
   type ImageAnnotation,
+  type ImageAnnotator,
   type RuntimeImageAnnotation,
-  type Shape,
-  type ToolHost
+  type Shape
 } from '@annotorious/core-image';
 import {
   buildAnnotationIndexes,
@@ -52,23 +51,13 @@ import './annotorious.css';
 export interface OpenSeadragonAnnotator<
   I extends ImageAnnotation = ImageAnnotation,
   E = I
-> extends Annotator<RuntimeImageAnnotation, E>, ToolHost {
-
-  element: HTMLElement;
+> extends ImageAnnotator<I, E> {
 
   viewer: OpenSeadragon.Viewer;
-
-  cancelDrawing(): void;
 
   fitBounds(arg: { id: string } | string, options?: FitBoundsOptions): void;
 
   fitBoundsWithConstraints(arg: { id: string } | string, options?: FitBoundsOptions): void;
-
-  getDrawingTool(): string;
-
-  isDrawingEnabled(): boolean;
-
-  listDrawingTools(): string[];
 
   /**
    * Tracks the bounding box of an annotation in the browser window (like 
@@ -77,12 +66,6 @@ export interface OpenSeadragonAnnotator<
   observeAnnotationClientBounds(id: string, onChange: (bounds: DOMRect | undefined) => void): () => void;
 
   registerImage(tiledImage: OpenSeadragon.TiledImage, source: string): void;
-  
-  setDrawingEnabled(enabled: boolean): void;
-
-  setDrawingMode(mode: DrawingMode): void;
-
-  setDrawingTool(name: DrawingTool): void;
   
   unregisterImage(source: string): void;
 
@@ -266,10 +249,10 @@ export const createOpenSeadragonAnnotator = <
   const fitBoundsWithConstraints = (arg: { id: string } | string, options?: FitBoundsOptions) =>
     fitBounds(arg, options, true);
 
-  const registerDrawingTool: ToolHost['registerDrawingTool'] = (name, component, opts) =>
+  const registerDrawingTool: ImageAnnotator['registerDrawingTool'] = (name, component, opts) =>
     toolRegistry.register(name, { component, opts });
 
-  const registerShapeEditor: ToolHost['registerShapeEditor'] = (shapeType, component, opts) =>
+  const registerShapeEditor: ImageAnnotator['registerShapeEditor'] = (shapeType, component, opts) =>
     editorRegistry.register(shapeType, { component, opts });
 
   const setDrawingEnabled = (enabled: boolean) => {

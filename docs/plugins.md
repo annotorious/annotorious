@@ -39,18 +39,19 @@ export const CounterPlugin = (anno: AnyAnnotator, opts: { label?: string } = {})
 ```
 
 - **Ask only for what you need.** The type of the first argument determines which annotators the plugin can be added to. The plugin above works with every annotator. A plugin that asks for an `OpenSeadragonAnnotator` can use `anno.viewer`, but TypeScript won't let users add it to an image annotator.
+- **Don't restrict the annotation format.** Annotators with a format adapter, such as `W3CImageFormat`, have a different type. Use `AnyAnnotator`, `AnyImageAnnotator` or `OpenSeadragonAnnotator<any, any>` to support them, too.
 - **`destroy()` runs before the annotator is destroyed.** You can still use the annotator, its store and the viewer. If the plugin was added with `addPlugin`, `destroy()` runs only once.
 
 ### Drawing tools and shape editors
 
-Plugins that add drawing tools or shape editors should ask for a `ToolHost`. They work with `@annotorious/image` and `@annotorious/openseadragon`.
+Plugins that add drawing tools or shape editors should ask for an `AnyImageAnnotator`: every image annotator supports custom tools and editors. That way, they work with both `@annotorious/image` and `@annotorious/openseadragon`.
 
 ```ts
-import type { ToolHost } from '@annotorious/core-image';
+import type { AnyImageAnnotator } from '@annotorious/core-image';
 import { EllipseEditor } from './ellipse-editor';
 import { EllipseTool } from './ellipse-tool';
 
-export const EllipsePlugin = (anno: ToolHost) => {
+export const EllipsePlugin = (anno: AnyImageAnnotator) => {
   const removeTool = anno.registerDrawingTool('ellipse', EllipseTool);
   const removeEditor = anno.registerShapeEditor('ELLIPSE', EllipseEditor);
 

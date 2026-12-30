@@ -5,5 +5,6 @@ export * from './polygon';
 export * from './polyline';
 export * from './rectangle';
 export * from './image-annotation';
+export * from './image-annotator';
 export * from './shape';
 export * from './shape-utils';

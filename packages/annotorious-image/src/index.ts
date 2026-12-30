@@ -39,6 +39,7 @@ export {
 
 export type {
   AnnotoriousImageOpts,
+  AnyImageAnnotator,
   Bounds,
   DraftPromotion,
   DrawingMode,
@@ -53,6 +54,7 @@ export type {
   Geometry,
   ImageAnnotation,
   ImageAnnotationTarget,
+  ImageAnnotator,
   MultiPolygon,
   MultiPolygonElement,
   MultiPolygonGeometry,
@@ -69,7 +71,6 @@ export type {
   Shape,
   ShapeType,
   SVGSelector,
-  ToolHost,
   Transform,
   W3CImageAnnotation,
   W3CImageAnnotationTarget,

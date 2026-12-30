@@ -11,7 +11,6 @@ import {
   createUndoStack,
   UserSelectAction,
   type AnnotationFilter,
-  type Annotator,
   type DrawingStyleExpression,
   type FormatAdapter,
   type History,
@@ -29,38 +28,13 @@ import {
   type DrawingMode,
   type DrawingTool,
   type ImageAnnotation,
+  type ImageAnnotator,
   type RuntimeImageAnnotation,
-  type Shape,
-  type ToolHost
+  type Shape
 } from '@annotorious/core-image';
 
 import '@annotorious/core-image/style.css';
 import './annotorious.css';
-
-export interface ImageAnnotator<
-  I extends ImageAnnotation = ImageAnnotation,
-  E = I
-> extends Annotator<RuntimeImageAnnotation, E>, ToolHost {
-
-  /** The container element that wraps the image and the annotation layer **/
-  element: HTMLDivElement;
-
-  /** Cancels the shape the user is currently drawing, if any **/
-  cancelDrawing(): void;
-
-  getDrawingTool(): string;
-
-  isDrawingEnabled(): boolean;
-
-  listDrawingTools(): string[];
-
-  setDrawingEnabled(enabled: boolean): void;
-
-  setDrawingMode(mode: DrawingMode): void;
-
-  setDrawingTool(name: DrawingTool): void;
-
-}
 
 export const createImageAnnotator = <
   I extends ImageAnnotation = ImageAnnotation,
@@ -161,10 +135,10 @@ export const createImageAnnotator = <
 
   const cancelDrawing = () => settings.drawing.cancel();
 
-  const registerDrawingTool: ToolHost['registerDrawingTool'] = (name, component, opts) =>
+  const registerDrawingTool: ImageAnnotator['registerDrawingTool'] = (name, component, opts) =>
     toolRegistry.register(name, { component, opts });
 
-  const registerShapeEditor: ToolHost['registerShapeEditor'] = (shapeType, component, opts) =>
+  const registerShapeEditor: ImageAnnotator['registerShapeEditor'] = (shapeType, component, opts) =>
     editorRegistry.register(shapeType, { component, opts });
 
   const setDrawingEnabled = (enabled: boolean) => {
