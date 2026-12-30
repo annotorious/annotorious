@@ -176,7 +176,8 @@ export const createOpenSeadragonAnnotator = <
       settings={settings}
       editorRegistry={editorRegistry}
       toolRegistry={toolRegistry}
-      onChangeDraft={deckOverlay.setActiveDraft} />
+      onChangeDraft={deckOverlay.setActiveDraft}
+      onClickEditor={(event, annotation) => pointerEvents.onEditorClick(event, annotation)} />
   ), annotationContainer);
 
   let isVisible = true;

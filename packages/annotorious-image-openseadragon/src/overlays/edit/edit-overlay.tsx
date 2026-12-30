@@ -34,6 +34,8 @@ interface EditOverlayProps<E> {
 
   onChangeDraft(source: string | undefined, draftId: string | undefined): void;
 
+  onClickEditor(event: PointerEvent, annotation: RuntimeImageAnnotation): void;
+
 }
 
 export const EditOverlay = <E,>(props: EditOverlayProps<E>) => {
@@ -65,7 +67,8 @@ export const EditOverlay = <E,>(props: EditOverlayProps<E>) => {
             state={props.state}
             multiSelect={props.settings.multiSelect()}
             style={style()}
-            onChangeDraft={draftId => props.onChangeDraft(image.source, draftId)} />
+            onChangeDraft={draftId => props.onChangeDraft(image.source, draftId)}
+            onClickEditor={props.onClickEditor} />
         )}
       </For>
     </div>

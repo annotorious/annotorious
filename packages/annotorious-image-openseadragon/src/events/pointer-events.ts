@@ -118,6 +118,10 @@ export const attachPointerEvents = <E>(
     selection.userSelect(next, event);
   }
 
+  /** A click on the shape of an annotation that is open in an editor **/
+  const onEditorClick = (event: PointerEvent, annotation: RuntimeImageAnnotation) =>
+    options.onClickAnnotation(hitTest(clientToScreenPoint(viewer, event)) ?? annotation, event);
+
   const onPointerUpCapture = (event: PointerEvent) => {
     if (!pointerDown || pointerDown.pointerId !== event.pointerId) return;
 
@@ -204,5 +208,5 @@ export const attachPointerEvents = <E>(
     hover.set(null);
   };
 
-  return { destroy };
+  return { destroy, onEditorClick };
 }

@@ -64,6 +64,9 @@ interface EditOverlayItemProps<E> {
 
   onChangeDraft(draftId: string | undefined): void;
 
+  /** User clicked (rather than dragged) the shape in an editor **/
+  onClickEditor(event: PointerEvent, annotation: RuntimeImageAnnotation): void;
+
 }
 
 export const EditOverlayItem = <E,>(props: EditOverlayItemProps<E>) => {
@@ -159,9 +162,14 @@ export const EditOverlayItem = <E,>(props: EditOverlayItemProps<E>) => {
       onChangeTarget({ ...annotation.target, source: nextSource, selector });
     }
 
+    const isClick = event.type !== 'pointercancel' &&
+      Math.hypot(event.clientX - start.x, event.clientY - start.y) < 5;
+
+    if (isClick && start.handle === 'SHAPE')
+      props.onClickEditor(event, annotation);
+
     // Editors only exist for a single selection: only a modifier-click changes it
-    if (event.type !== 'pointercancel' && isMultiSelectClick(event, props.multiSelect) &&
-      Math.hypot(event.clientX - start.x, event.clientY - start.y) < 5) {
+    if (isClick && isMultiSelectClick(event, props.multiSelect)) {
       const next = updateSelection(start.annotationId, event, props.state.selection.selected, true);
       if (next !== undefined) props.state.selection.userSelect(next, event);
     }

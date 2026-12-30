@@ -95,6 +95,7 @@ const setup = ({ drawing = false } = {}) => {
   const stub = { component: (props: DrawingToolProps) => { tool = props; return null; } };
 
   const onChangeDraft = vi.fn();
+  const onClickEditor = vi.fn();
 
   dispose = render(() => (
     <EditOverlayItem
@@ -112,7 +113,8 @@ const setup = ({ drawing = false } = {}) => {
       }}
       state={state}
       store={store}
-      onChangeDraft={onChangeDraft} />
+      onChangeDraft={onChangeDraft}
+      onClickEditor={onClickEditor} />
   ), document.body);
 
   flush();
@@ -126,7 +128,7 @@ const setup = ({ drawing = false } = {}) => {
     flush();
   }
 
-  return { drag, images, onChangeDraft, registry, store, target, tool };
+  return { drag, images, onChangeDraft, onClickEditor, registry, store, target, tool };
 }
 
 describe('EditOverlayItem', () => {
@@ -139,6 +141,17 @@ describe('EditOverlayItem', () => {
 
     tool.onComplete(rectangle(10));
     expect(onChangeDraft.mock.calls).toEqual([[draftId], [undefined]]);
+  });
+
+  it('reports clicks on the edited shape, but not drags', () => {
+    const { drag, onClickEditor } = setup();
+
+    drag(50);
+    drag(0, 'pointercancel');
+    expect(onClickEditor).not.toHaveBeenCalled();
+
+    drag(2);
+    expect(onClickEditor).toHaveBeenCalledExactlyOnceWith(expect.any(PointerEvent), expect.objectContaining({ id: 'a' }));
   });
 
   it('sets modified and modifiedBy on edits', () => {
