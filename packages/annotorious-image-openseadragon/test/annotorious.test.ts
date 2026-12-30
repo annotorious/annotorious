@@ -2,6 +2,7 @@ import type OpenSeadragon from 'openseadragon';
 import { createRoot } from 'solid-js';
 import { afterEach, expect, it, vi } from 'vitest';
 import { createOpenSeadragonAnnotator } from '../src/annotorious';
+import { attachPointerEvents } from '../src/events/pointer-events';
 import { AnnotatorSettingsStore } from '../src/state';
 
 const deck = vi.hoisted(() => ({ setProps: vi.fn() }));
@@ -24,6 +25,10 @@ vi.mock('@solidjs/web', async importOriginal => ({
     return dispose;
   })
 }));
+vi.mock('../src/events/pointer-events', async importOriginal => {
+  const original = await importOriginal<typeof import('../src/events/pointer-events')>();
+  return { attachPointerEvents: vi.fn(original.attachPointerEvents) };
+});
 vi.mock('../src/overlays/edit/edit-overlay', () => ({
   EditOverlay: (props: typeof editOverlay.props) => {
     editOverlay.props = props;
@@ -137,6 +142,21 @@ it('renders source-less annotations after open and requires sources when a secon
   expect(viewer.setMouseNavEnabled).toHaveBeenLastCalledWith(true);
   annotator.setDrawingEnabled(true);
   expect(viewer.setMouseNavEnabled).toHaveBeenLastCalledWith(false);
+
+  // While hidden, users can navigate, but not draw or interact with annotations
+  const pointerOptions = vi.mocked(attachPointerEvents).mock.calls[0]![5];
+  const target = annotator.store.getAnnotation('a')!;
+  expect(pointerOptions.drawingEnabled()).toBe(true);
+  expect(pointerOptions.getFilter()).toBeUndefined();
+  annotator.setVisible(false);
+  expect(viewer.setMouseNavEnabled).toHaveBeenLastCalledWith(true);
+  expect(pointerOptions.drawingEnabled()).toBe(false);
+  expect(pointerOptions.getFilter()!(target)).toBe(false);
+  expect(annotator.isDrawingEnabled()).toBe(true);
+  annotator.setVisible(true);
+  expect(viewer.setMouseNavEnabled).toHaveBeenLastCalledWith(false);
+  expect(pointerOptions.drawingEnabled()).toBe(true);
+  expect(pointerOptions.getFilter()).toBeUndefined();
 
   expect(editOverlay.props?.settings.style()).toBeUndefined();
   const style = () => ({ fill: '#ff0000' as const });
