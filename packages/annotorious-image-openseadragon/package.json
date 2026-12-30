@@ -1,6 +1,6 @@
 {
   "name": "@annotorious/openseadragon",
-  "version": "4.0.0-preview.1",
+  "version": "4.0.0-preview.2",
   "description": "Annotorious for OpenSeadragon",
   "author": "Rainer Simon",
   "license": "MIT",
@@ -27,8 +27,8 @@
     "prepack": "npm run build"
   },
   "dependencies": {
-    "@annotorious/core": "4.0.0-preview.1",
-    "@annotorious/core-image": "4.0.0-preview.1",
+    "@annotorious/core": "4.0.0-preview.2",
+    "@annotorious/core-image": "4.0.0-preview.2",
     "@deck.gl/core": "^10.0.0",
     "@deck.gl/layers": "^10.0.0",
     "@math.gl/core": "^5.0.6",

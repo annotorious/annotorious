@@ -164,7 +164,7 @@ describe('lifecycle observer', () => {
     store.addAnnotation(otherOriginal, Origin.REMOTE);
     store.updateAnnotation(firstUpdate);
     store.updateAnnotation(otherUpdated);
-    await vi.advanceTimersByTimeAsync(500);
+    await vi.advanceTimersByTimeAsync(250);
     store.updateAnnotation(updated);
 
     expect(onUpdate).not.toHaveBeenCalled();
