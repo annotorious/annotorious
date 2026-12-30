@@ -259,10 +259,12 @@ export const createOpenSeadragonAnnotator = <
 
   const setDrawingEnabled = (enabled: boolean) => {
     settings.drawing.setEnabled(enabled);
+
     if (enabled) {
       state.hover.set(null);
       state.selection.clear();
     }
+
     updateMouseNavigation();
     updateHoverClass();
   }
@@ -275,6 +277,7 @@ export const createOpenSeadragonAnnotator = <
   const setDrawingTool = (name: DrawingTool) => {
     if (!toolRegistry.get(name))
       throw new Error(`No drawing tool named "${name}"`);
+
     settings.drawing.setTool(name);
     updateMouseNavigation();
   }
@@ -310,16 +313,22 @@ export const createOpenSeadragonAnnotator = <
     viewportEvents.destroy();
     clientBounds.destroy();
     keyboardEvents.destroy();
+
     disposeEditLayer();
+
     annotationContainer.remove();
     deckOverlay.destroy();
+
     imageIndexes.destroy();
     registry.destroy();
     lifecycle.destroy();
     undoStack.destroy();
+
     unsubscribeNavigation();
     unsubscribeHover();
+
     viewer.setMouseNavEnabled(true);
+    
     state.destroy();
   }
 
