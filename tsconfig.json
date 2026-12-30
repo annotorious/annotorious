@@ -3,6 +3,7 @@
   "references": [
     { "path": "./packages/annotorious-core" },
     { "path": "./packages/annotorious-core-image" },
-    { "path": "./packages/plugin-broadcast-sync" }
+    { "path": "./packages/plugin-broadcast-sync" },
+    { "path": "./packages/plugin-localstorage" }
   ]
 }
