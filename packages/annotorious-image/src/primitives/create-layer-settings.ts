@@ -2,8 +2,7 @@ import { createMemo, createSignal, onCleanup, type Accessor } from 'solid-js';
 import type { AnnotationFilter, DrawingStyleExpression, User } from '@annotorious/core';
 import type {
   DraftPromotion,
-  DrawingMode,
-  DrawingTool,
+  DrawingSettings,
   RuntimeImageAnnotation,
   Shape
 } from '@annotorious/core-image';
@@ -13,17 +12,7 @@ export interface LayerSettings {
 
   draftPromotion: Accessor<DraftPromotion>;
 
-  drawing: {
-
-    enabled: Accessor<boolean>;
-
-    mode: Accessor<DrawingMode>;
-
-    tool: Accessor<DrawingTool>;
-
-    cancelVersion: Accessor<number>;
-
-  };
+  drawing: DrawingSettings;
 
   filter: Accessor<AnnotationFilter<Shape> | undefined>;
 

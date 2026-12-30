@@ -9,7 +9,7 @@ export const buildToolEventListener = (
   viewer: OpenSeadragon.Viewer,
   image: RegisteredImage,
   registry: ImageRegistry,
-  drawingMode: Accessor<DrawingMode>,
+  drawingMode: Accessor<DrawingMode | undefined>,
   svg: Accessor<SVGSVGElement | undefined>
 ) => {
   let rejectedPointer: number | undefined;

@@ -496,6 +496,20 @@ describe('createImageAnnotator', () => {
         expect(svg.querySelector('.a9s-selection')).toBeNull();
       });
 
+      it('does not draw while multiple annotations are selected', () => {
+        const { anno, drag, svg } = setup({ multiSelect: true });
+
+        anno.setAnnotations([A, C]);
+        anno.setSelected(['a', 'c']);
+        flush();
+
+        expect(anno.isDrawingEnabled()).toBe(true);
+        expect(svg.querySelector('.a9s-drawing .a9s-rubberband')).toBeNull();
+
+        drag([300, 20], [360, 60]);
+        expect(anno.getAnnotations()).toHaveLength(2);
+      });
+
       it('replaces the selection without a modifier key', () => {
         const { anno, click } = setup({ multiSelect: true });
 

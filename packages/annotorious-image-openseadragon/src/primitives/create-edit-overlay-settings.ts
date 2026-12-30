@@ -1,50 +1,34 @@
 import { createMemo, createSignal, onCleanup, type Accessor } from 'solid-js';
-import {
-  createRegistrySignal,
-  resolveDrawingMode,
-  type DraftPromotion,
-  type DrawingMode,
-  type RegisteredTool,
-  type ToolRegistry
-} from '@annotorious/core-image';
+import type { DrawingStyleExpression } from '@annotorious/core';
+import type { DraftPromotion, DrawingSettings, RuntimeImageAnnotation } from '@annotorious/core-image';
 import type { AnnotatorSettings, AnnotatorSettingsStore } from '../state/annotator-settings';
 
-export interface DrawingSettings {
+export interface EditOverlaySettings {
 
   draftPromotion: Accessor<DraftPromotion>;
 
-  enabled: Accessor<boolean>;
+  drawing: DrawingSettings;
 
-  /** The mode enforced by the current tool, or the annotator's preferred mode **/
-  mode: Accessor<DrawingMode>;
-
-  tool: Accessor<RegisteredTool | undefined>;
-
-  cancelVersion: Accessor<number>;
+  style: Accessor<DrawingStyleExpression<RuntimeImageAnnotation> | undefined>;
 
 }
 
-export const createEditOverlaySettings = (
-  annotatorSettings: AnnotatorSettingsStore,
-  toolRegistry: ToolRegistry
-) => {
+/** Bridges the annotator settings nanostore into fine-grained Solid accessors **/
+export const createEditOverlaySettings = (store: AnnotatorSettingsStore): EditOverlaySettings => {
   // Note: not Solid's `from()`, which yields an async iterable in Solid 2,
   // and would apply settings changes only after a macrotask
-  const [settings, setSettings] = createSignal<AnnotatorSettings>(annotatorSettings.current, { ownedWrite: true });
+  const [settings, setSettings] = createSignal<AnnotatorSettings>(store.current, { ownedWrite: true });
 
-  onCleanup(annotatorSettings.subscribe(value => setSettings(() => value)));
+  onCleanup(store.subscribe(value => setSettings(() => value)));
 
-  const getTool = createRegistrySignal(toolRegistry);
-
-  const tool = createMemo(() => getTool(settings().drawing.tool));
-
-  const drawing: DrawingSettings = {
+  return {
     draftPromotion: createMemo(() => settings().draftPromotion),
-    enabled: createMemo(() => settings().drawing.enabled),
-    mode: createMemo(() => resolveDrawingMode(tool(), settings().drawing.mode)),
-    tool,
-    cancelVersion: createMemo(() => settings().drawing.cancelVersion)
+    drawing: {
+      enabled: createMemo(() => settings().drawing.enabled),
+      mode: createMemo(() => settings().drawing.mode),
+      tool: createMemo(() => settings().drawing.tool),
+      cancelVersion: createMemo(() => settings().drawing.cancelVersion)
+    },
+    style: createMemo(() => settings().style)
   };
-
-  return { drawing, style: () => settings().style };
 }

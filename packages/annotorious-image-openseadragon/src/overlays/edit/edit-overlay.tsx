@@ -9,6 +9,7 @@ import type {
   RuntimeDraftAnnotation
 } from '@annotorious/core';
 import {
+  createActiveTool,
   createEditors,
   type EditorRegistry,
   type ImageAnnotationStore,
@@ -43,7 +44,9 @@ export const EditOverlay = <E,>(props: EditOverlayProps<E>) => {
 
   const images = createMemo(() => props.images.all());
 
-  const { drawing, style } = createEditOverlaySettings(props.settings, props.toolRegistry);
+  const { draftPromotion, drawing, style } = createEditOverlaySettings(props.settings);
+
+  const activeTool = createActiveTool(drawing, props.toolRegistry);
 
   return (
     <div class="a9s-osd-annotation-layer">
@@ -61,7 +64,8 @@ export const EditOverlay = <E,>(props: EditOverlayProps<E>) => {
             image={image}
             registry={props.images}
             editors={editors}
-            drawing={drawing}
+            activeTool={activeTool}
+            draftPromotion={draftPromotion()}
             currentUser={props.settings.user()}
             store={props.store}
             state={props.state}

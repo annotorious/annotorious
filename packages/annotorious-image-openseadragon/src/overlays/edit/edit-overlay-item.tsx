@@ -21,8 +21,10 @@ import type {
   User
 } from '@annotorious/core';
 import type {
-  ImageAnnotationStore,
+  ActiveTool,
   AnnotationEditorEntry,
+  DraftPromotion,
+  ImageAnnotationStore,
   RuntimeImageAnnotation,
   RuntimeImageAnnotationTarget
 } from '@annotorious/core-image';
@@ -33,10 +35,7 @@ import {
   screenToImagePoint,
   shapeIntersectsRect 
 } from '../../utils';
-import { 
-  createImageScreenLayout, 
-  type DrawingSettings
-} from '../../primitives';
+import { createImageScreenLayout } from '../../primitives';
 
 interface EditOverlayItemProps<E> {
 
@@ -48,9 +47,11 @@ interface EditOverlayItemProps<E> {
 
   editors: Accessor<AnnotationEditorEntry[]>;
 
+  activeTool: Accessor<ActiveTool | undefined>;
+
   currentUser: User;
 
-  drawing: DrawingSettings;
+  draftPromotion: DraftPromotion;
 
   multiSelect?: boolean | undefined;
 
@@ -81,12 +82,6 @@ export const EditOverlayItem = <E,>(props: EditOverlayItemProps<E>) => {
     (props.multiSelect && selected().length > 1 ? [] : props.editors()).filter(({ annotation }) =>
       props.registry.resolveSource(annotation.target.source) === props.image.source));
 
-  const activeTool = createMemo(() => {
-    const tool = props.drawing.enabled() ? props.drawing.tool() : undefined;
-    // A new key remounts the tool when drawing is cancelled.
-    return tool ? { tool, version: props.drawing.cancelVersion() } : undefined;
-  });
-
   const pointerTransform = {
     toImageCoordinates: (event: PointerEvent): [number, number] => {
       const { x, y } = clientToScreenPoint(props.viewer, event);
@@ -99,7 +94,7 @@ export const EditOverlayItem = <E,>(props: EditOverlayItemProps<E>) => {
     props.viewer, 
     props.image, 
     props.registry, 
-    props.drawing.mode,
+    () => props.activeTool()?.mode,
     svg);
 
   let editStart: {
@@ -181,20 +176,20 @@ export const EditOverlayItem = <E,>(props: EditOverlayItemProps<E>) => {
         width: `${layout().width}px`,
         height: `${layout().height}px`,
         transform: layoutToCSSTransform(layout()),
-        'pointer-events': props.drawing.enabled() ? 'auto' : 'none'
+        'pointer-events': props.activeTool() ? 'auto' : 'none'
       }}>
       <Show
         when={props.editors().length > 0}
         fallback={
-          <Show when={activeTool()} keyed>
+          <Show when={props.activeTool()} keyed>
             {active => (
               <ToolMount
                 tool={active.tool}
-                drawingMode={props.drawing.mode()}
+                drawingMode={active.mode}
                 transform={pointerTransform}
                 viewportScale={layout().scale || 1}
                 addEventListener={addEventListener}
-                draftPromotion={props.drawing.draftPromotion()}
+                draftPromotion={props.draftPromotion}
                 store={props.store}
                 selection={props.state.selection}
                 user={props.currentUser}
