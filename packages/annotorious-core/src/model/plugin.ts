@@ -1,6 +1,5 @@
 import type { AnyAnnotator } from './annotator';
 
-/** What a plugin returns: its own API (if any), and a method to remove it from the annotator **/
 export interface MountedPlugin {
 
   destroy(): void;
@@ -10,10 +9,6 @@ export interface MountedPlugin {
 /**
  * A plugin is a function that takes the annotator (and, optionally, an options
  * argument), and returns a `MountedPlugin`.
- *
- * `A` should only declare what the plugin really needs. That way, the plugin
- * works with every annotator that provides it. By default, a plugin works with
- * any annotator.
  */
 export type AnnotatorPlugin<
   A = AnyAnnotator,
@@ -21,9 +16,8 @@ export type AnnotatorPlugin<
   P extends MountedPlugin = MountedPlugin
 > = (anno: A, opts: O) => P;
 
-/** Implements `addPlugin` for annotators, and destroys plugins along with the annotator **/
+/** Joint helper for implementing `addPlugin` in annotators **/
 export const createPluginManager = () => {
-  // In mounting order
   const mounted = new Set<MountedPlugin>();
 
   const add = <A, O extends unknown[], P extends MountedPlugin>(
