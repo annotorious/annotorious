@@ -50,12 +50,13 @@ const viewer = OpenSeadragon({
   showNavigationControl: false,
   gestureSettingsMouse: { clickToZoom: false },
   minZoomLevel: 0.1,
-  maxZoomLevel: 100
+  maxZoomLevel: 100,
+  drawer: 'canvas'
 });
 
 const annotator = createOpenSeadragonAnnotator(viewer, {
   drawingEnabled: false,
-  drawingMode: 'click',
+  drawingMode: 'drag',
   multiSelect: true,
   style: {
     fill: '#ff0000',
