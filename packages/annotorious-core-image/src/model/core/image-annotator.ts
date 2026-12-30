@@ -1,5 +1,7 @@
 import type { Component } from 'solid-js';
 import type { Annotator } from '@annotorious/core';
+import type { ImageAnnotation, RuntimeImageAnnotation } from './image-annotation';
+import type { ShapeType } from './shape';
 import type {
   DrawingMode,
   DrawingTool,
@@ -8,25 +10,14 @@ import type {
   EditorConfigOptions,
   EditorImplementationProps
 } from '../../components';
-import type { ImageAnnotation, RuntimeImageAnnotation } from './image-annotation';
-import type { ShapeType } from './shape';
 
-/**
- * Annotator interface for images - to be implemented by all image annotation
- * packages. Adds drawing, and support for custom drawing tools and shape editors.
- *
- * @typeParam I - Annotation data model
- * @typeParam E - External representation used by the public API
- */
 export interface ImageAnnotator<
   I extends ImageAnnotation = ImageAnnotation,
   E = I
 > extends Annotator<RuntimeImageAnnotation, E> {
 
-  /** The element that contains the image and the annotation layer **/
   element: HTMLElement;
 
-  /** Cancels the shape the user is currently drawing, if any **/
   cancelDrawing(): void;
 
   getDrawingTool(): string;
@@ -65,5 +56,4 @@ export interface ImageAnnotator<
 
 }
 
-/** Helper: any image annotator, regardless of its annotation data model or format adapter **/
 export type AnyImageAnnotator = ImageAnnotator<any, any>;
