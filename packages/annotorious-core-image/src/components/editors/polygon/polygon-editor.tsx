@@ -1,6 +1,6 @@
-import { boundsFromPoints, type Polygon, type Shape } from '../../../model';
+import type { MultiPolygonElement, Polygon, Shape } from '../../../model';
 import type { EditorImplementationProps } from '../editor-mount';
-import { RingsEditor, type Rings } from './rings-editor';
+import { RingsEditor } from './rings-editor';
 
 const asPolygon = (shape: Shape): Polygon => {
   if (shape.type !== 'POLYGON')
@@ -9,22 +9,20 @@ const asPolygon = (shape: Shape): Polygon => {
 }
 
 // A polygon is a single element, with a single ring
-const getRings = (shape: Shape): Rings[] => [[asPolygon(shape).geometry.points]];
+const getElements = (shape: Shape): MultiPolygonElement[] => {
+  const { points, bounds } = asPolygon(shape).geometry;
+  return [{ rings: [{ points }], bounds }];
+}
 
-const setRings = (shape: Shape, updated: Rings[]): Polygon => {
+const setElements = (shape: Shape, elements: MultiPolygonElement[]): Polygon => {
   const polygon = asPolygon(shape);
-  const points = updated[0]?.[0] ?? [];
 
-  return {
-    ...polygon,
-    geometry: {
-      ...polygon.geometry,
-      points,
-      bounds: boundsFromPoints(points)
-    }
-  };
+  const { rings, bounds } = elements[0]!;
+  const { points } = rings[0]!;
+
+  return { ...polygon, geometry: { ...polygon.geometry, points, bounds } };
 }
 
 export const PolygonEditor = (props: EditorImplementationProps) => (
-  <RingsEditor {...props} fillRule="nonzero" getRings={getRings} setRings={setRings} />
+  <RingsEditor {...props} fillRule="nonzero" getElements={getElements} setElements={setElements} />
 )

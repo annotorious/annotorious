@@ -6,7 +6,7 @@ import {
   boundsFromPoints, 
   boundsToXYWH, 
   rotateRectangle, 
-  type RectangleGeometry, 
+  type Rectangle, 
   type Shape 
 } from '../../../model';
 import { 
@@ -15,6 +15,12 @@ import {
   snapAngle, 
   transformDeltaToLocalCoords 
 } from './rectangle-utils';
+
+const asRectangle = (shape: Shape): Rectangle => {
+  if (shape.type !== 'RECTANGLE')
+    throw new Error('Rectangle editor requires a rectangle shape');
+  return shape;
+}
 
 export const RectangleEditor = (props: EditorImplementationProps) => {
   let shiftPressed = false;
@@ -25,7 +31,7 @@ export const RectangleEditor = (props: EditorImplementationProps) => {
 
   const rotationHandleOffset = () => 20 / scale();
 
-  const geom = createMemo(() => props.annotation.target.selector.geometry as RectangleGeometry);
+  const geom = createMemo(() => asRectangle(props.annotation.target.selector).geometry);
 
   const corners = createMemo(() => {
     const { x, y, w, h, rot } = geom();
@@ -45,10 +51,8 @@ export const RectangleEditor = (props: EditorImplementationProps) => {
 
   const mask = createMemo(() => boundsToXYWH(geom().bounds, 5 / scale()));
 
-  const editShape = (rectangle: Shape, handle: string, delta: [number, number]): Shape => {
-    if (rectangle.type !== 'RECTANGLE')
-      throw new Error('Rectangle editor requires a rectangle shape');
-
+  const editShape = (shape: Shape, handle: string, delta: [number, number]): Shape => {
+    const rectangle = asRectangle(shape);
     const initial = rectangle.geometry;
     let { x, y, w, h, rot = 0 } = initial;
 

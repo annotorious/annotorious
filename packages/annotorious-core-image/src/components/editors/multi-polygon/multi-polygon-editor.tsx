@@ -1,12 +1,11 @@
 import { 
   boundsFromMultiPolygonElements, 
-  boundsFromPoints, 
   type MultiPolygon, 
   type MultiPolygonElement, 
   type Shape 
 } from '../../../model';
 import type { EditorImplementationProps } from '../editor-mount';
-import { RingsEditor, type Rings } from '../polygon/rings-editor';
+import { RingsEditor } from '../polygon/rings-editor';
 
 const asMultiPolygon = (shape: Shape): MultiPolygon => {
   if (shape.type !== 'MULTIPOLYGON')
@@ -14,27 +13,16 @@ const asMultiPolygon = (shape: Shape): MultiPolygon => {
   return shape;
 }
 
-const getRings = (shape: Shape): Rings[] =>
-  asMultiPolygon(shape).geometry.polygons.map(({ rings }) => rings.map(ring => ring.points));
+const getElements = (shape: Shape): MultiPolygonElement[] => 
+  asMultiPolygon(shape).geometry.polygons;
 
-const setRings = (shape: Shape, updated: Rings[]): MultiPolygon => {
+const setElements = (shape: Shape, polygons: MultiPolygonElement[]): MultiPolygon => {
   const multiPolygon = asMultiPolygon(shape);
+  const bounds = boundsFromMultiPolygonElements(polygons);
 
-  const polygons: MultiPolygonElement[] = updated.map(rings => ({
-    rings: rings.map(points => ({ points })),
-    bounds: boundsFromPoints(rings[0] ?? [])
-  }));
-
-  return {
-    ...multiPolygon,
-    geometry: {
-      ...multiPolygon.geometry,
-      polygons,
-      bounds: boundsFromMultiPolygonElements(polygons)
-    }
-  };
+  return { ...multiPolygon, geometry: { ...multiPolygon.geometry, polygons, bounds } };
 }
 
 export const MultiPolygonEditor = (props: EditorImplementationProps) => (
-  <RingsEditor {...props} fillRule="evenodd" getRings={getRings} setRings={setRings} />
+  <RingsEditor {...props} fillRule="evenodd" getElements={getElements} setElements={setElements} />
 )

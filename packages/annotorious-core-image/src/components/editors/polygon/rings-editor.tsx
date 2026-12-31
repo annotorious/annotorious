@@ -1,5 +1,11 @@
 import { createMemo, createSignal, createUniqueId, For, onSettled, Show, type Accessor } from 'solid-js';
-import { boundsToXYWH, pointsToSVGPath, type Shape } from '../../../model';
+import { 
+  boundsFromPoints, 
+  boundsToXYWH, 
+  multipolygonElementToPath, 
+  type MultiPolygonElement, 
+  type Shape 
+} from '../../../model';
 import { isTouch } from '../../utils';
 import { Editor, type Grab } from '../editor';
 import type { EditorImplementationProps } from '../editor-mount';
@@ -8,15 +14,12 @@ import { MidpointHandle } from '../handle-midpoint';
 
 type Vertex = [number, number];
 
-/** The rings of one polygon: the outer boundary, followed by holes (if any) **/
-export type Rings = Vertex[][];
-
 interface Midpoint {
 
   point: Vertex;
 
   /** Position of the ring this midpoint is on, and of the corner before it **/
-  polygonIdx: number;
+  elementIdx: number;
 
   ringIdx: number;
 
@@ -28,11 +31,11 @@ interface RingsEditorProps extends EditorImplementationProps {
 
   fillRule: 'evenodd' | 'nonzero';
 
-  /** Reads the polygons from the shape **/
-  getRings(shape: Shape): Rings[];
+  /** Reads the shape as a list of multipolygon elements **/
+  getElements(shape: Shape): MultiPolygonElement[];
 
-  /** Returns a copy of the shape with the updated polygons, and matching bounds **/
-  setRings(shape: Shape, polygons: Rings[]): Shape;
+  /** Returns a copy of the shape with the updated elements **/
+  setElements(shape: Shape, elements: MultiPolygonElement[]): Shape;
 
 }
 
@@ -50,14 +53,22 @@ const MIDPOINT_MASK_RADIUS = 4.5;
 
 const MIN_CORNERS = 3;
 
-const cornerHandle = (polygonIdx: number, ringIdx: number, cornerIdx: number) =>
-  `HANDLE-${polygonIdx}-${ringIdx}-${cornerIdx}`;
+const cornerHandle = (elementIdx: number, ringIdx: number, cornerIdx: number) =>
+  `HANDLE-${elementIdx}-${ringIdx}-${cornerIdx}`;
 
+/** Updates the points of each ring, and the element bounds **/
 const mapRings = (
-  polygons: Rings[], 
-  fn: (points: Vertex[], polygonIdx: number, ringIdx: number) => Vertex[]
-): Rings[] =>
-  polygons.map((rings, polygonIdx) => rings.map((points, ringIdx) => fn(points, polygonIdx, ringIdx)));
+  elements: MultiPolygonElement[], 
+  fn: (points: Vertex[], elementIdx: number, ringIdx: number) => Vertex[]
+): MultiPolygonElement[] => elements.map((element, elementIdx) => {
+  const rings = element.rings.map((ring, ringIdx) => 
+    ({ ...ring, points: fn(ring.points, elementIdx, ringIdx) }));
+
+  const [exterior] = rings;
+  const bounds = exterior ? boundsFromPoints(exterior.points) : element.bounds;
+
+  return { ...element, rings, bounds };
+});
 
 /**
  * Shared implementation for all editors that work on closed rings
@@ -77,23 +88,22 @@ export const RingsEditor = (props: RingsEditorProps) => {
 
   const shape = () => props.annotation.target.selector;
 
-  const polygons = createMemo(() => props.getRings(shape()));
+  const elements = createMemo(() => props.getElements(shape()));
 
-  const paths = createMemo(() => polygons().map(rings => 
-    rings.map(points => pointsToSVGPath(points)).join(' ')));
+  const paths = createMemo(() => elements().map(multipolygonElementToPath));
 
   const maskRadius = () => MIDPOINT_MASK_RADIUS / props.viewportScale;
 
   const mask = createMemo(() => boundsToXYWH(shape().geometry.bounds, maskRadius()));
 
   // Midpoints of all edges that are long enough. (No support for adding points on touch devices yet!)
-  const midpoints = createMemo<Midpoint[]>(() => isTouch ? [] : polygons().flatMap((rings, polygonIdx) => 
-    rings.flatMap((points, ringIdx) => points.flatMap((corner, cornerIdx) => {
+  const midpoints = createMemo<Midpoint[]>(() => isTouch ? [] : elements().flatMap(({ rings }, elementIdx) => 
+    rings.flatMap(({ points }, ringIdx) => points.flatMap((corner, cornerIdx) => {
       const next = points[(cornerIdx + 1) % points.length]!;
       const point: Vertex = [(corner[0] + next[0]) / 2, (corner[1] + next[1]) / 2];
 
       return Math.hypot(next[0] - point[0], next[1] - point[1]) > MIN_MIDPOINT_DISTANCE / props.viewportScale
-        ? [{ point, polygonIdx, ringIdx, cornerIdx }] 
+        ? [{ point, elementIdx, ringIdx, cornerIdx }] 
         : [];
     }))
   ));
@@ -122,7 +132,7 @@ export const RingsEditor = (props: RingsEditorProps) => {
 
     const threshold = MIDPOINT_HOVER_DISTANCE / props.viewportScale;
     const isNear = distanceTo(closest.point) < threshold ||
-      polygons().some(rings => rings.some(points => points.some(pt => distanceTo(pt) < threshold)));
+      elements().some(({ rings }) => rings.some(({ points }) => points.some(pt => distanceTo(pt) < threshold)));
 
     setVisibleMidpoint(isNear ? candidates.indexOf(closest) : undefined);
   }
@@ -158,9 +168,9 @@ export const RingsEditor = (props: RingsEditorProps) => {
 
     const selected = selectedCorners();
 
-    const updated = mapRings(props.getRings(shape), (points, polygonIdx, ringIdx) => 
+    const updated = mapRings(props.getElements(shape), (points, elementIdx, ringIdx) => 
       points.map(([x, y], cornerIdx) => {
-        const corner = cornerHandle(polygonIdx, ringIdx, cornerIdx);
+        const corner = cornerHandle(elementIdx, ringIdx, cornerIdx);
 
         // With multiple corners selected, all of them move together
         const move = selected.length > 1
@@ -170,23 +180,23 @@ export const RingsEditor = (props: RingsEditorProps) => {
         return move ? [x + delta[0], y + delta[1]] : [x, y];
       }));
 
-    return props.setRings(shape, updated);
+    return props.setElements(shape, updated);
   }
 
   const onGrabMidpoint = (grab: Grab, midpoint: Accessor<Midpoint>) => (evt: PointerEvent) => {
     evt.stopPropagation();
 
-    const { point, polygonIdx, ringIdx, cornerIdx } = midpoint();
+    const { point, elementIdx, ringIdx, cornerIdx } = midpoint();
 
-    const updated = props.setRings(shape(), mapRings(polygons(), (points, p, r) => 
-      p === polygonIdx && r === ringIdx
+    const updated = props.setElements(shape(), mapRings(elements(), (points, e, r) => 
+      e === elementIdx && r === ringIdx
         ? [...points.slice(0, cornerIdx + 1), point, ...points.slice(cornerIdx + 1)]
         : points));
 
     const editor = container.querySelector('.a9s-editor');
     if (!editor) throw new Error('Editor is not mounted');
 
-    grab(cornerHandle(polygonIdx, ringIdx, cornerIdx + 1), updated, editor)(evt);
+    grab(cornerHandle(elementIdx, ringIdx, cornerIdx + 1), updated, editor)(evt);
     
     props.onChange({ ...props.annotation.target, selector: updated });
   }
@@ -201,9 +211,9 @@ export const RingsEditor = (props: RingsEditorProps) => {
 
     let hasChanged = false;
 
-    const updated = mapRings(polygons(), (points, polygonIdx, ringIdx) => {
+    const updated = mapRings(elements(), (points, elementIdx, ringIdx) => {
       const remaining = points.filter((_, cornerIdx) => 
-        !selected.includes(cornerHandle(polygonIdx, ringIdx, cornerIdx)));
+        !selected.includes(cornerHandle(elementIdx, ringIdx, cornerIdx)));
 
       // Leave rings alone that would end up with too few corners
       if (remaining.length === points.length || remaining.length < MIN_CORNERS) return points;
@@ -216,7 +226,7 @@ export const RingsEditor = (props: RingsEditorProps) => {
 
     setSelectedCorners([]);
 
-    props.onChange({ ...props.annotation.target, selector: props.setRings(shape(), updated) });
+    props.onChange({ ...props.annotation.target, selector: props.setElements(shape(), updated) });
   }
 
   onSettled(() => {
@@ -290,13 +300,13 @@ export const RingsEditor = (props: RingsEditorProps) => {
               )}
             </For>
 
-            <For each={polygons()} keyed={false}>
-              {(rings, polygonIdx) => (
-                <For each={rings()} keyed={false}>
-                  {(points, ringIdx) => (
-                    <For each={points()} keyed={false}>
+            <For each={elements()} keyed={false}>
+              {(element, elementIdx) => (
+                <For each={element().rings} keyed={false}>
+                  {(ring, ringIdx) => (
+                    <For each={ring().points} keyed={false}>
                       {(point, cornerIdx) => {
-                        const handle = cornerHandle(polygonIdx, ringIdx, cornerIdx);
+                        const handle = cornerHandle(elementIdx, ringIdx, cornerIdx);
 
                         return (
                           <Handle
