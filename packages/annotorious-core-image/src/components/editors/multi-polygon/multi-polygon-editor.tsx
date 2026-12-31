@@ -1,11 +1,11 @@
+import type { EditorImplementationProps } from '../editor-mount';
+import { RingsEditor } from '../polygon/rings-editor';
 import { 
   boundsFromMultiPolygonElements, 
   type MultiPolygon, 
   type MultiPolygonElement, 
   type Shape 
 } from '../../../model';
-import type { EditorImplementationProps } from '../editor-mount';
-import { RingsEditor } from '../polygon/rings-editor';
 
 const asMultiPolygon = (shape: Shape): MultiPolygon => {
   if (shape.type !== 'MULTIPOLYGON')
