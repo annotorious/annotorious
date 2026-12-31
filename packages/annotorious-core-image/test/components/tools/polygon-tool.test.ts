@@ -214,11 +214,11 @@ describe('polygon drawing', () => {
     click(10, 10);
     click(90, 10);
     click(90, 90);
-    click(21, 10);
+    click(14, 10); // 8 screen pixels
 
     expect(onComplete).not.toHaveBeenCalled();
 
-    click(15, 10);
+    click(11, 10); // 2 screen pixels
 
     expect(onComplete).toHaveBeenCalledOnce();
     dispose();

@@ -58,7 +58,7 @@ const rectangle = (id: string, x: number, y: number, w: number, h: number): Imag
   }
 });
 
-// A few different shape types, including an ellipse (which has no drawing tool here)
+// A few different shape types, including an ellipse and a multipolygon (which have no drawing tools here)
 const SAMPLES: ImageAnnotation[] = [
   rectangle('church-tower', 178, 22, 58, 263),
   {
@@ -91,6 +91,28 @@ const SAMPLES: ImageAnnotation[] = [
       selector: {
         type: 'ELLIPSE',
         geometry: { cx: 590, cy: 200, rx: 45, ry: 110, bounds: { minX: 545, minY: 90, maxX: 635, maxY: 310 } }
+      }
+    }
+  },
+  {
+    id: 'clouds',
+    bodies: [],
+    target: {
+      selector: {
+        type: 'MULTIPOLYGON',
+        geometry: {
+          polygons: [{
+            rings: [
+              { points: [[310, 20], [420, 8], [520, 20], [500, 75], [400, 95], [320, 80]] },
+              { points: [[350, 38], [440, 32], [430, 62], [360, 66]] }
+            ],
+            bounds: { minX: 310, minY: 8, maxX: 520, maxY: 95 }
+          }, {
+            rings: [{ points: [[10, 20], [90, 30], [110, 60], [30, 55]] }],
+            bounds: { minX: 10, minY: 20, maxX: 110, maxY: 60 }
+          }],
+          bounds: { minX: 10, minY: 8, maxX: 520, maxY: 95 }
+        }
       }
     }
   }
