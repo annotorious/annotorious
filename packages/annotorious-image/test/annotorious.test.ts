@@ -614,6 +614,34 @@ describe('createImageAnnotator', () => {
       expect(editors()).toHaveLength(1);
     });
 
+    it('keeps a polygon selected that was finished by holding the finger still', () => {
+      vi.useFakeTimers();
+
+      const { anno, drag, pointer } = setup();
+      const touch = { pointerType: 'touch' };
+
+      anno.setDrawingTool('polygon');
+      flush();
+
+      drag([100, 100], [300, 100], touch);
+      drag([300, 100], [300, 300], touch);
+
+      // Holds still on the last vertex, away from the shape's interior
+      pointer('pointerdown', [303, 303], touch);
+      pointer('pointermove', [304, 304], { ...touch, buttons: 1 });
+      vi.advanceTimersByTime(1500);
+      flush();
+
+      const [created] = anno.getAnnotations();
+      expect(anno.getSelected().map(a => a.id)).toEqual([created!.id]);
+
+      // Lifting the finger is not a click
+      pointer('pointerup', [304, 304], touch);
+      expect(anno.getSelected().map(a => a.id)).toEqual([created!.id]);
+
+      vi.useRealTimers();
+    });
+
     it('cancels drawing on Escape', () => {
       const { anno, click, key, svg } = setup({ drawingMode: 'click' });
 

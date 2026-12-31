@@ -1,5 +1,5 @@
 import { createRoot, flush } from 'solid-js';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PolygonTool } from '../../../src/components/tools/polygon';
 import { type DrawingMode, IdentityTransform } from '../../../src/components';
 
@@ -25,7 +25,8 @@ const setup = (mode: DrawingMode, scale = 1) => {
     return dispose;
   });
 
-  const send = (type: string, x = 0, y = 0, extra: Record<string, unknown> = {}) => {
+  /** Unlike `send`, this doesn't flush, as if more events followed in the same task **/
+  const dispatch = (type: string, x = 0, y = 0, extra: Record<string, unknown> = {}) => {
     const event = Object.assign(new Event(type), {
       offsetX: x, offsetY: y, clientX: x, clientY: y,
       pointerType: 'mouse',
@@ -35,6 +36,10 @@ const setup = (mode: DrawingMode, scale = 1) => {
       ...extra
     });
     listeners.get(type)!(event);
+  }
+
+  const send = (...args: Parameters<typeof dispatch>) => {
+    dispatch(...args);
     flush();
   }
 
@@ -44,7 +49,7 @@ const setup = (mode: DrawingMode, scale = 1) => {
     send('pointerup', x, y);
   }
 
-  return { send, click, onStart, onUpdate, onCancel, onComplete, dispose };
+  return { dispatch, send, click, onStart, onUpdate, onCancel, onComplete, dispose };
 }
 
 describe('polygon drawing', () => {
@@ -123,6 +128,84 @@ describe('polygon drawing', () => {
       [10, 10], [90, 10], [90, 90], [10, 90]
     ]);
     dispose();
+  });
+
+  it('keeps the last vertex if click and double click arrive in the same task', () => {
+    const { click, dispatch, send, onComplete, dispose } = setup('click');
+
+    click(10, 10);
+    click(90, 10);
+    click(90, 90);
+    click(10, 90);
+
+    // This is how OpenSeadragon forwards them
+    send('pointerdown', 10, 90);
+    dispatch('pointerup', 10, 90);
+    dispatch('dblclick', 10, 90);
+
+    expect(onComplete).toHaveBeenCalledOnce();
+    expect(onComplete.mock.calls[0]![0].geometry.points).toEqual([
+      [10, 10], [90, 10], [90, 90], [10, 90]
+    ]);
+    dispose();
+  });
+
+  describe('when the finger stays in place', () => {
+    const touch = { pointerType: 'touch' };
+
+    const drawTwoEdges = () => {
+      const tool = setup('drag');
+
+      const drag = (from: [number, number], to: [number, number]) => {
+        tool.send('pointerdown', ...from, touch);
+        tool.send('pointermove', ...to, touch);
+        tool.send('pointerup', ...to, touch);
+      }
+
+      drag([10, 10], [90, 10]);
+      drag([90, 10], [90, 90]);
+      return tool;
+    }
+
+    beforeEach(() => { vi.useFakeTimers(); });
+
+    afterEach(() => { vi.useRealTimers(); });
+
+    it('finishes the polygon at the position of the finger', () => {
+      const { send, onComplete, dispose } = drawTwoEdges();
+
+      send('pointerdown', 90, 90, touch);
+      send('pointermove', 10, 90, touch);
+      vi.advanceTimersByTime(1500);
+
+      expect(onComplete).toHaveBeenCalledOnce();
+      expect(onComplete.mock.calls[0]![0].geometry.points).toEqual([
+        [10, 10], [90, 10], [90, 90], [10, 90]
+      ]);
+      dispose();
+    });
+
+    it('does not duplicate a vertex underneath the finger', () => {
+      const { send, onComplete, dispose } = drawTwoEdges();
+
+      send('pointerdown', 90, 90, touch);
+      send('pointermove', 91, 92, touch);
+      vi.advanceTimersByTime(1500);
+
+      expect(onComplete.mock.calls[0]![0].geometry.points).toEqual([[10, 10], [90, 10], [90, 90]]);
+      dispose();
+    });
+
+    it('closes the polygon at the first point', () => {
+      const { send, onComplete, dispose } = drawTwoEdges();
+
+      send('pointerdown', 90, 90, touch);
+      send('pointermove', 12, 12, touch);
+      vi.advanceTimersByTime(1500);
+
+      expect(onComplete.mock.calls[0]![0].geometry.points).toEqual([[10, 10], [90, 10], [90, 90]]);
+      dispose();
+    });
   });
 
   it('uses screen distance when closing a polygon at a zoomed scale', () => {

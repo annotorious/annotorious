@@ -1,22 +1,28 @@
-import type { SelectionState, UndoStack } from '@annotorious/core';
+import type { UndoStack } from '@annotorious/core';
 import type { RuntimeImageAnnotation } from '@annotorious/core-image';
 
-export const attachKeyboardEvents = <E>(
+export interface KeyboardEventOptions {
+
+  undoRedoKeys: boolean;
+
+  onEscape(): void;
+
+}
+
+export const attachKeyboardEvents = (
   container: HTMLElement,
-  selection: Pick<SelectionState<RuntimeImageAnnotation, E>, 'isEmpty' | 'clear'>,
   undoStack: Pick<UndoStack<RuntimeImageAnnotation>, 'undo' | 'redo'>,
-  undoRedoKeys: boolean
+  options: KeyboardEventOptions
 ) => {
   const isMac = typeof navigator !== 'undefined' && navigator.userAgent.includes('Mac OS X');
 
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.key === 'Escape') {
-      if (!selection.isEmpty())
-        selection.clear();
+      options.onEscape();
       return;
     }
 
-    if (!undoRedoKeys || event.isComposing || event.altKey) return;
+    if (!options.undoRedoKeys || event.isComposing || event.altKey) return;
 
     const target = event.target;
     if (typeof Element !== 'undefined' && target instanceof Element) {

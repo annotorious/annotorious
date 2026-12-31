@@ -271,5 +271,11 @@ it('renders source-less annotations after open and requires sources when a secon
   withoutShortcuts.setSelected('a', false);
   viewer.element.dispatchEvent(Object.assign(new Event('keydown'), { key: 'Escape' }));
   expect(withoutShortcuts.getSelected()).toEqual([]);
+
+  // Escape cancels drawing only if there was nothing to deselect
+  const { drawing } = editOverlay.props!.settings;
+  expect(drawing.current.cancelVersion).toBe(0);
+  viewer.element.dispatchEvent(Object.assign(new Event('keydown'), { key: 'Escape' }));
+  expect(drawing.current.cancelVersion).toBe(1);
   withoutShortcuts.destroy();
 });

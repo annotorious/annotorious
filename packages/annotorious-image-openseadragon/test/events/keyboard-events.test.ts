@@ -32,10 +32,10 @@ const setup = (userAgent: string, undoRedoKeys = true) => {
   vi.stubGlobal('Element', EditableElement);
   vi.stubGlobal('HTMLElement', EditableElement);
   const viewer = new EventTarget();
-  const selection = { isEmpty: vi.fn(() => false), clear: vi.fn() };
+  const onEscape = vi.fn();
   const undoStack = { undo: vi.fn(), redo: vi.fn() };
-  const keyboard = attachKeyboardEvents(viewer as HTMLElement, selection, undoStack, undoRedoKeys);
-  return { viewer, selection, undoStack, keyboard };
+  const keyboard = attachKeyboardEvents(viewer as HTMLElement, undoStack, { undoRedoKeys, onEscape });
+  return { viewer, onEscape, undoStack, keyboard };
 };
 
 afterEach(() => vi.unstubAllGlobals());
@@ -78,15 +78,12 @@ describe('keyboard commands', () => {
   });
 
   it('keeps Escape enabled when undo/redo shortcuts are disabled', () => {
-    const { viewer, selection, undoStack, keyboard } = setup('Windows', false);
+    const { viewer, onEscape, undoStack, keyboard } = setup('Windows', false);
 
     expect(keydown(viewer, 'z', { ctrlKey: true }).defaultPrevented).toBe(false);
     expect(undoStack.undo).not.toHaveBeenCalled();
     keydown(viewer, 'Escape');
-    expect(selection.clear).toHaveBeenCalledOnce();
-    selection.isEmpty.mockReturnValue(true);
-    keydown(viewer, 'Escape');
-    expect(selection.clear).toHaveBeenCalledOnce();
+    expect(onEscape).toHaveBeenCalledOnce();
     keyboard.destroy();
   });
 });

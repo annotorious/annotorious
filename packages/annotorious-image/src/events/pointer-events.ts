@@ -59,10 +59,10 @@ export const createLayerPointerHandlers = <E>(
 ) => {
   const { hover, selection } = state;
 
-  let press: { x: number, y: number, pointerId: number, onEditor: boolean } | undefined;
+  let press: { x: number, y: number, pointerId: number, onEditor: boolean, selected: string } | undefined;
 
   // Pointer up events that qualify as clicks, from the capture phase, with
-  // the selection at that time
+  // the selection at the time of the press
   const clicks = new WeakMap<PointerEvent, string>();
 
   const selectionKey = () => selection.selected.map(({ id }) => id).join('\n');
@@ -131,7 +131,8 @@ export const createLayerPointerHandlers = <E>(
         x: event.clientX,
         y: event.clientY,
         pointerId: event.pointerId,
-        onEditor: Boolean(event.target.closest('.a9s-editor'))
+        onEditor: Boolean(event.target.closest('.a9s-editor')),
+        selected: selectionKey()
       };
 
       // Keyboard shortcuts and tool key handling (e.g. Escape) need focus
@@ -142,12 +143,12 @@ export const createLayerPointerHandlers = <E>(
     const onPointerUpCapture = (event: PointerEvent) => {
       if (!press || press.pointerId !== event.pointerId) return;
 
-      const { x, y, onEditor } = press;
+      const { x, y, onEditor, selected } = press;
       press = undefined;
 
       if (!onEditor && event.button === 0 &&
         Math.hypot(event.clientX - x, event.clientY - y) < CLICK_THRESHOLD_PX)
-        clicks.set(event, selectionKey());
+        clicks.set(event, selected);
     }
 
     const onPointerUp = (event: PointerEvent) => {
@@ -156,8 +157,8 @@ export const createLayerPointerHandlers = <E>(
 
       clicks.delete(event);
 
-      // A tool that completed a shape on this click (e.g. a rectangle in
-      // click mode) has already selected it
+      // A tool that completed a shape on this click (e.g. a rectangle in click
+      // mode), or during the press (by holding still, on touch) has already selected it
       if (selectionKey() !== before) return;
 
       onClick(event);
