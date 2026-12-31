@@ -42,7 +42,7 @@ export interface ImageAnnotator<
    * removes it again.
    *
    * The first argument is either a shape type, or a function that decides whether
-   * the editor applies to an annotation. If more than one editor matches, the one
+   * the editor applies to that annotation. If more than one editor matches, the one
    * registered last wins. Therefore, register general editors before specific ones.
    * Removing an editor restores the one that matches next, if any.
    *
