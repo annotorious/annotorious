@@ -23,6 +23,16 @@ export interface Geometry {
 
 }
 
+export interface BaseShape {
+
+  /**
+   * Optional label for how this shape would like to be edited.
+   * Plugin editors can claim it through their match function.
+   */
+  editAs?: string;
+
+}
+
 export type Shape = 
   | Ellipse 
   | MultiPolygon

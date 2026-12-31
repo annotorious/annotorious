@@ -1,4 +1,4 @@
-import type { Bounds, Geometry } from '../shape';
+import type { BaseShape, Bounds, Geometry } from '../shape';
 
 export interface MultiPolygonGeometry extends Geometry {
 
@@ -7,7 +7,7 @@ export interface MultiPolygonGeometry extends Geometry {
   
 }
 
-export interface MultiPolygon {
+export interface MultiPolygon extends BaseShape {
 
   type: 'MULTIPOLYGON';
 

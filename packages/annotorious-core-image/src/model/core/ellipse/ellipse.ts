@@ -1,4 +1,4 @@
-import type { Geometry } from '../shape';
+import type { BaseShape, Geometry } from '../shape';
 
 export interface EllipseGeometry extends Geometry {
 
@@ -12,7 +12,7 @@ export interface EllipseGeometry extends Geometry {
   
 }
 
-export interface Ellipse {
+export interface Ellipse extends BaseShape {
 
   type: 'ELLIPSE';
 

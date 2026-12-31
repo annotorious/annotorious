@@ -368,12 +368,14 @@ anno.registerShapeEditor('POLYLINE', PathEditor);
 
 anno.registerShapeEditor(
   ({ target: { selector } }) =>
-    selector.type === 'POLYLINE' && selector.geometry.points.length === 2,
+    selector.type === 'POLYLINE' &&
+    selector.editAs === 'line' &&
+    selector.geometry.points.length === 2,
   LineEditor
 );
 ```
 
-The latest match wins, so register general editors before specific ones. An annotation keeps its editor while it is selected, even if an edit changes the result of the function.
+The optional `editAs` field is new, too. Drawing tools can set it on a shape to state how it should be edited. The latest match wins, so register general editors before specific ones. An annotation keeps its editor while it is selected, even if an edit changes the result of the function.
 
 **How to migrate:** If you have more than one annotator on a page, register your tools and editors on each of them. Port Svelte components to Solid. See [Drawing tools and shape editors](../plugins.md#drawing-tools-and-shape-editors).
 

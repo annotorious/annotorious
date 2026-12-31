@@ -1,4 +1,4 @@
-import type { Geometry } from '../shape';
+import type { BaseShape, Geometry } from '../shape';
 
 export interface PolygonGeometry extends Geometry {
 
@@ -6,7 +6,7 @@ export interface PolygonGeometry extends Geometry {
   
 }
 
-export interface Polygon {
+export interface Polygon extends BaseShape {
 
   type: 'POLYGON';
 

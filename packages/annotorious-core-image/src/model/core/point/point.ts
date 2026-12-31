@@ -1,4 +1,4 @@
-import type { Geometry } from '../shape';
+import type { BaseShape, Geometry } from '../shape';
 
 export interface PointGeometry extends Geometry {
 
@@ -8,7 +8,7 @@ export interface PointGeometry extends Geometry {
 
 }
 
-export interface Point {
+export interface Point extends BaseShape {
 
   type: 'POINT';
 
