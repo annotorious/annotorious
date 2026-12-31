@@ -5,7 +5,7 @@ import type { DrawingToolProps } from '../drawing-tool';
 type Vertex = [number, number];
 
 /** Max. distance to an existing vertex, in screen pixels, for snapping to it **/
-const SNAP_DISTANCE = 20;
+const SNAP_DISTANCE = 5;
 
 /** Touch: time (ms) the user needs to keep the finger in place to finish the polygon **/
 const TOUCH_PAUSE_LIMIT = 1500;
