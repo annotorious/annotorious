@@ -74,8 +74,12 @@ Beyond the shared Annotorious API (`setAnnotations`, `getSelected`, `setSelected
   the selection, so that the tool is ready right away
 - `setDrawingMode(mode)`
 - `registerDrawingTool(name, component, opts)`,
-  `registerShapeEditor(shapeType, component, opts)`: custom tools and editors for
-  this annotator. Both return a function that removes the tool or editor again
+  `registerShapeEditor(match, component, opts)`: custom tools and editors for
+  this annotator. Both return a function that removes the tool or editor again.
+  `match` is a shape type, or a function that decides whether the editor applies to
+  an annotation. The latest match wins, so register general editors before specific
+  ones. An annotation keeps its editor while it is selected. See
+  [Drawing tools and shape editors](../../docs/plugins.md#drawing-tools-and-shape-editors)
 - `addPlugin(plugin, opts)`: see [Plugins](../../docs/plugins.md)
 - `setFilter(filter)`, `setStyle(style)`, `setVisible(visible)`
 - `setUser(user)`, `getUser()`

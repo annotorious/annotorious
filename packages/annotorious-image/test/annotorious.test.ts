@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { flush } from 'solid-js';
-import { Origin, UserSelectAction, W3CImageFormat, type RectangleGeometry, type W3CImageAnnotation } from '../src';
+import { Origin, UserSelectAction, W3CImageFormat, type RectangleGeometry, type Shape, type W3CImageAnnotation } from '../src';
 import { ALL_SHAPES, annotation, point, rect, SCALE, setup, teardown, tick } from './fixtures';
 
 afterEach(teardown);
@@ -822,6 +822,61 @@ describe('createImageAnnotator', () => {
 
       expect(anno.getSelected()).toHaveLength(0);
       expect(editors()).toHaveLength(0);
+    });
+
+    it('keeps custom editors mounted while the annotation is selected', () => {
+      const { anno, shape, svg } = setup();
+
+      const polyline = (points: [number, number][]): Shape => ({
+        type: 'POLYLINE',
+        geometry: {
+          points: points.map(point => ({ type: 'CORNER', point })),
+          bounds: { minX: 0, minY: 0, maxX: 100, maxY: 100 }
+        }
+      });
+
+      const onMount = vi.fn();
+      const stubEditor = (name: string) => () => {
+        onMount(name);
+        const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+        g.setAttribute('class', name);
+        return g;
+      }
+
+      anno.registerShapeEditor('POLYLINE', stubEditor('path-editor'));
+
+      const removeLineEditor = anno.registerShapeEditor(
+        ({ target: { selector } }) =>
+          selector.type === 'POLYLINE' && selector.geometry.points.length === 2,
+        stubEditor('line-editor')
+      );
+
+      anno.setAnnotations([annotation('line', polyline([[0, 0], [100, 100]]))]);
+      anno.setSelected('line');
+      flush();
+
+      const lineEditor = svg.querySelector('.line-editor');
+      expect(lineEditor).not.toBeNull();
+      expect(shape('line')).toBeNull();
+
+      anno.updateAnnotation(annotation('line', polyline([[0, 0], [50, 0], [100, 100]])));
+      flush();
+
+      expect(svg.querySelector('.line-editor')).toBe(lineEditor);
+      expect(onMount.mock.calls).toEqual([['line-editor']]);
+
+      anno.cancelSelected();
+      flush();
+      expect(shape('line')).not.toBeNull();
+
+      anno.setSelected('line');
+      flush();
+      expect(onMount.mock.calls).toEqual([['line-editor'], ['path-editor']]);
+      expect(svg.querySelector('.path-editor')).not.toBeNull();
+
+      removeLineEditor();
+      flush();
+      expect(onMount).toHaveBeenCalledTimes(2);
     });
 
   });

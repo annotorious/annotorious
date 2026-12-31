@@ -1,7 +1,8 @@
 import type OpenSeadragon from 'openseadragon';
 import { Matrix4 } from '@math.gl/core/matrix';
 import { createAnnotationStateStore, type AnnotationFilter, type DrawingStyleExpression, type RuntimeDraftAnnotation } from '@annotorious/core';
-import { createEditorRegistry, createImageAnnotationStore, type RuntimeImageAnnotation, type Shape } from '@annotorious/core-image';
+import { createEditorRegistry, createEditors, createImageAnnotationStore, type RuntimeImageAnnotation, type Shape } from '@annotorious/core-image';
+import { createRoot, flush } from 'solid-js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createDeckOverlay } from '../../../src/overlays/render/deck-overlay';
 import type { RenderRow } from '../../../src/overlays/render/deck-overlay-utils';
@@ -261,5 +262,144 @@ describe('DeckGL draft rendering', () => {
     overlay.setActiveDraft('two', undefined);
     store.cancelDraft('b');
     expect(rendered()).toEqual([]);
+  });
+});
+
+describe('DeckGL and shape editors', () => {
+  const polyline = (length: number): Shape => ({
+    type: 'POLYLINE',
+    geometry: {
+      points: Array.from({ length }, (_, i) => ({ type: 'CORNER', point: [i * 10, i * 10] })),
+      bounds: { minX: 0, minY: 0, maxX: (length - 1) * 10, maxY: (length - 1) * 10 }
+    }
+  });
+
+  const isLine = ({ target: { selector } }: RuntimeImageAnnotation) =>
+    selector.type === 'POLYLINE' && selector.geometry.points.length === 2;
+
+  const LineEditor = () => null;
+  const PathEditor = () => null;
+
+  const setup = () => {
+    vi.stubGlobal('document', {
+      createElement: () => ({ style: {}, remove: vi.fn() })
+    });
+
+    const image = {} as OpenSeadragon.TiledImage;
+
+    const registry = {
+      get: (source: string) => source === 'image' ? image : undefined,
+      all: () => [{ source: 'image', tiledImage: image }],
+      resolveSource: (source: string) => source
+    } as ImageRegistry;
+
+    const store = createImageAnnotationStore<RuntimeImageAnnotation, RuntimeDraftAnnotation>();
+    const state = createAnnotationStateStore<RuntimeImageAnnotation, RuntimeImageAnnotation>(store);
+    const imageIndexes = buildAnnotationIndexes(store, registry.resolveSource);
+    const editorRegistry = createEditorRegistry();
+
+    const overlay = createDeckOverlay(createViewer(), store, state, registry, imageIndexes, editorRegistry, {
+      filter: () => undefined,
+      style: () => undefined
+    });
+
+    // The edit layer's view of the same state
+    const editors = createRoot(() => createEditors(store, state, editorRegistry));
+
+    store.addAnnotation({
+      id: 'a', bodies: [], target: { annotationId: 'a', source: 'image', selector: polyline(2) }
+    });
+
+    const edit = (selector: Shape) =>
+      store.updateTarget({ annotationId: 'a', source: 'image', selector });
+
+    const isRendered = () => {
+      const layers: { props: { data: RenderRow[] } }[] = deck.setProps.mock.calls.at(-1)?.[0].layers;
+      return layers.some(layer => layer.props.data.some(row => row.annotationId === 'a'));
+    }
+
+    const editor = () => {
+      flush();
+      return editors()[0]?.editor.component;
+    }
+
+    return { edit, editor, editorRegistry, isRendered, overlay, state };
+  }
+
+  it('hides an annotation until it is deselected, even if its editor no longer matches', () => {
+    const { edit, editor, editorRegistry, isRendered, overlay, state } = setup();
+    editorRegistry.register(isLine, { component: LineEditor });
+    expect(isRendered()).toBe(true);
+
+    state.selection.setSelected('a', true);
+    expect(isRendered()).toBe(false);
+
+    edit(polyline(3));
+    expect(isRendered()).toBe(false);
+    expect(editor()).toBe(LineEditor);
+
+    // Stays hidden on rebuilds, and when unrelated editors are registered
+    overlay.refresh();
+    expect(isRendered()).toBe(false);
+    editorRegistry.register('ELLIPSE', { component: PathEditor });
+    expect(isRendered()).toBe(false);
+    expect(editor()).toBe(LineEditor);
+
+    state.selection.clear();
+    expect(isRendered()).toBe(true);
+
+    // No editor matches anymore
+    state.selection.setSelected('a', true);
+    expect(isRendered()).toBe(true);
+    expect(editor()).toBeUndefined();
+
+    // Matches again
+    edit(polyline(2));
+    expect(isRendered()).toBe(false);
+    expect(editor()).toBe(LineEditor);
+  });
+
+  it('agrees with the edit layer if the selection and the shape change at the same time', () => {
+    const { edit, editor, editorRegistry, isRendered, state } = setup();
+    editorRegistry.register(isLine, { component: LineEditor });
+
+    state.selection.setSelected('a', true);
+    edit(polyline(3));
+    expect(isRendered()).toBe(false);
+    expect(editor()).toBe(LineEditor);
+
+    state.selection.clear();
+    state.selection.setSelected('a', true);
+    expect(isRendered()).toBe(true);
+    expect(editor()).toBeUndefined();
+  });
+
+  it('follows changes of the shape type and the registered editors', () => {
+    const { edit, editor, editorRegistry, isRendered, state } = setup();
+    state.selection.setSelected('a', true);
+    expect(isRendered()).toBe(true);
+
+    const removePath = editorRegistry.register('POLYLINE', { component: PathEditor });
+    const removeLine = editorRegistry.register(isLine, { component: LineEditor });
+    expect(isRendered()).toBe(false);
+    expect(editor()).toBe(LineEditor);
+
+    removeLine();
+    expect(isRendered()).toBe(false);
+    expect(editor()).toBe(PathEditor);
+
+    edit({
+      type: 'ELLIPSE',
+      geometry: { cx: 10, cy: 10, rx: 5, ry: 5, bounds: { minX: 5, minY: 5, maxX: 15, maxY: 15 } }
+    });
+    expect(isRendered()).toBe(true);
+    expect(editor()).toBeUndefined();
+
+    edit(polyline(2));
+    expect(isRendered()).toBe(false);
+
+    removePath();
+    expect(isRendered()).toBe(true);
+    expect(editor()).toBeUndefined();
   });
 });

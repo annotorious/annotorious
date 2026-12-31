@@ -46,11 +46,13 @@ afterEach(() => {
 });
 
 const setup = <T extends Shape>(initial: T) => {
-  const [annotation, setAnnotation] = createSignal<RuntimeImageAnnotation>({
+  const initialAnnotation: RuntimeImageAnnotation = {
     id: 'a', bodies: [], target: { annotationId: 'a', selector: initial }
-  });
+  };
 
-  const editor = createEditorRegistry().get(initial.type)!;
+  const [annotation, setAnnotation] = createSignal(initialAnnotation);
+
+  const editor = createEditorRegistry().get(initialAnnotation)!;
 
   dispose = render(() => (
     <svg tabindex={0}>

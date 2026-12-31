@@ -48,6 +48,7 @@ export type {
   DrawingToolProps,
   EditorConfigOptions,
   EditorImplementationProps,
+  EditorMatch,
   Ellipse,
   EllipseGeometry,
   FragmentSelector,

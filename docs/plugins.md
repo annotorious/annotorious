@@ -70,10 +70,32 @@ anno.setDrawingTool('ellipse');
 ```
 
 - Tools and editors are registered for **this annotator only**.
-- Registering an existing name or shape type replaces the built-in tool or editor. Removing yours restores it.
+- Registering an existing tool name replaces that tool, including built-in ones. Removing yours restores it.
 - If the current tool is removed, the annotator switches back to `rectangle`.
 - Set `{ drawingMode: 'click' }` or `{ drawingMode: 'drag' }` in the registration options if your tool only works in one mode. Otherwise, it should support both, and check `props.drawingMode`.
 - In drag mode, call `stopImmediatePropagation()` on `pointerup` events that belong to your tool, such as a click that adds a vertex. Otherwise, the click also selects the annotation underneath.
+
+#### Choosing an editor by annotation
+
+The first argument of `registerShapeEditor` is either a shape type, or a function that decides whether the editor applies to an annotation. Use a function if your editor supports only some shapes of a type. For example, this adds a dedicated editor for simple lines with two points, next to a general `POLYLINE` editor:
+
+```ts
+anno.registerShapeEditor('POLYLINE', PathEditor);
+
+anno.registerShapeEditor(
+  ({ target: { selector } }) =>
+    selector.type === 'POLYLINE' && selector.geometry.points.length === 2,
+  LineEditor
+);
+```
+
+- **The latest match wins**, whether it was registered with a shape type or a function. Register general editors before specific ones: in reverse order, `PathEditor` would be used for all polylines. The built-in editors count as registered first.
+- Removing an editor restores the one that matches next. If there is none, the annotation can't be edited, and renders normally.
+- **An annotation keeps its editor while it is selected**, even if an edit changes the result of your function. If the user adds a third point in the `LineEditor`, it stays open. `PathEditor` is used the next time the annotation is selected. Your editor must therefore be able to handle every shape it can produce.
+- While an annotation is selected, its editor only changes if the shape type changes, the editor is removed, or a new editor is registered that matches the annotation.
+- The function receives the whole annotation in Annotorious' internal format, even if the annotator uses a format adapter. Annotorious doesn't validate the geometry for you. If your editor has requirements, check them in the function.
+
+#### Building tools and editors
 
 Tools and editors are [Solid](https://www.solidjs.com) components. They receive `DrawingToolProps` and `EditorImplementationProps`, respectively. `@annotorious/core-image` exports the building blocks of the built-in editors: `Editor`, `Handle` and `MidpointHandle`.
 

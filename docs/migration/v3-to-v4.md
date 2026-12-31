@@ -355,11 +355,25 @@ If you develop plugins: a v4 plugin must return an object with a `destroy()` met
 
 ### Custom tools and editors
 
-`registerDrawingTool` and `registerShapeEditor` have the same arguments as before, but:
+Existing calls to `registerDrawingTool` and `registerShapeEditor` have the same arguments as before, but:
 
 - They only affect the annotator you call them on. In v3, a tool or editor was available to all annotators on the page.
 - They return a function that removes the tool or editor again.
 - Components are written in [Solid](https://www.solidjs.com), no longer in Svelte.
+
+`registerShapeEditor` now also accepts a function instead of a shape type, so that you can have more than one editor per type:
+
+```ts
+anno.registerShapeEditor('POLYLINE', PathEditor);
+
+anno.registerShapeEditor(
+  ({ target: { selector } }) =>
+    selector.type === 'POLYLINE' && selector.geometry.points.length === 2,
+  LineEditor
+);
+```
+
+The latest match wins, so register general editors before specific ones. An annotation keeps its editor while it is selected, even if an edit changes the result of the function.
 
 **How to migrate:** If you have more than one annotator on a page, register your tools and editors on each of them. Port Svelte components to Solid. See [Drawing tools and shape editors](../plugins.md#drawing-tools-and-shape-editors).
 

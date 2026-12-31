@@ -1,32 +1,20 @@
-import { createMemo } from 'solid-js';
+import { createSignal, onCleanup, type Accessor } from 'solid-js';
 import type { AnnotationStateStore, RuntimeDraftAnnotation } from '@annotorious/core';
 import type { ImageAnnotationStore } from '../state';
 import type { RuntimeImageAnnotation } from '../model';
-import { createEditableAnnotations } from './create-editable-annotations';
-import { createRegistrySignal } from './create-registry-signal';
-import type { EditorRegistry, RegisteredEditor } from '../components';
+import { createActiveEditors, type AnnotationEditorEntry, type EditorRegistry } from '../components';
 
-export interface AnnotationEditorEntry {
-
-  annotation: RuntimeImageAnnotation;
-
-  editor: RegisteredEditor;
-
-}
-
+/** The editable annotations that have an editor, along with that editor **/
 export const createEditors = <E>(
   store: ImageAnnotationStore<RuntimeImageAnnotation, RuntimeDraftAnnotation>,
   state: AnnotationStateStore<RuntimeImageAnnotation, E>,
   editorRegistry: EditorRegistry
-) => {
-  const getEditor = createRegistrySignal(editorRegistry);
+): Accessor<AnnotationEditorEntry[]> => {
+  const [editors, setEditors] = createSignal<AnnotationEditorEntry[]>([], { ownedWrite: true });
 
-  const editable = createEditableAnnotations(store, state);
+  const activeEditors = createActiveEditors(store, state, editorRegistry, setEditors);
 
-  const editors = createMemo<AnnotationEditorEntry[]>(() => editable().flatMap(annotation => {
-    const editor = getEditor(annotation.target.selector.type);
-    return editor ? [{ annotation, editor }] : [];
-  }));
+  onCleanup(activeEditors.destroy);
 
   return editors;
 }

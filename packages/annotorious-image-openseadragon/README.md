@@ -82,8 +82,12 @@ viewer.addHandler('open', () => {
   registered editor. Use a style function that checks `state.selected` to
   emphasize selections rendered in Deck.GL; the default style does not do so.
 - `registerDrawingTool(name, component, opts)` and
-  `registerShapeEditor(shapeType, component, opts)` add custom tools and editors to
+  `registerShapeEditor(match, component, opts)` add custom tools and editors to
   this annotator. Both return a function that removes the tool or editor again.
+  `match` is a shape type, or a function that decides whether the editor applies to
+  an annotation. The latest match wins, so register general editors before specific
+  ones. An annotation keeps its editor while it is selected. See
+  [Drawing tools and shape editors](../../docs/plugins.md#drawing-tools-and-shape-editors).
 - `addPlugin(plugin, opts)` adds a plugin. See [Plugins](../../docs/plugins.md).
 - Call `unregisterImage(source)` after removing an image from OpenSeadragon, and
   `destroy()` to dispose the annotator.

@@ -1,6 +1,6 @@
 import type OpenSeadragon from 'openseadragon';
 import { evalStyle } from '@annotorious/core';
-import { isImageAnnotationTarget } from '@annotorious/core-image';
+import { createActiveEditors, isImageAnnotationTarget } from '@annotorious/core-image';
 import type { AnnotationIndexes, ImageRegistry } from '../../state';
 import { getImageToViewportTransform, getViewportOrientationMatrix } from '../../utils';
 import { OrientedOrthographicView } from './oriented-orthographic-view';
@@ -71,7 +71,10 @@ export const createDeckOverlay = <E>(
   const rowManager = createOverlayRows();
 
   let selectedIds = new Set<string>();
-  let editableIds = new Set<string>();
+
+  // Annotations with an editor are rendered by the editor. Must be created before this
+  // overlay subscribes to the same sources below, so that it is up to date by then.
+  const activeEditors = createActiveEditors(store, state, editorRegistry);
 
   let hoveredId: string | undefined;
   let hovered: HoveredAnnotation | undefined;
@@ -89,7 +92,7 @@ export const createDeckOverlay = <E>(
 
     return source !== null &&
       registry.get(source) !== undefined &&
-      !(editableIds.has(annotation.id) && editorRegistry.get(annotation.target.selector.type)) &&
+      !activeEditors.has(annotation.id) &&
       (!filter || filter(annotation));
   }
 
@@ -318,7 +321,6 @@ export const createDeckOverlay = <E>(
     const next = new Set(selected.map(item => item.id));
     const changed = new Set([...selectedIds, ...next]);
     selectedIds = next;
-    editableIds = new Set(selected.filter(item => item.editable).map(item => item.id));
     changed.forEach(id => {
       const annotation = store.getAnnotation(id);
       if (annotation) writeAnnotation(annotation);
@@ -327,9 +329,8 @@ export const createDeckOverlay = <E>(
     submitLayers();
   }
 
-  // Annotations with an editor are rendered by the editor
   const onEditorsChanged = () => {
-    editableIds.forEach(id => {
+    selectedIds.forEach(id => {
       const annotation = store.getAnnotation(id);
       if (annotation) writeAnnotation(annotation);
     });
@@ -375,6 +376,7 @@ export const createDeckOverlay = <E>(
     unsubscribeSelection();
     unsubscribeHover();
     unsubscribeEditors();
+    activeEditors.destroy();
     store.unobserve(onStoreChange);
     viewer.removeHandler('update-viewport', onViewportChanged);
     viewer.removeHandler('open', onOpen);
