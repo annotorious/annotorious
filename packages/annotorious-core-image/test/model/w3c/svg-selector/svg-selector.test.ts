@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { parseSVGSelector, serializeSVGSelector } from '../../../../src/model/w3c/svg-selector';
 import { parseSVGXML, sanitize } from '../../../../src/model/w3c/svg-selector/svg-utils';
-import type { Ellipse, Polygon, Polyline, PolylinePoint, Rectangle } from '../../../../src/model/core';
+import type { Ellipse, Polygon, Polyline, PolylinePoint, Rectangle, Shape } from '../../../../src/model/core';
 
 describe('SVG selector', () => {
   it.each(['document', 'element'] as const)('sanitizes the root and descendants of an SVG %s', input => {
@@ -126,12 +126,54 @@ describe('SVG selector', () => {
       const shape: Polyline = { ...line, geometry: { ...line.geometry, ...geometry } };
       const { editAs: __, ...unmarked } = shape;
 
-      expect(serializeSVGSelector(shape).value).toContain('<path ');
-      expect(serializeSVGSelector(shape)).toEqual(serializeSVGSelector(unmarked));
+      const { value } = serializeSVGSelector(shape);
+      expect(value).toContain('<path ');
+      expect(value.replace(' data-edit-as="line"', '')).toBe(serializeSVGSelector(unmarked).value);
     });
 
     it('serializes lines as paths for Mirador', () => {
       expect(serializeSVGSelector(line, true).value).toBe('<svg><path d="M 10 20 L 30 40" /></svg>');
+    });
+  });
+
+  describe('editAs', () => {
+    const triangle: [number, number][] = [[0, 0], [10, 0], [10, 10]];
+    const bounds = { minX: 0, minY: 0, maxX: 10, maxY: 10 };
+
+    const openPath: Polyline = {
+      type: 'POLYLINE',
+      geometry: { points: triangle.map(point => ({ type: 'CORNER', point })), closed: false, bounds }
+    };
+
+    const ring = { points: triangle };
+
+    it.each<Shape>([
+      openPath,
+      { type: 'POLYGON', geometry: { points: triangle, bounds } },
+      { type: 'ELLIPSE', geometry: { cx: 5, cy: 5, rx: 5, ry: 5, bounds } },
+      { type: 'MULTIPOLYGON', geometry: { polygons: [{ rings: [ring], bounds }, { rings: [ring], bounds }], bounds } },
+      { type: 'RECTANGLE', geometry: { x: 0, y: 0, w: 10, h: 10, rot: 0, bounds } }
+    ])('round-trips the field for a $type', shape => {
+      const selector = serializeSVGSelector({ ...shape, editAs: 'freehand' });
+      expect(selector.value).toContain(' data-edit-as="freehand"');
+      expect(parseSVGSelector(selector)).toEqual({ ...shape, editAs: 'freehand' });
+      expect(parseSVGSelector(serializeSVGSelector(shape))).toEqual(shape);
+    });
+
+    // The parser looks for some of these in the SVG to find out the shape type
+    it.each(['Zigzag', ' C ', '<line x="1">', '"&\'', '<polygon points='])('supports %s as value', editAs => {
+      const shape = { ...openPath, editAs };
+      expect(parseSVGSelector(serializeSVGSelector(shape))).toEqual(shape);
+    });
+
+    it('parses the field at any position, and with single quotes', () => {
+      const parsed = parseSVGSelector(`<svg><polygon data-edit-as='box' points="0,0 10,0 10,10" /></svg>`);
+      expect(parsed).toEqual({ type: 'POLYGON', editAs: 'box', geometry: { points: triangle, bounds } });
+    });
+
+    it('is not included for Mirador', () => {
+      const shape = { ...openPath, editAs: 'freehand' };
+      expect(serializeSVGSelector(shape, true)).toEqual(serializeSVGSelector(openPath, true));
     });
   });
 

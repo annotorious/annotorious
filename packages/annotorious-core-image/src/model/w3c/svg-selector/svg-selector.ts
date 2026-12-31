@@ -239,9 +239,36 @@ const parseSVGPathToPolygon = (value: string): Polygon | MultiPolygon => {
   }
 }
 
+// SVG has no equivalent for `editAs`: store it as a data attribute, which other software ignores
+const EDIT_AS_ATTRIBUTE = 'data-edit-as';
+
+const serializeEditAs = ({ editAs }: Shape): string => {
+  if (!editAs) return '';
+
+  const escaped = editAs
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;');
+
+  return ` ${EDIT_AS_ATTRIBUTE}="${escaped}"`;
+}
+
 export const parseSVGSelector = (valueOrSelector: SVGSelector | string): Shape => {
   const value = typeof valueOrSelector === 'string' ? valueOrSelector : valueOrSelector.value;
+  if (!value.includes(EDIT_AS_ATTRIBUTE)) return parseSVGShape(value);
 
+  const editAs = parseSVGXML(value)
+    .querySelector(`[${EDIT_AS_ATTRIBUTE}]`)?.getAttribute(EDIT_AS_ATTRIBUTE);
+
+  // Remove the attribute, so that its value can't affect how the shape is parsed
+  const shape = parseSVGShape(
+    value.replace(new RegExp(`\\s${EDIT_AS_ATTRIBUTE}\\s*=\\s*("[^"]*"|'[^']*')`, 'g'), ''));
+
+  return editAs ? { ...shape, editAs } : shape;
+}
+
+const parseSVGShape = (value: string): Shape => {
   if (value.includes('<polygon points='))
     return parseSVGPolygon(value);
   else if (value.includes('<path ') && (value.includes(' C ') || value.includes(' A ') || !value.includes('Z')))
@@ -263,11 +290,11 @@ export const parseSVGSelector = (valueOrSelector: SVGSelector | string): Shape =
 const ellipseToPath = (cx: number, cy: number, rx: number, ry: number): string =>
   `M ${cx + rx},${cy} A ${rx},${ry} 0 1,1 ${cx - rx},${cy} A ${rx},${ry} 0 1,1 ${cx + rx},${cy} Z`;
 
-const serializeMultiPolygon = (geom: MultiPolygonGeometry) => {
+const serializeMultiPolygon = (geom: MultiPolygonGeometry, attributes: string) => {
   const paths = geom.polygons.map(elem =>
     `<path fill-rule="evenodd" d="${multipolygonElementToPath(elem)}" />`);
 
-  return `<g>${paths.join('')}</g>`
+  return `<g${attributes}>${paths.join('')}</g>`
 } 
 
 // Returns the start and end point if the shape is marked as a line, and (still) is one
@@ -281,19 +308,22 @@ const getLinePoints = ({ editAs, geometry }: Polyline): [[number, number], [numb
 export const serializeSVGSelector = (shape: Shape, miradorSafeSerialization: boolean = false): SVGSelector => {
   let value: string | undefined;
 
+  // Mirador: keep to the bare minimum
+  const editAs = miradorSafeSerialization ? '' : serializeEditAs(shape);
+
   switch (shape.type) {
     case 'RECTANGLE': {
       const geom = shape.geometry as RectangleGeometry;
       const { x, y, w, h, rot } = geom;
 
       if (!rot) {
-        value = `<svg><rect x="${x}" y="${y}" width="${w}" height="${h}" /></svg>`;
+        value = `<svg><rect x="${x}" y="${y}" width="${w}" height="${h}"${editAs} /></svg>`;
       } else {
         const cx = x + w / 2;
         const cy = y + h / 2;
         const angle = ((rot ?? 0) * 180) / Math.PI;
 
-        value = `<svg><rect x="${x}" y="${y}" width="${w}" height="${h}" transform="rotate(${angle} ${cx} ${cy})" /></svg>`;
+        value = `<svg><rect x="${x}" y="${y}" width="${w}" height="${h}" transform="rotate(${angle} ${cx} ${cy})"${editAs} /></svg>`;
       }
       break;
     }
@@ -304,7 +334,7 @@ export const serializeSVGSelector = (shape: Shape, miradorSafeSerialization: boo
       // Mirador only supports <path>, not <polygon>
       value = miradorSafeSerialization
         ? `<svg><path d="${pointsToSVGPath(points)}" /></svg>`
-        : `<svg><polygon points="${points.map((xy) => xy.join(',')).join(' ')}" /></svg>`;
+        : `<svg><polygon points="${points.map((xy) => xy.join(',')).join(' ')}"${editAs} /></svg>`;
       break;
     }
     case 'ELLIPSE': {
@@ -314,12 +344,12 @@ export const serializeSVGSelector = (shape: Shape, miradorSafeSerialization: boo
       // Mirador doesn't render <ellipse> outlines
       value = miradorSafeSerialization
         ? `<svg><path d="${ellipseToPath(cx, cy, rx, ry)}" /></svg>`
-        : `<svg><ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" /></svg>`;
+        : `<svg><ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}"${editAs} /></svg>`;
       break;
     }
     case 'MULTIPOLYGON': {
       const geom = shape.geometry as MultiPolygonGeometry;
-      value = `<svg>${serializeMultiPolygon(geom)}</svg>`;
+      value = `<svg>${serializeMultiPolygon(geom, editAs)}</svg>`;
       break;
     }
     case 'POLYLINE': {
@@ -331,7 +361,7 @@ export const serializeSVGSelector = (shape: Shape, miradorSafeSerialization: boo
         value = `<svg><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" /></svg>`;
       } else {
         const d = computeSVGPath(shape.geometry as PolylineGeometry);
-        value = `<svg><path d="${d}" /></svg>`;
+        value = `<svg><path d="${d}"${editAs} /></svg>`;
       }
     }
   }

@@ -99,7 +99,7 @@ props.onComplete({ type: 'POLYLINE', editAs: 'line', geometry });
 
 - `editAs` is a preference, not a rule. You can use any label. If no editor claims it, the shape gets the regular editor for its type.
 - Editors should keep the field when they change a shape, e.g. `{ ...shape, geometry }`.
-- `W3CImageFormat` doesn't export `editAs`. Lines are the exception: straight polylines with two points and `editAs: 'line'` are stored as SVG `<line>`, and get the field back when loaded.
+- `W3CImageFormat` keeps the field. It's stored as a `data-edit-as` attribute in the SVG, which other software ignores. Straight polylines with two points and `editAs: 'line'` are stored as SVG `<line>` instead. Rectangles without rotation are stored as `xywh` fragments, and lose the field.
 
 How editors are chosen:
 
