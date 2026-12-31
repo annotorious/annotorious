@@ -62,7 +62,8 @@ viewer.addHandler('open', () => {
   annotation remains selected. Multi-selection is disabled by default.
 - When the viewer has keyboard focus, use Ctrl+Z/Ctrl+Y (Cmd+Z/Cmd+Shift+Z on
   macOS) to undo/redo. Set `undoRedoKeys: false` to disable these shortcuts.
-  Undo/redo shortcuts are ignored in editable fields. Escape clears the selection.
+  Undo/redo shortcuts are ignored in editable fields. Escape clears the selection or, if nothing is
+  selected, cancels the shape the user is drawing.
 - `fitBounds(id, options)` and `fitBoundsWithConstraints(id, options)` navigate
   to an annotation on its registered image. The ID can also be supplied as
   `{ id }`. Options include `immediately` and `padding` (a number or

@@ -1,8 +1,14 @@
-import { createMemo, createSignal, createUniqueId, onCleanup, Show, untrack } from 'solid-js';
+import { createMemo, createSignal, createUniqueId, flush, onCleanup, Show, untrack } from 'solid-js';
 import { boundsFromPoints, boundsToXYWH, computePolygonArea, distance, type Polygon } from '../../../model';
 import type { DrawingToolProps } from '../drawing-tool';
 
 type Vertex = [number, number];
+
+/** Max. distance to an existing vertex, in screen pixels, for snapping to it **/
+const SNAP_DISTANCE = 20;
+
+/** Touch: time (ms) the user needs to keep the finger in place to finish the polygon **/
+const TOUCH_PAUSE_LIMIT = 1500;
 
 export const PolygonTool = (props: DrawingToolProps) => {
   const [points, setPoints] = createSignal<Vertex[]>([]);
@@ -92,10 +98,27 @@ export const PolygonTool = (props: DrawingToolProps) => {
   }
 
   const onDblClick = () => {
+    // OpenSeadragon reports the second click and the double click in the same
+    // task. Without flushing, the vertex added by the click isn't there yet.
+    flush();
+
     if (!cursor()) return;
 
     // The second click of the double click added a duplicate final vertex
     createPolygon(points().slice(0, -1));
+  }
+
+  /** Is the given point on top of the vertex, as seen on the screen? **/
+  const isNear = (point: Vertex, vertex: Vertex) =>
+    distance(point, vertex) * props.viewportScale < SNAP_DISTANCE;
+
+  const onTouchPause = () => {
+    const current = cursor();
+    const last = points().at(-1);
+    if (!current || !last) return;
+
+    // Unlike after a double click, the current position isn't a vertex yet
+    createPolygon(isClosable() || isNear(current, last) ? [...points()] : [...points(), current]);
   }
 
   const onPointerDown = (event: Event) => {
@@ -144,14 +167,14 @@ export const PolygonTool = (props: DrawingToolProps) => {
     flushPendingStart();
 
     const point = props.transform.toImageCoordinates(evt);
-    const closable = vertices.length > 2 && distance(point, vertices[0]!) * props.viewportScale < 20;
+    const closable = vertices.length > 2 && isNear(point, vertices[0]!);
 
     setCursor(point);
     setIsClosable(closable);
     props.onUpdate(polygon(closable ? vertices : [...vertices, point]));
 
     if (evt.pointerType === 'touch')
-      touchPauseTimer = setTimeout(onDblClick, 1500);
+      touchPauseTimer = setTimeout(onTouchPause, TOUCH_PAUSE_LIMIT);
   }
 
   const onPointerUp = (event: Event) => {

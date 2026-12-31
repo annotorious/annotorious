@@ -212,7 +212,16 @@ export const createOpenSeadragonAnnotator = <
 
   const unsubscribeHover = state.hover.subscribe(updateHoverClass);
 
-  const keyboardEvents = attachKeyboardEvents(viewer.element, state.selection, undoStack, opts.undoRedoKeys);
+  const keyboardEvents = attachKeyboardEvents(viewer.element, undoStack, {
+    undoRedoKeys: opts.undoRedoKeys,
+    // The viewer usually has the focus, not the tool: tools can't handle Escape on their own
+    onEscape: () => {
+      if (!state.selection.isEmpty())
+        state.selection.clear();
+      else
+        cancelDrawing();
+    }
+  });
 
   const base = createBaseAnnotator<RuntimeImageAnnotation, E>(
     store,

@@ -105,7 +105,7 @@ describe('OpenSeadragon pointer handling', () => {
     return { onClickAnnotation, onClick, registry, state };
   };
 
-  const releaseGesture = (start: OpenSeadragon.Point, end: OpenSeadragon.Point, modifiers = {}) => {
+  const releaseGesture = (start: OpenSeadragon.Point, end: OpenSeadragon.Point, modifiers = {}, duringPress?: () => void) => {
     const makeEvent = (position: OpenSeadragon.Point) => ({
       ...modifiers,
       clientX: position.x,
@@ -116,6 +116,7 @@ describe('OpenSeadragon pointer handling', () => {
       target: { closest: () => null }
     } as unknown as PointerEvent);
     domHandlers.get('pointerdown:true')?.(makeEvent(start));
+    duringPress?.();
     const up = makeEvent(end);
     domHandlers.get('pointerup:true')?.(up);
     domHandlers.get('pointerup:false')?.(up);
@@ -244,6 +245,18 @@ describe('OpenSeadragon pointer handling', () => {
     domHandlers.get('pointerup:false')?.(event);
 
     expect(selection.userSelect).not.toHaveBeenCalled();
+  });
+
+  it.each(['click', 'drag'] as const)('keeps a shape selected that was completed during the press, in %s mode', mode => {
+    const { onClickAnnotation } = setup(true, mode);
+
+    releaseGesture(point(10, 20), point(10, 20), {}, () => {
+      selected = true;
+      selection.selected = [{ id: 'completed' }];
+    });
+
+    expect(selection.userSelect).not.toHaveBeenCalled();
+    expect(onClickAnnotation).not.toHaveBeenCalled();
   });
 
   it('does not click or select in click drawing mode and suppresses OSD click-to-zoom', () => {

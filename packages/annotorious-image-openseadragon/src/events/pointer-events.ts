@@ -43,10 +43,10 @@ export const attachPointerEvents = <E>(
 ) => {
   const { selection, hover } = state;
 
-  let pointerDown: { x: number; y: number; pointerId: number } | undefined;
+  let pointerDown: { x: number; y: number; pointerId: number; selected: string } | undefined;
   let lastPointerEvent: PointerEvent | undefined;
   
-  // Clicks that the drawing tool gets to see first, with the selection at that time
+  // Clicks that the drawing tool gets to see first, with the selection at the time of the press
   const pendingClicks = new WeakMap<PointerEvent, string>();
 
   const selectionKey = () => selection.selected.map(({ id }) => id).join('\n');
@@ -95,7 +95,7 @@ export const attachPointerEvents = <E>(
     if (event.button !== 0 || !event.isPrimary || !isOnCanvas(event)) return;
     if ((event.target as Element).closest('.a9s-editor')) return;
 
-    pointerDown = { x: event.clientX, y: event.clientY, pointerId: event.pointerId };
+    pointerDown = { x: event.clientX, y: event.clientY, pointerId: event.pointerId, selected: selectionKey() };
   }
 
   const isClickDrawing = () =>
@@ -145,13 +145,17 @@ export const attachPointerEvents = <E>(
       event.clientY - pointerDown.y
     );
 
+    const { selected } = pointerDown;
     pointerDown = undefined;
 
     if (moved >= CLICK_THRESHOLD_PX) return;
 
+    // The tool completed and selected a shape during the press (by holding still, on touch)
+    if (selectionKey() !== selected) return;
+
     // Let the tool consume the click first (e.g. to add a polygon vertex)
     if (options.drawingEnabled() && options.drawingMode() === 'drag')
-      pendingClicks.set(event, selectionKey());
+      pendingClicks.set(event, selected);
     else
       onClick(event);
   }
