@@ -62,6 +62,12 @@ export interface ImageAnnotator<
 
   setDrawingTool(name: DrawingTool): void;
 
+  /**
+   * Enables or disables modal selection mode, see `modalSelect` init option.
+   * Does not change the current selection.
+   */
+  setModalSelect(enabled: boolean): void;
+
 }
 
 export type AnyImageAnnotator = ImageAnnotator<any, any>;

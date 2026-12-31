@@ -201,6 +201,26 @@ it('renders source-less annotations after open and requires sources when a secon
   annotator.state.hover.set(null);
   expect(hasHoverClass()).toBe(false);
 
+  // In modal mode, Escape keeps the selection, and annotations don't look clickable
+  const escape = () => viewer.element.dispatchEvent(Object.assign(new Event('keydown'), { key: 'Escape' }));
+  expect(pointerOptions.modalSelect()).toBe(false);
+  annotator.setSelected('a', false);
+  annotator.state.hover.set('a');
+  expect(hasHoverClass()).toBe(true);
+  annotator.setModalSelect(true);
+  expect(pointerOptions.modalSelect()).toBe(true);
+  expect(hasHoverClass()).toBe(false);
+  escape();
+  expect(annotator.getSelected()).toHaveLength(1);
+  annotator.cancelSelected();
+  expect(annotator.getSelected()).toHaveLength(0);
+  expect(hasHoverClass()).toBe(true);
+  annotator.setSelected('a', false);
+  annotator.setModalSelect(false);
+  escape();
+  expect(annotator.getSelected()).toHaveLength(0);
+  annotator.state.hover.set(null);
+
   annotator.setStyle(style);
   expect(rows()[0].style.fillColor).toEqual([255, 0, 0, 64]);
   annotator.setStyle(undefined);

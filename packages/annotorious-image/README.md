@@ -55,7 +55,7 @@ const anno = createImageAnnotator(image, {
 | `drawingEnabled` | `true` | Whether the drawing tool is active |
 | `drawingMode` | `'drag'` | `'drag'` or `'click'`. Tools may enforce their own mode |
 | `initialHistory` | – | Undo history to restore |
-| `modalSelect` | `false` | While an annotation is selected, clicks and Escape don't change the selection: only the host can, through the API |
+| `modalSelect` | `false` | Locks a single selected annotation: clicks and Escape don't deselect it, only the host can, through the API. With `multiSelect`, users can still add annotations with a modifier key. A multi-selection works as usual |
 | `multiSelect` | `false` | Shift, Ctrl, or Cmd-click toggles annotations in the selection |
 | `style` | – | A `DrawingStyle`, or a function of `(annotation, state)` |
 | `undoRedoKeys` | `true` | Keyboard shortcuts for undo/redo |
@@ -81,6 +81,7 @@ Beyond the shared Annotorious API (`setAnnotations`, `getSelected`, `setSelected
   ones. An annotation keeps its editor while it is selected. See
   [Drawing tools and shape editors](../../docs/plugins.md#drawing-tools-and-shape-editors)
 - `addPlugin(plugin, opts)`: see [Plugins](../../docs/plugins.md)
+- `setModalSelect(enabled)`: changes the `modalSelect` option. The current selection stays
 - `setFilter(filter)`, `setStyle(style)`, `setVisible(visible)`
 - `setUser(user)`, `getUser()`
 - `destroy()`: destroys all plugins, removes the annotation layer, and puts the image back in place

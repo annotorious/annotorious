@@ -2,7 +2,7 @@ import type OpenSeadragon from 'openseadragon';
 import { UserSelectAction } from '@annotorious/core';
 import type { AnnotationFilter, AnnotationStateStore, RuntimeDraftAnnotation } from '@annotorious/core';
 import type { AnnotationIndexes, ImageRegistry } from '../state';
-import { isMultiSelectClick, updateSelection } from '@annotorious/core-image';
+import { updateSelection } from '@annotorious/core-image';
 import type {
   DrawingMode,
   ImageAnnotationStore,
@@ -26,6 +26,8 @@ interface AttachPointerEventsOptions {
   drawingMode: () => DrawingMode;
     
   getFilter: () => AnnotationFilter<RuntimeImageAnnotation['target']['selector']> | undefined;
+
+  modalSelect: () => boolean;
 
   multiSelect: () => boolean;
     
@@ -101,6 +103,9 @@ export const attachPointerEvents = <E>(
   const isClickDrawing = () =>
     options.drawingEnabled() && options.drawingMode() === 'click';
 
+  const getNextSelection = (id: string | undefined, event: PointerEvent) =>
+    updateSelection(id, event, selection.selected, options.multiSelect(), options.modalSelect());
+
   /**
    * Reports the click, and updates the selection. If the click was on an open
    * editor, `editedAnnotation` is the annotation it belongs to. Smaller annotations
@@ -110,7 +115,7 @@ export const attachPointerEvents = <E>(
   const onClick = (event: PointerEvent, editedAnnotation?: RuntimeImageAnnotation) => {
     // In click drawing mode, clicks are for drawing only, except on an editor
     if (isClickDrawing() && !editedAnnotation) {
-      if (!selection.isEmpty() && !isMultiSelectClick(event, options.multiSelect()))
+      if (!selection.isEmpty() && getNextSelection(undefined, event))
         selection.userSelect([], event);
 
       return;
@@ -126,9 +131,9 @@ export const attachPointerEvents = <E>(
     // May differ from `clicked`, which isn't necessarily selectable
     const target = hitTest(point, true) ?? editedAnnotation;
 
-    const next = updateSelection(target?.id, event, selection.selected, options.multiSelect());
+    const next = getNextSelection(target?.id, event);
 
-    // Modifier-click on empty space, or nothing to clear
+    // Selection should stay as it is, or nothing to clear
     if (next === undefined || (!target && selection.isEmpty())) return;
 
     // Already being edited

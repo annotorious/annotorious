@@ -1,10 +1,12 @@
 import { useState, type FormEvent } from 'react';
 import { Trash2 } from 'lucide-react';
-import type { PopupProps } from '../../src';
-import type { ImageAnnotation } from '../../src/openseadragon';
+import { useAnnotator, type PopupProps } from '../../src';
+import type { ImageAnnotation, OpenSeadragonAnnotator } from '../../src/openseadragon';
 
 export const AnnotationPopup = (props: PopupProps<ImageAnnotation>) => {
   const { bodies } = props.annotation;
+
+  const anno = useAnnotator<OpenSeadragonAnnotator>();
 
   const [value, setValue] = useState('');
 
@@ -46,6 +48,14 @@ export const AnnotationPopup = (props: PopupProps<ImageAnnotation>) => {
           aria-label="Add a body"
           onChange={event => setValue(event.target.value)} />
       </form>
+
+      {/* With `modalSelect`, clicking elsewhere does not close the popup */}
+      <button
+        className="popup-ok"
+        type="button"
+        onClick={() => anno?.cancelSelected()}>
+        OK
+      </button>
     </div>
   );
 }

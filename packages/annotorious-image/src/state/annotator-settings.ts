@@ -110,6 +110,7 @@ export const buildAnnotatorSettings = ({
     user: () => values.get().user,
     visible: () => values.get().visible,
     setFilter: (filter: AnnotationFilter<Shape> | undefined) => update({ filter }),
+    setModalSelect: (modalSelect: boolean) => update({ modalSelect }),
     setStyle: (style: DrawingStyleExpression<RuntimeImageAnnotation> | undefined) => update({ style }),
     setUser: (user: User) => update({ user }),
     setVisible: (visible: boolean) => update({ visible })

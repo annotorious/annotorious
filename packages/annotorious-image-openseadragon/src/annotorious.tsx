@@ -27,6 +27,7 @@ import {
   DEFAULT_DRAWING_TOOL,
   fillDefaults,
   isImageAnnotation,
+  isModalLocked,
   isTouch,
   resolveDrawingMode,
   type AnnotoriousImageOpts,
@@ -96,6 +97,7 @@ export const createOpenSeadragonAnnotator = <
     draftPromotion: opts.draftPromotion,
     drawingEnabled: opts.drawingEnabled,
     drawingMode: opts.drawingMode,
+    modalSelect: opts.modalSelect,
     multiSelect: opts.multiSelect,
     style: opts.style as DrawingStyleExpression<RuntimeImageAnnotation> | undefined
   });
@@ -171,6 +173,7 @@ export const createOpenSeadragonAnnotator = <
     drawingMode: getDrawingMode,
     // Hidden annotations don't respond to the pointer
     getFilter: () => isVisible ? settings.filter() : () => false,
+    modalSelect: settings.modalSelect,
     multiSelect: settings.multiSelect,
     onClickAnnotation: (annotation, event) => lifecycle.emit('clickAnnotation', annotation, event)
   });
@@ -205,21 +208,26 @@ export const createOpenSeadragonAnnotator = <
     updateMouseNavigation();
   });
 
-  // Show a pointer cursor over annotations, except while drawing. The class goes on
-  // `viewer.canvas` because the host app owns (and may re-render) `viewer.element`.
+  const isSelectionLocked = () => isModalLocked(state.selection.selected, settings.modalSelect());
+
+  // Show a pointer cursor over annotations, except while drawing, or when a modal 
+  // selection blocks clicks. The class goes on `viewer.canvas` because the host app 
+  // owns (and may re-render) `viewer.element`.
   const updateHoverClass = () => viewer.canvas.classList.toggle('a9s-hover',
-    isVisible && !settings.drawing.current.enabled && state.hover.current !== null);
+    isVisible && !settings.drawing.current.enabled && !isSelectionLocked() && state.hover.current !== null);
 
   const unsubscribeHover = state.hover.subscribe(updateHoverClass);
+
+  const unsubscribeHoverSelection = state.selection.subscribe(updateHoverClass);
 
   const keyboardEvents = attachKeyboardEvents(viewer.element, undoStack, {
     undoRedoKeys: opts.undoRedoKeys,
     // The viewer usually has the focus, not the tool: tools can't handle Escape on their own
     onEscape: () => {
-      if (!state.selection.isEmpty())
-        state.selection.clear();
-      else
+      if (state.selection.isEmpty())
         cancelDrawing();
+      else if (!isSelectionLocked())
+        state.selection.clear();
     }
   });
 
@@ -296,6 +304,11 @@ export const createOpenSeadragonAnnotator = <
     deckOverlay.setFilter();
   }
 
+  const setModalSelect = (enabled: boolean) => {
+    settings.setModalSelect(enabled);
+    updateHoverClass();
+  }
+
   const setStyle = (style: DrawingStyleExpression<I> | undefined) => {
     settings.setStyle(style as DrawingStyleExpression<RuntimeImageAnnotation> | undefined);
     deckOverlay.setStyle();
@@ -335,6 +348,7 @@ export const createOpenSeadragonAnnotator = <
 
     unsubscribeNavigation();
     unsubscribeHover();
+    unsubscribeHoverSelection();
 
     viewer.setMouseNavEnabled(true);
     
@@ -363,6 +377,7 @@ export const createOpenSeadragonAnnotator = <
     setDrawingMode,
     setDrawingTool,
     setFilter,
+    setModalSelect,
     setStyle,
     setUser,
     setVisible,

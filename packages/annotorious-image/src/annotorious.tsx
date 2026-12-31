@@ -24,6 +24,7 @@ import {
   createToolRegistry,
   DEFAULT_DRAWING_TOOL,
   fillDefaults,
+  isModalLocked,
   type AnnotoriousImageOpts,
   type DrawingMode,
   type DrawingTool,
@@ -113,8 +114,7 @@ export const createImageAnnotator = <
     undoRedoKeys: opts.undoRedoKeys,
     onEscape: () => {
       if (!state.selection.isEmpty()) {
-        // In modal mode, only the host application can deselect
-        if (!settings.modalSelect())
+        if (!isModalLocked(state.selection.selected, settings.modalSelect()))
           state.selection.clear();
       } else {
         settings.drawing.cancel();
@@ -168,6 +168,8 @@ export const createImageAnnotator = <
   const setFilter = (filter: AnnotationFilter<G, U> | undefined) =>
     settings.setFilter(filter as AnnotationFilter<Shape> | undefined);
 
+  const setModalSelect = (enabled: boolean) => settings.setModalSelect(enabled);
+
   const setStyle = (style: DrawingStyleExpression<I> | undefined) =>
     settings.setStyle(style as DrawingStyleExpression<RuntimeImageAnnotation> | undefined);
 
@@ -214,6 +216,7 @@ export const createImageAnnotator = <
     setDrawingMode,
     setDrawingTool,
     setFilter,
+    setModalSelect,
     setStyle,
     setUser,
     setVisible,

@@ -18,6 +18,8 @@ interface AnnotatorSettingsOptions {
 
   drawingMode: DrawingMode;
 
+  modalSelect?: boolean | undefined;
+
   multiSelect?: boolean | undefined;
 
   style: DrawingStyleExpression<RuntimeImageAnnotation> | undefined;
@@ -40,6 +42,8 @@ export interface AnnotatorSettings {
     
   };
 
+  modalSelect: boolean;
+
   multiSelect: boolean;
 
   style: DrawingStyleExpression<RuntimeImageAnnotation> | undefined;
@@ -56,6 +60,7 @@ export const buildAnnotatorSettings = ({
   draftPromotion,
   drawingEnabled,
   drawingMode: initialDrawingMode,
+  modalSelect = false,
   multiSelect = false,
   style: initialStyle
 }: AnnotatorSettingsOptions) => {
@@ -67,6 +72,7 @@ export const buildAnnotatorSettings = ({
       tool: DEFAULT_DRAWING_TOOL,
       cancelVersion: 0
     },
+    modalSelect,
     multiSelect,
     style: initialStyle,
     filter: undefined,
@@ -88,10 +94,14 @@ export const buildAnnotatorSettings = ({
       setMode: (mode: DrawingMode) => updateDrawing({ mode }),
       setTool: (tool: DrawingTool) => updateDrawing({ tool })
     },
+    modalSelect: () => values.get().modalSelect,
     multiSelect: () => values.get().multiSelect,
     style: () => values.get().style,
     filter: () => values.get().filter,
     user: () => values.get().user,
+    setModalSelect: (modalSelect: boolean) => {
+      values.set({ ...values.get(), modalSelect });
+    },
     setStyle: (style: DrawingStyleExpression<RuntimeImageAnnotation> | undefined) => {
       values.set({ ...values.get(), style });
     },

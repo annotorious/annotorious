@@ -60,6 +60,11 @@ viewer.addHandler('open', () => {
   including programmatic selections, are highlighted inside one viewer-space
   union box across registered images. Individual editors return when only one
   annotation remains selected. Multi-selection is disabled by default.
+- Set `modalSelect: true`, or call `setModalSelect(true)`, to build modal popups: clicks
+  and Escape don't deselect a single selected annotation. Only the host application can,
+  through the API (e.g. `cancelSelected()`). `clickAnnotation` events still fire. With
+  `multiSelect`, users can still add annotations with a modifier key. A multi-selection
+  works as usual, so that a plain click replaces or clears it. Disabled by default.
 - When the viewer has keyboard focus, use Ctrl+Z/Ctrl+Y (Cmd+Z/Cmd+Shift+Z on
   macOS) to undo/redo. Set `undoRedoKeys: false` to disable these shortcuts.
   Undo/redo shortcuts are ignored in editable fields. Escape clears the selection or, if nothing is

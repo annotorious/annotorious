@@ -26,6 +26,7 @@ beforeEach(() => {
     setDrawingMode: vi.fn(),
     setDrawingTool: vi.fn(),
     setFilter: vi.fn(),
+    setModalSelect: vi.fn(),
     setStyle: vi.fn(),
     setUser: vi.fn(),
     setUserSelectAction: vi.fn(base.setUserSelectAction),
@@ -83,7 +84,7 @@ describe('<OpenSeadragonAnnotationLayer>', () => {
       <Annotorious>
         <OpenSeadragonViewer viewer={viewer}>
           <OpenSeadragonAnnotationLayer 
-            {...(isAnnotating ? { drawingEnabled: true, drawingMode: 'drag', userSelectAction: UserSelectAction.NONE } : {})} />
+            {...(isAnnotating ? { drawingEnabled: true, drawingMode: 'drag', modalSelect: true, userSelectAction: UserSelectAction.NONE } : {})} />
         </OpenSeadragonViewer>
       </Annotorious>
     );
@@ -91,11 +92,13 @@ describe('<OpenSeadragonAnnotationLayer>', () => {
     const { rerender } = render(ui(true));
     expect(annotator.setDrawingEnabled).toHaveBeenLastCalledWith(true);
     expect(annotator.setDrawingMode).toHaveBeenLastCalledWith('drag');
+    expect(annotator.setModalSelect).toHaveBeenLastCalledWith(true);
     expect(annotator.setUserSelectAction).toHaveBeenLastCalledWith(UserSelectAction.NONE);
 
     rerender(ui(false));
     expect(annotator.setDrawingEnabled).toHaveBeenLastCalledWith(false);
     expect(annotator.setDrawingMode).toHaveBeenLastCalledWith('click');
+    expect(annotator.setModalSelect).toHaveBeenLastCalledWith(false);
     expect(annotator.setUserSelectAction).toHaveBeenLastCalledWith(UserSelectAction.EDIT);
 
     expect(createOpenSeadragonAnnotator).toHaveBeenCalledTimes(1);

@@ -58,6 +58,7 @@ export const App = () => {
             <OpenSeadragonAnnotationLayer
               drawingEnabled={drawingEnabled}
               drawingMode="click"
+              modalSelect
               multiSelect
               style={BASE_STYLE}
               tool={tool} />

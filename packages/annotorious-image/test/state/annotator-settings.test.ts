@@ -37,14 +37,16 @@ describe('annotator settings', () => {
     const user = { id: 'alice' };
 
     settings.setFilter(filter);
+    settings.setModalSelect(true);
     settings.setStyle(style);
     settings.setUser(user);
     settings.setVisible(false);
 
     expect(settings.filter()).toBe(filter);
+    expect(settings.modalSelect()).toBe(true);
     expect(settings.style()).toBe(style);
     expect(settings.user()).toBe(user);
     expect(settings.visible()).toBe(false);
-    expect(listener).toHaveBeenCalledTimes(8);
+    expect(listener).toHaveBeenCalledTimes(9);
   });
 });
