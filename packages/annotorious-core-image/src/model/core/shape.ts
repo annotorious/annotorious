@@ -23,6 +23,19 @@ export interface Geometry {
 
 }
 
+/** Common to all shapes **/
+export interface BaseShape {
+
+  /**
+   * Optional: a label for how this shape would like to be edited, e.g. 'line'.
+   * Shape editors can claim it through their match function. If none does, the
+   * shape gets the regular editor for its `type`. Editors should keep this field
+   * when they change a shape.
+   */
+  editAs?: string;
+
+}
+
 export type Shape = 
   | Ellipse 
   | MultiPolygon

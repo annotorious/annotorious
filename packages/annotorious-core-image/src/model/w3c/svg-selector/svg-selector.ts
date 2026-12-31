@@ -108,6 +108,7 @@ const parseSVGLine = (value: string): Polyline => {
 
   return {
     type: 'POLYLINE',
+    editAs: 'line',
     geometry: {
       points: [
         { type: 'CORNER', point: [x1, y1] },
@@ -269,6 +270,14 @@ const serializeMultiPolygon = (geom: MultiPolygonGeometry) => {
   return `<g>${paths.join('')}</g>`
 } 
 
+// Returns the start and end point if the shape is marked as a line, and (still) is one
+const getLinePoints = ({ editAs, geometry }: Polyline): [[number, number], [number, number]] | undefined => {
+  const [start, end, ...others] = geometry.points;
+  if (editAs !== 'line' || geometry.closed || !start || !end || others.length > 0) return;
+
+  return start.type === 'CORNER' && end.type === 'CORNER' ? [start.point, end.point] : undefined;
+}
+
 export const serializeSVGSelector = (shape: Shape, miradorSafeSerialization: boolean = false): SVGSelector => {
   let value: string | undefined;
 
@@ -314,8 +323,16 @@ export const serializeSVGSelector = (shape: Shape, miradorSafeSerialization: boo
       break;
     }
     case 'POLYLINE': {
-      const d = computeSVGPath(shape.geometry as PolylineGeometry);
-      value = `<svg><path d="${d}" /></svg>`;
+      // Mirador only supports <path>, not <line>
+      const line = miradorSafeSerialization ? undefined : getLinePoints(shape);
+
+      if (line) {
+        const [[x1, y1], [x2, y2]] = line;
+        value = `<svg><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" /></svg>`;
+      } else {
+        const d = computeSVGPath(shape.geometry as PolylineGeometry);
+        value = `<svg><path d="${d}" /></svg>`;
+      }
     }
   }
 

@@ -1,4 +1,4 @@
-import type { Geometry } from '../shape';
+import type { BaseShape, Geometry } from '../shape';
 
 export interface RectangleGeometry extends Geometry {
 
@@ -15,7 +15,7 @@ export interface RectangleGeometry extends Geometry {
 
 }
 
-export interface Rectangle {
+export interface Rectangle extends BaseShape {
 
   type: 'RECTANGLE';
 

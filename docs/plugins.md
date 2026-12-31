@@ -77,17 +77,31 @@ anno.setDrawingTool('ellipse');
 
 #### Choosing an editor by annotation
 
-The first argument of `registerShapeEditor` is either a shape type, or a function that decides whether the editor applies to an annotation. Use a function if your editor supports only some shapes of a type. For example, this adds a dedicated editor for simple lines with two points, next to a general `POLYLINE` editor:
+The first argument of `registerShapeEditor` is either a shape type, or a function that decides whether the editor applies to an annotation. Use a function if your editor supports only some shapes of a type. For example, this adds a dedicated editor for lines, next to a general `POLYLINE` editor:
 
 ```ts
 anno.registerShapeEditor('POLYLINE', PathEditor);
 
 anno.registerShapeEditor(
   ({ target: { selector } }) =>
-    selector.type === 'POLYLINE' && selector.geometry.points.length === 2,
+    selector.type === 'POLYLINE' &&
+    selector.editAs === 'line' &&
+    selector.geometry.points.length === 2,
   LineEditor
 );
 ```
+
+Sometimes, the geometry alone doesn't tell which editor is the right one. A polyline with two points could be a simple line, or a path that the user wants to extend later. That's what the optional `editAs` field is for. Your drawing tool can set it on the shapes it creates, next to `type`, and your match function can check for it:
+
+```ts
+props.onComplete({ type: 'POLYLINE', editAs: 'line', geometry });
+```
+
+- `editAs` is a preference, not a rule. You can use any label. If no editor claims it, the shape gets the regular editor for its type.
+- Editors should keep the field when they change a shape, e.g. `{ ...shape, geometry }`.
+- `W3CImageFormat` doesn't export `editAs`. Lines are the exception: straight polylines with two points and `editAs: 'line'` are stored as SVG `<line>`, and get the field back when loaded.
+
+How editors are chosen:
 
 - **The latest match wins**, whether it was registered with a shape type or a function. Register general editors before specific ones: in reverse order, `PathEditor` would be used for all polylines. The built-in editors count as registered first.
 - Removing an editor restores the one that matches next. If there is none, the annotation can't be edited, and renders normally.

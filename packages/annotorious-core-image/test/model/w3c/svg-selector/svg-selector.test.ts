@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { parseSVGSelector, serializeSVGSelector } from '../../../../src/model/w3c/svg-selector';
 import { parseSVGXML, sanitize } from '../../../../src/model/w3c/svg-selector/svg-utils';
-import type { Ellipse, Polygon, Polyline, Rectangle } from '../../../../src/model/core';
+import type { Ellipse, Polygon, Polyline, PolylinePoint, Rectangle } from '../../../../src/model/core';
 
 describe('SVG selector', () => {
   it.each(['document', 'element'] as const)('sanitizes the root and descendants of an SVG %s', input => {
@@ -75,6 +75,7 @@ describe('SVG selector', () => {
     expect(parseSVGSelector('<svg xmlns="http://www.w3.org/2000/svg">\n<ellipse cx="20" cy="30" rx="10" ry="5"/>\n</svg>')).toEqual(ellipse);
     expect(parseSVGSelector('<svg><line x1="10" y1="20" x2="30" y2="40"/></svg>')).toEqual({
       type: 'POLYLINE',
+      editAs: 'line',
       geometry: {
         points: [{ type: 'CORNER', point: [10, 20] }, { type: 'CORNER', point: [30, 40] }],
         bounds: { minX: 10, minY: 20, maxX: 30, maxY: 40 }
@@ -95,6 +96,43 @@ describe('SVG selector', () => {
       }
     };
     expect(parseSVGSelector(serializeSVGSelector(polyline))).toEqual(polyline);
+  });
+
+  describe('lines', () => {
+    const start: PolylinePoint = { type: 'CORNER', point: [10, 20] };
+    const end: PolylinePoint = { type: 'CORNER', point: [30, 40] };
+    const bounds = { minX: 10, minY: 20, maxX: 30, maxY: 40 };
+
+    const line: Polyline = { type: 'POLYLINE', editAs: 'line', geometry: { points: [start, end], bounds } };
+
+    it('round-trips a line', () => {
+      const selector = serializeSVGSelector(line);
+      expect(selector.value).toBe('<svg><line x1="10" y1="20" x2="30" y2="40" /></svg>');
+      expect(parseSVGSelector(selector)).toEqual(line);
+    });
+
+    it('keeps a path with two points a path', () => {
+      const { editAs: _, ...path } = line;
+      const selector = serializeSVGSelector(path);
+      expect(selector.value).toBe('<svg><path d="M 10 20 L 30 40" /></svg>');
+      expect(parseSVGSelector(selector)).not.toHaveProperty('editAs');
+    });
+
+    it.each<[string, Partial<Polyline['geometry']>]>([
+      ['more points', { points: [start, end, { type: 'CORNER', point: [10, 40] }] }],
+      ['a curve', { points: [start, { type: 'CURVE', point: [30, 40], inHandle: [30, 20] }] }],
+      ['a closed shape', { closed: true }]
+    ])('does not lose %s, even if the shape is marked as a line', (_, geometry) => {
+      const shape: Polyline = { ...line, geometry: { ...line.geometry, ...geometry } };
+      const { editAs: __, ...unmarked } = shape;
+
+      expect(serializeSVGSelector(shape).value).toContain('<path ');
+      expect(serializeSVGSelector(shape)).toEqual(serializeSVGSelector(unmarked));
+    });
+
+    it('serializes lines as paths for Mirador', () => {
+      expect(serializeSVGSelector(line, true).value).toBe('<svg><path d="M 10 20 L 30 40" /></svg>');
+    });
   });
 
   it('parses a path with a hole as a multipolygon', () => {
