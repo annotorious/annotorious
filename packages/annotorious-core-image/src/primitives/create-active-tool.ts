@@ -1,7 +1,6 @@
-import { createMemo, type Accessor } from 'solid-js';
+import { createMemo, createSignal, onCleanup, type Accessor } from 'solid-js';
 import { resolveDrawingMode } from '../components';
 import type { DrawingMode, DrawingTool, RegisteredTool, ToolRegistry } from '../components';
-import { createRegistrySignal } from './create-registry-signal';
 
 export interface DrawingSettings {
 
@@ -36,10 +35,16 @@ export const createActiveTool = (
   drawing: DrawingSettings,
   toolRegistry: ToolRegistry
 ): Accessor<ActiveTool | undefined> => {
-  const getTool = createRegistrySignal(toolRegistry);
+  // Changes when a tool is registered or removed
+  const [registryVersion, setRegistryVersion] = createSignal(0, { ownedWrite: true });
+
+  onCleanup(toolRegistry.subscribe(() => setRegistryVersion(version => version + 1)));
 
   // Memoized separately, so that registering other tools doesn't interrupt a drawing
-  const selectedTool = createMemo(() => getTool(drawing.tool()));
+  const selectedTool = createMemo(() => {
+    registryVersion();
+    return toolRegistry.get(drawing.tool());
+  });
 
   return createMemo(() => {
     const tool = drawing.enabled() ? selectedTool() : undefined;

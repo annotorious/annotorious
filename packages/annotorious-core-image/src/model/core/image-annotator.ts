@@ -1,14 +1,14 @@
 import type { Component } from 'solid-js';
 import type { Annotator } from '@annotorious/core';
 import type { ImageAnnotation, RuntimeImageAnnotation } from './image-annotation';
-import type { ShapeType } from './shape';
 import type {
   DrawingMode,
   DrawingTool,
   DrawingToolConfigOptions,
   DrawingToolProps,
   EditorConfigOptions,
-  EditorImplementationProps
+  EditorImplementationProps,
+  EditorMatchExpression
 } from '../../components';
 
 export interface ImageAnnotator<
@@ -38,12 +38,20 @@ export interface ImageAnnotator<
   ): () => void;
 
   /**
-   * Registers the editor for a shape type for this annotator, and returns a
-   * function that removes it again. Registering an editor for a shape type that
-   * already has one replaces it, until the new one is removed.
+   * Registers a shape editor for this annotator, and returns a function that
+   * removes it again.
+   *
+   * The first argument is either a shape type, or a function that decides whether
+   * the editor applies to that annotation. If more than one editor matches, the one
+   * registered last wins. Therefore, register general editors before specific ones.
+   * Removing an editor restores the one that matches next, if any.
+   *
+   * An annotation keeps its editor while it is selected, even if an edit changes
+   * the result of the match function. The editor is only looked up again if the
+   * shape type changes, the editor is removed, or a new matching one is registered.
    */
   registerShapeEditor(
-    shapeType: ShapeType,
+    match: EditorMatchExpression,
     component: Component<EditorImplementationProps>,
     opts?: EditorConfigOptions
   ): () => void;

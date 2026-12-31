@@ -8,9 +8,9 @@ import { AnnotationShape, DraftShape } from './shapes';
 import { buildPointerTransform } from './annotation-overlay-utils';
 import { SelectionLayer } from './selection-layer';
 import {
+  createActiveEditors,
   createActiveTool,
   createAnnotations,
-  createEditors,
   EditorMount,
   isImageAnnotation,
   isImageAnnotationTarget,
@@ -61,7 +61,7 @@ export const AnnotationOverlay = <E,>(props: AnnotationOverlayProps<E>) => {
   // The draft the tool is currently drawing
   const [activeDraft, setActiveDraft] = createSignal<string | undefined>(undefined, { ownedWrite: true });
 
-  const editable = createEditors(props.store, props.state, props.editorRegistry);
+  const editable = createActiveEditors(props.store, props.state, props.editorRegistry);
 
   const activeTool = createActiveTool(settings.drawing, props.toolRegistry);
 

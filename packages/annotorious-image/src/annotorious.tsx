@@ -138,8 +138,8 @@ export const createImageAnnotator = <
   const registerDrawingTool: ImageAnnotator['registerDrawingTool'] = (name, component, opts) =>
     toolRegistry.register(name, { component, opts });
 
-  const registerShapeEditor: ImageAnnotator['registerShapeEditor'] = (shapeType, component, opts) =>
-    editorRegistry.register(shapeType, { component, opts });
+  const registerShapeEditor: ImageAnnotator['registerShapeEditor'] = (match, component, opts) =>
+    editorRegistry.register(match, { component, opts });
 
   const setDrawingEnabled = (enabled: boolean) => {
     settings.drawing.setEnabled(enabled);
