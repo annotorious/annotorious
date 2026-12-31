@@ -1,7 +1,7 @@
 import type OpenSeadragon from 'openseadragon';
 import { Matrix4 } from '@math.gl/core/matrix';
 import { createAnnotationStateStore, type AnnotationFilter, type DrawingStyleExpression, type RuntimeDraftAnnotation } from '@annotorious/core';
-import { createEditorRegistry, createEditors, createImageAnnotationStore, type RuntimeImageAnnotation, type Shape } from '@annotorious/core-image';
+import { createEditorRegistry, createActiveEditors, createImageAnnotationStore, type RuntimeImageAnnotation, type Shape } from '@annotorious/core-image';
 import { createRoot, flush } from 'solid-js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createDeckOverlay } from '../../../src/overlays/render/deck-overlay';
@@ -304,7 +304,7 @@ describe('DeckGL and shape editors', () => {
     });
 
     // The edit layer's view of the same state
-    const editors = createRoot(() => createEditors(store, state, editorRegistry));
+    const editors = createRoot(() => createActiveEditors(store, state, editorRegistry));
 
     store.addAnnotation({
       id: 'a', bodies: [], target: { annotationId: 'a', source: 'image', selector: polyline(2) }

@@ -1,6 +1,6 @@
 import type OpenSeadragon from 'openseadragon';
 import { evalStyle } from '@annotorious/core';
-import { createActiveEditors, isImageAnnotationTarget } from '@annotorious/core-image';
+import { buildActiveEditors, isImageAnnotationTarget } from '@annotorious/core-image';
 import type { AnnotationIndexes, ImageRegistry } from '../../state';
 import { getImageToViewportTransform, getViewportOrientationMatrix } from '../../utils';
 import { OrientedOrthographicView } from './oriented-orthographic-view';
@@ -74,7 +74,7 @@ export const createDeckOverlay = <E>(
 
   // Annotations with an editor are rendered by the editor. Must be created before this
   // overlay subscribes to the same sources below, so that it is up to date by then.
-  const activeEditors = createActiveEditors(store, state, editorRegistry);
+  const activeEditors = buildActiveEditors(store, state, editorRegistry);
 
   let hoveredId: string | undefined;
   let hovered: HoveredAnnotation | undefined;

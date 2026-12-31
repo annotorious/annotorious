@@ -24,7 +24,7 @@ export interface AnnotationEditorEntry {
  * layer and the Deck.GL overlay in OpenSeadragon) see the same sequence of changes,
  * and always agree on the editors.
  */
-export const createActiveEditors = <E>(
+export const buildActiveEditors = <E>(
   store: ImageAnnotationStore<RuntimeImageAnnotation, RuntimeDraftAnnotation>,
   state: Pick<AnnotationStateStore<RuntimeImageAnnotation, E>, 'selection'>,
   editorRegistry: EditorRegistry,
