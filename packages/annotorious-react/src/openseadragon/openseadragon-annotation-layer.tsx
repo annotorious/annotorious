@@ -90,7 +90,7 @@ export const OpenSeadragonAnnotationLayer = <I extends ImageAnnotation = ImageAn
 
   useAnnotatorEvents(annotator, props);
 
-  const { drawingEnabled, drawingMode, filter, style, tool, user, userSelectAction, visible } = props;
+  const { drawingEnabled, drawingMode, filter, modalSelect, style, tool, user, userSelectAction, visible } = props;
 
   useEffect(() => {
     annotator?.setDrawingEnabled(drawingEnabled ?? false);
@@ -103,6 +103,10 @@ export const OpenSeadragonAnnotationLayer = <I extends ImageAnnotation = ImageAn
   useEffect(() => {
     annotator?.setFilter(filter);
   }, [annotator, filter]);
+
+  useEffect(() => {
+    annotator?.setModalSelect(modalSelect ?? false);
+  }, [annotator, modalSelect]);
 
   useEffect(() => {
     annotator?.setStyle(style as DrawingStyleExpression<RuntimeImageAnnotation> | undefined);

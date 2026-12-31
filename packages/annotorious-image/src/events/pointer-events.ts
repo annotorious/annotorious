@@ -1,5 +1,5 @@
 import { UserSelectAction } from '@annotorious/core';
-import { isMultiSelectClick, updateSelection } from '@annotorious/core-image';
+import { updateSelection } from '@annotorious/core-image';
 import type { 
   AnnotationFilter, 
   AnnotationStateStore, 
@@ -73,8 +73,8 @@ export const createLayerPointerHandlers = <E>(
   const isClickDrawing = () =>
     options.drawingEnabled() && options.drawingMode() === 'click';
 
-  const isModalLocked = () =>
-    options.modalSelect() && !selection.isEmpty();
+  const getNextSelection = (id: string | undefined, event: PointerEvent) =>
+    updateSelection(id, event, selection.selected, options.multiSelect(), options.modalSelect());
 
   /** Smallest annotation at the pointer, optionally only selectable ones **/
   const hitTest = (event: PointerEvent, selectable = false) => {
@@ -96,7 +96,8 @@ export const createLayerPointerHandlers = <E>(
   const onClick = (event: PointerEvent, editedAnnotation?: RuntimeImageAnnotation) => {
     // In click drawing mode, clicks are for drawing only, except on an editor
     if (isClickDrawing() && !editedAnnotation) {
-      if (!selection.isEmpty() && !isModalLocked() && !isMultiSelectClick(event, options.multiSelect()))
+      // Clear, unless the selection should stay as it is (modifier key, or modal lock)
+      if (!selection.isEmpty() && getNextSelection(undefined, event) !== undefined)
         selection.userSelect([], event);
 
       return;
@@ -107,14 +108,12 @@ export const createLayerPointerHandlers = <E>(
     if (clicked)
       options.onClickAnnotation(clicked, event);
 
-    if (isModalLocked()) return;
-
     // May differ from `clicked`, which isn't necessarily selectable
     const target = hitTest(event, true) ?? editedAnnotation;
 
-    const next = updateSelection(target?.id, event, selection.selected, options.multiSelect());
+    const next = getNextSelection(target?.id, event);
 
-    // Modifier-click on empty space, or nothing to clear
+    // Selection should stay as it is, or nothing to clear
     if (next === undefined || (!target && selection.isEmpty())) return;
 
     // Already being edited

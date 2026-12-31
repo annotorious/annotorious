@@ -450,6 +450,32 @@ describe('createImageAnnotator', () => {
       expect(anno.getSelected()).toHaveLength(0);
     });
 
+    it('toggles modal mode at runtime, without changing the selection', () => {
+      const { anno, click, key } = setup();
+
+      anno.setAnnotations([A, C]);
+      flush();
+
+      const selected = () => anno.getSelected().map(a => a.id);
+
+      click([120, 110]);
+      anno.setModalSelect(true);
+      expect(selected()).toEqual(['a']);
+
+      click([450, 300]);
+      key('Escape');
+      expect(selected()).toEqual(['a']);
+
+      anno.setModalSelect(false);
+      expect(selected()).toEqual(['a']);
+
+      click([450, 300]);
+      expect(selected()).toEqual(['c']);
+
+      key('Escape');
+      expect(selected()).toEqual([]);
+    });
+
     it('selects another annotation through the editor', () => {
       const { anno, editors, pointer } = setup();
 
@@ -508,6 +534,37 @@ describe('createImageAnnotator', () => {
 
         drag([300, 20], [360, 60]);
         expect(anno.getAnnotations()).toHaveLength(2);
+      });
+
+      it('in modal mode, can extend a single selection, and clear a multi-selection', () => {
+        const { anno, click, key } = setup({ modalSelect: true, multiSelect: true });
+
+        anno.setAnnotations([A, C]);
+        flush();
+
+        const selected = () => anno.getSelected().map(a => a.id);
+        const shiftKey = { shiftKey: true };
+
+        click([120, 110]);
+        click([450, 300]);
+        expect(selected()).toEqual(['a']);
+
+        click([450, 300], shiftKey);
+        expect(selected()).toEqual(['a', 'c']);
+
+        // Back to a single annotation, which is locked again
+        click([450, 300], shiftKey);
+        click([600, 50]);
+        key('Escape');
+        expect(selected()).toEqual(['a']);
+
+        click([450, 300], shiftKey);
+        click([600, 50]);
+        expect(selected()).toEqual([]);
+
+        anno.setSelected(['a', 'c']);
+        key('Escape');
+        expect(selected()).toEqual([]);
       });
 
       it('replaces the selection without a modifier key', () => {

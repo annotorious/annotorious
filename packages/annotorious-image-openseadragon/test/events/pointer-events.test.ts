@@ -72,7 +72,7 @@ describe('OpenSeadragon pointer handling', () => {
   const fire = (name: string, event: unknown) =>
     handlers.get(name)?.forEach(handler => handler(event as never));
 
-  const setup = (drawingEnabled: boolean, drawingMode: 'click' | 'drag', multiSelect = false) => {
+  const setup = (drawingEnabled: boolean, drawingMode: 'click' | 'drag', multiSelect = false, modalSelect = false) => {
     const annotation = {
       id: 'annotation-1',
       target: { source: 'image-1', selector: {} }
@@ -99,6 +99,7 @@ describe('OpenSeadragon pointer handling', () => {
       drawingEnabled: () => drawingEnabled,
       drawingMode: () => drawingMode,
       getFilter: () => undefined,
+      modalSelect: () => modalSelect,
       multiSelect: () => multiSelect,
       onClickAnnotation
     });
@@ -177,6 +178,59 @@ describe('OpenSeadragon pointer handling', () => {
     selection.userSelect.mockClear();
     click('annotation-1');
     expect(selection.userSelect).not.toHaveBeenCalled();
+  });
+
+  describe('with modal select', () => {
+
+    it('selects if there is no selection', () => {
+      setup(false, 'drag', false, true);
+      releaseGesture(point(10, 20), point(10, 20));
+      expect(selection.userSelect).toHaveBeenCalledExactlyOnceWith('annotation-1', expect.anything());
+    });
+
+    it('reports clicks on other annotations, but keeps the selection', () => {
+      const { onClickAnnotation, onClick } = setup(false, 'drag', false, true);
+      selected = true;
+      selection.selected = [{ id: 'other' }];
+
+      releaseGesture(point(10, 20), point(10, 20));
+      releaseGesture(point(10, 20), point(10, 20), { shiftKey: true });
+
+      // Click on the open editor, with a smaller annotation inside
+      onClick({ clientX: 10, clientY: 20 } as PointerEvent, { id: 'other' } as RuntimeImageAnnotation);
+
+      expect(onClickAnnotation).toHaveBeenCalledTimes(3);
+      expect(selection.userSelect).not.toHaveBeenCalled();
+    });
+
+    it.each([[false, 'drag'], [true, 'drag'], [true, 'click']] as const)(
+      'keeps the selection on empty space clicks (drawing enabled: %s, mode: %s)', (drawingEnabled, mode) => {
+        const { registry } = setup(drawingEnabled, mode, false, true);
+        selected = true;
+        selection.selected = [{ id: 'other' }];
+        vi.mocked(registry.getImageAt).mockReturnValue(undefined);
+        releaseGesture(point(10, 20), point(10, 20));
+        expect(selection.userSelect).not.toHaveBeenCalled();
+      });
+
+    it('adds to the selection with a modifier key, if multi-select is enabled', () => {
+      setup(false, 'drag', true, true);
+      selected = true;
+      selection.selected = [{ id: 'other' }];
+      releaseGesture(point(10, 20), point(10, 20), { shiftKey: true });
+      expect(selection.userSelect).toHaveBeenCalledExactlyOnceWith(['other', 'annotation-1'], expect.anything());
+    });
+
+    it.each([[false, 'drag'], [true, 'click']] as const)(
+      'clears a multi-selection on empty space clicks (drawing enabled: %s, mode: %s)', (drawingEnabled, mode) => {
+        const { registry } = setup(drawingEnabled, mode, true, true);
+        selected = true;
+        selection.selected = [{ id: 'a' }, { id: 'b' }];
+        vi.mocked(registry.getImageAt).mockReturnValue(undefined);
+        releaseGesture(point(10, 20), point(10, 20));
+        expect(selection.userSelect).toHaveBeenCalledExactlyOnceWith([], expect.anything());
+      });
+
   });
 
   it('selects annotations when drawing is disabled', () => {

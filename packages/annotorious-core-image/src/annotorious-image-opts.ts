@@ -36,11 +36,16 @@ export interface AnnotoriousImageOpts<I extends Annotation = ImageAnnotation, E 
   initialHistory?: History<RuntimeAnnotation<SelectorOf<I>, UserOf<I>>>;
 
   /**
-   * Modal selection mode **will not change or de-select the current
-   * selection if another annotation or empty space is clicked**. 
+   * Modal selection mode **will not change or de-select the selected
+   * annotation if another annotation or empty space is clicked**. 
    * This means that the user is no longer able to de-select, until a
    * programmatic de-select is triggered by the host app. Use this 
    * mode to build your own modal popups.
+   *
+   * With `multiSelect`, the user can still add annotations with a modifier 
+   * key. While multiple annotations are selected, clicks work as usual.
+   *
+   * @default false
    */
   modalSelect?: boolean;
 

@@ -275,6 +275,16 @@ button:disabled {
   color-scheme: dark;
 }
 
+.popup .popup-ok {
+  width: 100%;
+  margin-top: 8px;
+  background: oklch(37% 0.013 285.805); /** zinc-700 **/
+}
+
+.popup .popup-ok:hover {
+  background: oklch(44.2% 0.017 285.786); /** zinc-600 **/
+}
+
 .tooltip {
   padding: 4px 8px;
   white-space: nowrap;

@@ -99,7 +99,7 @@ Unmounting the layer removes the annotator, but keeps the viewer intact. The vie
 | `filter` | `filter` | |
 | `hideAnnotations` | `visible` | Meaning **inverted**. Defaults to `true` |
 | `initialHistory` | `initialHistory` | Applies on mount only |
-| `modalSelect` | `modalSelect` |  |
+| `modalSelect` | `modalSelect` | With `multiSelect`, users can now add annotations with a modifier key. While multiple annotations are selected, clicks work as usual |
 | `multiSelect` | `multiSelect` |  |
 | `polygonSimplificationTolerance` | – | Removed, see the [main guide](./v3-to-v4.md#polygonsimplificationtolerance-removed-openseadragon) |
 | `style` | `style` | |

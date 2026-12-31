@@ -14,6 +14,7 @@ import {
   EditorMount,
   isImageAnnotation,
   isImageAnnotationTarget,
+  isModalLocked,
   ToolMount,
   type EditorRegistry,
   type ImageAnnotationStore,
@@ -150,7 +151,7 @@ export const AnnotationOverlay = <E,>(props: AnnotationOverlayProps<E>) => {
   // Show a pointer cursor only if a click would select the hovered annotation
   const isHoverSelectable = createMemo(() => {
     const id = annotationState.hovered();
-    if (!id || (settings.modalSelect() && annotationState.selected().length > 0)) return false;
+    if (!id || isModalLocked(annotationState.selected(), settings.modalSelect())) return false;
 
     const annotation = props.store.getAnnotation(id);
     return annotation
