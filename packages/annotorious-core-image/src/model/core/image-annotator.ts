@@ -8,7 +8,7 @@ import type {
   DrawingToolProps,
   EditorConfigOptions,
   EditorImplementationProps,
-  EditorMatch
+  EditorMatchExpression
 } from '../../components';
 
 export interface ImageAnnotator<
@@ -51,7 +51,7 @@ export interface ImageAnnotator<
    * shape type changes, the editor is removed, or a new matching one is registered.
    */
   registerShapeEditor(
-    match: EditorMatch,
+    match: EditorMatchExpression,
     component: Component<EditorImplementationProps>,
     opts?: EditorConfigOptions
   ): () => void;

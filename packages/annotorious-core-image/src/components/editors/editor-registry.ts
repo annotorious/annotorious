@@ -17,17 +17,17 @@ export type RegisteredEditor = {
 }
 
 /** Which annotations an editor applies to: a shape type, or a function that decides **/
-export type EditorMatch = ShapeType | ((annotation: RuntimeImageAnnotation) => boolean);
+export type EditorMatchExpression = ShapeType | ((annotation: RuntimeImageAnnotation) => boolean);
 
 /** Editors are registered with an `EditorMatch`, and looked up by annotation **/
-export type EditorRegistry = Registry<EditorMatch, RegisteredEditor, RuntimeImageAnnotation>;
+export type EditorRegistry = Registry<EditorMatchExpression, RegisteredEditor, RuntimeImageAnnotation>;
 
-const matchesAnnotation = (match: EditorMatch, annotation: RuntimeImageAnnotation) =>
+const matchesAnnotation = (match: EditorMatchExpression, annotation: RuntimeImageAnnotation) =>
   typeof match === 'function' ? match(annotation) : match === annotation.target.selector.type;
 
 /** The shape editors of one annotator, starting with the built-in ones **/
 export const createEditorRegistry = (): EditorRegistry =>
-  createRegistry<EditorMatch, RegisteredEditor, RuntimeImageAnnotation>([
+  createRegistry<EditorMatchExpression, RegisteredEditor, RuntimeImageAnnotation>([
     ['MULTIPOLYGON', { component: MultiPolygonEditor }],
     ['POINT', { component: PointEditor }],
     ['POLYGON', { component: PolygonEditor }],
