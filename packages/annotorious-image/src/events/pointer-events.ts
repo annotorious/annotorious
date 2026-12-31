@@ -96,7 +96,8 @@ export const createLayerPointerHandlers = <E>(
   const onClick = (event: PointerEvent, editedAnnotation?: RuntimeImageAnnotation) => {
     // In click drawing mode, clicks are for drawing only, except on an editor
     if (isClickDrawing() && !editedAnnotation) {
-      if (!selection.isEmpty() && getNextSelection(undefined, event))
+      // Clear, unless the selection should stay as it is (modifier key, or modal lock)
+      if (!selection.isEmpty() && getNextSelection(undefined, event) !== undefined)
         selection.userSelect([], event);
 
       return;
