@@ -1,6 +1,6 @@
 {
   "name": "@annotorious/openseadragon",
-  "version": "4.0.0-preview.2",
+  "version": "4.0.0-preview.3",
   "description": "Annotorious for OpenSeadragon",
   "author": "Rainer Simon",
   "license": "MIT",
@@ -27,11 +27,11 @@
     "prepack": "npm run build"
   },
   "dependencies": {
-    "@annotorious/core": "4.0.0-preview.2",
-    "@annotorious/core-image": "4.0.0-preview.2",
+    "@annotorious/core": "4.0.0-preview.3",
+    "@annotorious/core-image": "4.0.0-preview.3",
     "@deck.gl/core": "^10.0.0",
     "@deck.gl/layers": "^10.0.0",
-    "@math.gl/core": "^5.0.6",
+    "@math.gl/core": "^5.0.7",
     "nanostores": "^1.5.5",
     "openseadragon": "^6.1.1",
     "rbush": "^4.0.1"
@@ -40,7 +40,7 @@
     "@solidjs/vite-plugin": "^3.0.1",
     "@solidjs/web": "^2.0.6",
     "@types/rbush": "^4.0.0",
-    "lucide": "^1.96.0",
+    "lucide": "^1.98.0",
     "solid-js": "^2.0.6",
     "typescript": "^7.1.2",
     "vite": "^8.4.6",
