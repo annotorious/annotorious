@@ -140,18 +140,19 @@ Unless noted otherwise, these apply to both `<ImageAnnotationLayer>` and `<OpenS
 | `adapter` | `adapter` | Applies on mount only |
 | `autoSave` | – | Removed, see the [main guide](./v3-to-v4.md#autosave-removed) |
 | `disableUndoRedoKeys` | `undoRedoKeys` | Meaning **inverted**, see the [main guide](./v3-to-v4.md#disableundoredokeys-replaced-by-undoredokeys). Applies on mount only |
+| – | `draftPromotion` | New, see [Promoting drafts](./v3-to-v4.md#promoting-drafts). Applies on mount only |
 | `drawingEnabled` | `drawingEnabled` | Defaults to `true` for plain images, `false` for OpenSeadragon |
 | `drawingMode` | `drawingMode` | Defaults to `'drag'` for plain images. For OpenSeadragon, to `'click'` (`'drag'` on touch devices) |
 | `filter` | `filter` | |
 | `hideAnnotations` | `visible` | Meaning **inverted**. Defaults to `true`. New for plain images |
 | `initialHistory` | `initialHistory` | Applies on mount only |
 | `modalSelect` | `modalSelect` | With `multiSelect`, users can now add annotations with a modifier key. While multiple annotations are selected, clicks work as usual |
-| `multiSelect` | `multiSelect` |  |
+| `multiSelect` | `multiSelect` | Applies on mount only |
 | `polygonSimplificationTolerance` | – | Removed, see the [main guide](./v3-to-v4.md#polygonsimplificationtolerance-removed-openseadragon) |
 | `style` | `style` | |
 | `theme` | – | Removed, see the [main guide](./v3-to-v4.md#theme-removed) |
 | `tool` | `tool` | |
-| `user` | `user` | New for plain images |
+| `user` | `user` | New for plain images. As in v3, defaults to an anonymous guest, also when you remove the prop |
 | `userSelectAction` | `userSelectAction` | |
 | `onInitError` | `onInitError` | OpenSeadragon only |
 

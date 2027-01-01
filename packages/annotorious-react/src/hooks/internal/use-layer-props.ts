@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { UserSelectAction, type DrawingStyleExpression } from '@annotorious/core';
+import { createAnonymousGuest, UserSelectAction, type DrawingStyleExpression } from '@annotorious/core';
 import type { DrawingMode, ImageAnnotation, ImageAnnotator, RuntimeImageAnnotation } from '@annotorious/core-image';
 import { useAnnotatorEvents } from './use-annotator-event';
 import { useSyncAnnotations } from './use-sync-annotations';
@@ -55,7 +55,8 @@ export const useLayerProps = <I extends ImageAnnotation, E>(
   }, [annotator, tool]);
 
   useEffect(() => {
-    if (annotator && user) annotator.setUser(user);
+    // No user (e.g. after logout): don't attribute changes to the previous user
+    annotator?.setUser(user ?? createAnonymousGuest());
   }, [annotator, user]);
 
   useEffect(() => {

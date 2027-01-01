@@ -42,7 +42,8 @@ export interface AnnotationLayerProps<I extends ImageAnnotation = ImageAnnotatio
 
   tool?: DrawingTool;
 
-  user?: User;
+  /** @default an anonymous guest, with a random ID **/
+  user?: User | undefined;
 
   /** @default true **/
   visible?: boolean;

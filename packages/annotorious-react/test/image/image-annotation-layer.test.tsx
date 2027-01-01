@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, StrictMode, type ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { Annotorious, useAnnotator } from '../../src';
+import { Annotorious, useAnnotator, type User } from '../../src';
 import {
   ImageAnnotationLayer,
   ImagePopup,
@@ -168,6 +168,27 @@ describe('<ImageAnnotationLayer>', () => {
     expect(anno?.isDrawingEnabled()).toBe(true);
     expect(anno?.getDrawingTool()).toBe('rectangle');
     expect(setDrawingMode).toHaveBeenLastCalledWith('drag');
+  });
+
+  it('replaces the user with an anonymous guest if the user prop is removed', () => {
+    const ui = (user?: User) => (
+      <ImageAnnotationLayer user={user}><img alt="" /></ImageAnnotationLayer>
+    );
+
+    const { rerender } = setup(ui({ id: 'me', name: 'Me' }));
+    expect(anno?.getUser()).toEqual({ id: 'me', name: 'Me' });
+
+    rerender(ui());
+    const guest = anno?.getUser();
+    expect(guest).toEqual({ id: expect.any(String) });
+    expect(guest?.id).not.toBe('me');
+
+    // Keeps the same guest on re-render
+    rerender(ui());
+    expect(anno?.getUser()).toBe(guest);
+
+    rerender(ui({ id: 'you' }));
+    expect(anno?.getUser()).toEqual({ id: 'you' });
   });
 
   it('adds the container class names next to its own', () => {
