@@ -18,7 +18,6 @@ export interface OpenSeadragonAnnotationLayerProps<I extends ImageAnnotation = I
    */
   onInitError?(error: unknown): void;
 
-  /** Called with all visible annotations, whenever annotations have come into or gone out of view **/
   onViewportIntersect?: LifecycleEvents<E>['viewportIntersect'];
 
 }
@@ -69,8 +68,7 @@ export const OpenSeadragonAnnotationLayer = <I extends ImageAnnotation = ImageAn
     };
   }, [viewer, latestProps, setAnnotator]);
 
-  // Before useLayerProps, which loads the annotations: the annotator 
-  // doesn't keep events for listeners that are added later.
+  // Before useLayerProps, which loads the annotations
   useAnnotatorEvent<E, 'viewportIntersect'>(annotator, 'viewportIntersect', props.onViewportIntersect);
 
   useLayerProps(annotator, props, DEFAULTS);
