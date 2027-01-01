@@ -1,15 +1,14 @@
 import { UserSelectAction } from '@annotorious/core';
 import { updateSelection } from '@annotorious/core-image';
-import type { 
-  AnnotationFilter, 
-  AnnotationStateStore, 
-  RuntimeDraftAnnotation
+import type {
+  AnnotationFilter,
+  AnnotationStateStore,
+  RuntimeAnnotation
 } from '@annotorious/core';
 import type {
   DrawingMode,
   ImageAnnotationStore,
-  RuntimeImageAnnotation,
-  Shape
+  RuntimeImageAnnotation
 } from '@annotorious/core-image';
 
 /** Max. pointer travel between down and up, in screen pixels, for a click **/
@@ -31,13 +30,13 @@ export interface LayerPointerOptions {
 
   drawingMode(): DrawingMode;
 
-  filter(): AnnotationFilter<Shape> | undefined;
+  filter(): AnnotationFilter | undefined;
 
   modalSelect(): boolean;
 
   multiSelect(): boolean;
 
-  onClickAnnotation(annotation: RuntimeImageAnnotation, event: PointerEvent): void;
+  onClickAnnotation(annotation: RuntimeAnnotation, event: PointerEvent): void;
 
 }
 
@@ -53,8 +52,8 @@ export interface LayerPointerOptions {
  * by the overlay, which calls `onClick` directly.
  */
 export const createLayerPointerHandlers = <E>(
-  store: ImageAnnotationStore<RuntimeImageAnnotation, RuntimeDraftAnnotation>,
-  state: Pick<AnnotationStateStore<RuntimeImageAnnotation, E>, 'hover' | 'selection'>,
+  store: ImageAnnotationStore,
+  state: Pick<AnnotationStateStore<RuntimeAnnotation, E>, 'hover' | 'selection'>,
   options: LayerPointerOptions
 ) => {
   const { hover, selection } = state;
@@ -67,7 +66,7 @@ export const createLayerPointerHandlers = <E>(
 
   const selectionKey = () => selection.selected.map(({ id }) => id).join('\n');
 
-  const isSelectable = (annotation: RuntimeImageAnnotation) =>
+  const isSelectable = (annotation: RuntimeAnnotation) =>
     selection.evalSelectAction(annotation) !== UserSelectAction.NONE;
 
   const isClickDrawing = () =>

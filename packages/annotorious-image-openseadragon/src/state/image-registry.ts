@@ -1,8 +1,8 @@
 import { createSignal } from 'solid-js';
 import type OpenSeadragon from 'openseadragon';
-import type { RuntimeDraftAnnotation, StoreChangeEvent } from '@annotorious/core';
+import type { AnnotationTarget, RuntimeAnnotation, RuntimeDraftAnnotation, StoreChangeEvent } from '@annotorious/core';
 import { isImageAnnotationTarget } from '@annotorious/core-image';
-import type { ImageAnnotationStore, RuntimeImageAnnotation } from '@annotorious/core-image';
+import type { ImageAnnotationStore } from '@annotorious/core-image';
 import { screenToViewportPoint } from '../utils/viewer-utils';
 
 export interface RegisteredImage {
@@ -20,12 +20,13 @@ type RegistryChangeListener = (
   source?: string
 ) => void;
 
-export const isSourceLessDraft = (draft: RuntimeDraftAnnotation) =>
-  isImageAnnotationTarget(draft.target) && draft.target.source === undefined;
+/** Image annotations and drafts without a source are bound to the default image **/
+export const isSourceLess = ({ target }: RuntimeAnnotation | RuntimeDraftAnnotation) =>
+  isImageAnnotationTarget<AnnotationTarget>(target) && target.source === undefined;
 
 export const buildImageRegistry = (
   viewer: OpenSeadragon.Viewer,
-  store: ImageAnnotationStore<RuntimeImageAnnotation, RuntimeDraftAnnotation>
+  store: ImageAnnotationStore
 ) => {
   const bySource = new Map<string, RegisteredImage>();
   const byImage = new Map<OpenSeadragon.TiledImage, string>();
@@ -197,22 +198,18 @@ export const buildImageRegistry = (
     notifyChange('order');
   }
 
-  const trackSourceLessAnnotations = ({ changes }: StoreChangeEvent<RuntimeImageAnnotation, RuntimeDraftAnnotation>) => {
+  const trackSourceLessAnnotations = ({ changes }: StoreChangeEvent<RuntimeAnnotation>) => {
     const { deleted, updated, drafts } = changes;
 
     const removedSourceLess = 
-      deleted.some(annotation => annotation.target.source === undefined) ||
-      updated.some(({ oldValue, newValue }) =>
-        oldValue.target.source === undefined && newValue.target.source !== undefined) ||
-      drafts.canceled.some(isSourceLessDraft) ||
-      drafts.promoted.some(({ draft }) => isSourceLessDraft(draft)) ||
-      drafts.updated?.some(({ oldValue, newValue }) =>
-        isSourceLessDraft(oldValue) && !isSourceLessDraft(newValue));
+      deleted.some(isSourceLess) ||
+      updated.some(({ oldValue, newValue }) => isSourceLess(oldValue) && !isSourceLess(newValue)) ||
+      drafts.canceled.some(isSourceLess) ||
+      drafts.promoted.some(({ draft }) => isSourceLess(draft)) ||
+      drafts.updated?.some(({ oldValue, newValue }) => isSourceLess(oldValue) && !isSourceLess(newValue));
     if (!removedSourceLess) return;
 
-    const hasSourceLessAnnotations = store.getAnnotations().some(annotation => annotation.target.source === undefined);
-    const hasSourceLessDrafts = store.getDrafts().some(isSourceLessDraft);
-    if (!hasSourceLessAnnotations && !hasSourceLessDrafts)
+    if (!store.getAnnotations().some(isSourceLess) && !store.getDrafts().some(isSourceLess))
       defaultImage = undefined;
   }
 

@@ -1,6 +1,6 @@
 import type OpenSeadragon from 'openseadragon';
 import { evalStyle } from '@annotorious/core';
-import { buildActiveEditors, isImageAnnotationTarget } from '@annotorious/core-image';
+import { buildActiveEditors, isImageAnnotation, isImageAnnotationTarget } from '@annotorious/core-image';
 import type { AnnotationIndexes, ImageRegistry } from '../../state';
 import { getImageToViewportTransform, getViewportOrientationMatrix } from '../../utils';
 import { OrientedOrthographicView } from './oriented-orthographic-view';
@@ -14,6 +14,7 @@ import type {
   AnnotationState,
   AnnotationStateStore,
   DrawingStyleExpression,
+  RuntimeAnnotation,
   RuntimeDraftAnnotation,
   Selection,
   StoreChangeEvent
@@ -21,22 +22,21 @@ import type {
 import type {
   EditorRegistry,
   ImageAnnotationStore,
-  RuntimeImageAnnotation,
-  Shape
+  RuntimeImageAnnotation
 } from '@annotorious/core-image';
 
 export interface DeckOverlayOptions {
 
-  style: () => DrawingStyleExpression<RuntimeImageAnnotation> | undefined;
+  style: () => DrawingStyleExpression<RuntimeAnnotation> | undefined;
 
-  filter: () => AnnotationFilter<Shape> | undefined;
+  filter: () => AnnotationFilter | undefined;
 
 }
 
 export const createDeckOverlay = <E>(
   viewer: OpenSeadragon.Viewer,
-  store: ImageAnnotationStore<RuntimeImageAnnotation, RuntimeDraftAnnotation>,
-  state: Pick<AnnotationStateStore<RuntimeImageAnnotation, E>, 'selection' | 'hover'>,
+  store: ImageAnnotationStore,
+  state: Pick<AnnotationStateStore<RuntimeAnnotation, E>, 'selection' | 'hover'>,
   registry: ImageRegistry,
   imageIndexes: AnnotationIndexes,
   editorRegistry: EditorRegistry,
@@ -86,7 +86,9 @@ export const createDeckOverlay = <E>(
 
   let destroyed = false;
 
-  const renderable = (annotation: RuntimeImageAnnotation) => {
+  const renderable = (annotation: RuntimeAnnotation): annotation is RuntimeImageAnnotation => {
+    if (!isImageAnnotation(annotation)) return false;
+
     const source = registry.resolveSource(annotation.target.source);
     const filter = opts.filter();
 
@@ -112,13 +114,14 @@ export const createDeckOverlay = <E>(
     resolveRenderStyle(styleFor(annotation))
   );
 
-  const writeAnnotation = (annotation: RuntimeImageAnnotation) => {
-    const source = registry.resolveSource(annotation.target.source);
-
-    if (!renderable(annotation) || source === null) {
+  const writeAnnotation = (annotation: RuntimeAnnotation) => {
+    if (!renderable(annotation)) {
       rowManager.remove(annotation.id);
       return;
     }
+
+    const source = registry.resolveSource(annotation.target.source);
+    if (source === null) return;
 
     rowManager.write(annotation.id, source, () => rowsForAnnotation(annotation));
   }
@@ -186,7 +189,7 @@ export const createDeckOverlay = <E>(
     submitLayers();
   }
 
-  const writeAnnotationsBulk = (annotations: readonly RuntimeImageAnnotation[]) => {
+  const writeAnnotationsBulk = (annotations: readonly RuntimeAnnotation[]) => {
     const batches = new Map<string | undefined, AnnotationRows>();
 
     annotations.forEach(annotation => {
@@ -268,7 +271,7 @@ export const createDeckOverlay = <E>(
   }
 
   const onStoreChange = (
-    event: StoreChangeEvent<RuntimeImageAnnotation, RuntimeDraftAnnotation>
+    event: StoreChangeEvent<RuntimeAnnotation>
   ) => {
     const { drafts, ...annotations } = event.changes;
     const { created } = annotations;
@@ -312,7 +315,7 @@ export const createDeckOverlay = <E>(
 
   const updateHoveredStyle = () => {
     const annotation = hoveredId ? store.getAnnotation(hoveredId) : undefined;
-    hovered = annotation
+    hovered = annotation && isImageAnnotation(annotation)
       ? { annotationId: annotation.id, style: resolveRenderStyle(styleFor(annotation, true)) }
       : undefined;
   }

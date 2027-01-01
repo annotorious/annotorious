@@ -1,5 +1,4 @@
-import type { UndoStack } from '@annotorious/core';
-import type { RuntimeImageAnnotation } from '@annotorious/core-image';
+import type { RuntimeAnnotation, UndoStack } from '@annotorious/core';
 
 export interface KeyboardCommandOptions {
 
@@ -23,7 +22,7 @@ const isEditableTarget = (target: EventTarget | null) => {
  */
 export const attachKeyboardCommands = (
   container: HTMLElement,
-  undoStack: Pick<UndoStack<RuntimeImageAnnotation>, 'undo' | 'redo'>,
+  undoStack: Pick<UndoStack<RuntimeAnnotation>, 'undo' | 'redo'>,
   options: KeyboardCommandOptions
 ) => {
   const isMac = typeof navigator !== 'undefined' && navigator.userAgent.includes('Mac OS X');

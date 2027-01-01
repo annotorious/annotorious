@@ -1,6 +1,6 @@
 import type { Component } from 'solid-js';
-import type { Annotator } from '@annotorious/core';
-import type { ImageAnnotation, RuntimeImageAnnotation } from './image-annotation';
+import type { Annotation, Annotator, RuntimeOf } from '@annotorious/core';
+import type { ImageAnnotation } from './image-annotation';
 import type {
   DrawingMode,
   DrawingTool,
@@ -12,9 +12,9 @@ import type {
 } from '../../components';
 
 export interface ImageAnnotator<
-  I extends ImageAnnotation = ImageAnnotation,
+  I extends Annotation = ImageAnnotation,
   E = I
-> extends Annotator<RuntimeImageAnnotation, E> {
+> extends Annotator<RuntimeOf<I>, E> {
 
   element: HTMLElement;
 

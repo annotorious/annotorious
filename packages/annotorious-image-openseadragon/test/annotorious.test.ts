@@ -3,7 +3,7 @@ import { createRoot } from 'solid-js';
 import { afterEach, expect, it, vi } from 'vitest';
 import { createOpenSeadragonAnnotator } from '../src/annotorious';
 import { attachPointerEvents } from '../src/events/pointer-events';
-import { AnnotatorSettingsStore } from '../src/state';
+import type { AnnotatorSettingsStore } from '../src/state';
 
 const deck = vi.hoisted(() => ({ setProps: vi.fn() }));
 const editOverlay = vi.hoisted(() => ({

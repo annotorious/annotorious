@@ -103,24 +103,24 @@ export function createLifecycleObserver<I extends RuntimeAnnotation, E>(
       if (!callbacks?.size)
         return;
 
-      const serialized0 = Array.isArray(arg0)
-        ? arg0.map(serialize)
-        : serialize(arg0 as I);
-
       const isPointerEvent = typeof PointerEvent !== 'undefined' && arg1 instanceof PointerEvent;
-      const serialized1 = isPointerEvent
-        ? arg1
-        : arg1
-          ? serialize(arg1 as I)
-          : undefined;
+
+      let args: unknown[];
+
+      try {
+        args = [
+          Array.isArray(arg0) ? arg0.map(serialize) : serialize(arg0),
+          ...(arg1 === undefined ? [] : [isPointerEvent ? arg1 : serialize(arg1 as I)])
+        ];
+      } catch (error) {
+        // The adapter doesn't support this annotation: skip this event, but not the others
+        console.error(`Could not serialize annotation for '${String(event)}' event:`, error);
+        return;
+      }
 
       callbacks.forEach(callback => {
         try {
-          Reflect.apply(
-            callback,
-            undefined,
-            serialized1 === undefined ? [serialized0] : [serialized0, serialized1]
-          );
+          Reflect.apply(callback, undefined, args);
         } catch (error) {
           console.error(`Error in '${String(event)}' listener:`, error);
         }

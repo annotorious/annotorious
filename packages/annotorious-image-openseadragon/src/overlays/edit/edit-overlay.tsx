@@ -6,7 +6,7 @@ import { SelectionOverlay } from '../selection';
 import { EditOverlayItem } from './edit-overlay-item';
 import type {
   AnnotationStateStore,
-  RuntimeDraftAnnotation
+  RuntimeAnnotation
 } from '@annotorious/core';
 import {
   createActiveEditors,
@@ -23,9 +23,9 @@ interface EditOverlayProps<E> {
 
   images: ImageRegistry;
 
-  store: ImageAnnotationStore<RuntimeImageAnnotation, RuntimeDraftAnnotation>;
+  store: ImageAnnotationStore;
 
-  state: AnnotationStateStore<RuntimeImageAnnotation, E>;
+  state: AnnotationStateStore<RuntimeAnnotation, E>;
 
   settings: AnnotatorSettingsStore;
 

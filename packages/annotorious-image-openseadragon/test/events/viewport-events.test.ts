@@ -1,6 +1,6 @@
 import type OpenSeadragon from 'openseadragon';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { createViewportState, type RuntimeDraftAnnotation, type ViewportState } from '@annotorious/core';
+import { createViewportState, type RuntimeAnnotation, type RuntimeDraftAnnotation, type ViewportState } from '@annotorious/core';
 import { createImageAnnotationStore, type RuntimeImageAnnotation } from '@annotorious/core-image';
 import { buildAnnotationIndexes, type ImageRegistry } from '../../src/state';
 import { attachViewportEvents } from '../../src/events/viewport-events';
@@ -35,7 +35,7 @@ describe('OpenSeadragon viewport state', () => {
   let handlers: Map<string, () => void>;
   let images: ReturnType<typeof image>[];
   let viewport: ViewportState;
-  let store: ReturnType<typeof createImageAnnotationStore<RuntimeImageAnnotation, RuntimeDraftAnnotation>>;
+  let store: ReturnType<typeof createImageAnnotationStore<RuntimeAnnotation, RuntimeDraftAnnotation>>;
   let events: ReturnType<typeof attachViewportEvents>;
 
   beforeEach(() => {
@@ -43,7 +43,7 @@ describe('OpenSeadragon viewport state', () => {
     handlers = new Map();
     images = [image('a')];
     viewport = createViewportState();
-    store = createImageAnnotationStore<RuntimeImageAnnotation, RuntimeDraftAnnotation>();
+    store = createImageAnnotationStore<RuntimeAnnotation, RuntimeDraftAnnotation>();
 
     const viewer = {
       addHandler: (name: string, handler: () => void) => handlers.set(name, handler),

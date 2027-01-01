@@ -5,9 +5,7 @@ import type {
   DrawingStyleExpression, 
   FormatAdapter, 
   History, 
-  RuntimeAnnotation, 
-  SelectorOf, 
-  UserOf, 
+  RuntimeOf, 
   UserSelectActionExpression 
 } from '@annotorious/core';
 
@@ -33,7 +31,7 @@ export interface AnnotoriousImageOpts<I extends Annotation = ImageAnnotation, E 
    */
   drawingMode?: DrawingMode;
 
-  initialHistory?: History<RuntimeAnnotation<SelectorOf<I>, UserOf<I>>>;
+  initialHistory?: History<RuntimeOf<I>>;
 
   /**
    * Modal selection mode **will not change or de-select the selected

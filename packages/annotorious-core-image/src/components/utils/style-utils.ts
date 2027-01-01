@@ -1,7 +1,6 @@
-import type { AnnotationState, DrawingStyleExpression } from '@annotorious/core';
-import type { ImageAnnotation } from '../../model';
+import type { Annotation, AnnotationState, DrawingStyleExpression } from '@annotorious/core';
 
-export const computeStyle = <T extends ImageAnnotation>(
+export const computeStyle = <T extends Annotation>(
   annotation: T,
   state: AnnotationState = { hovered: false, selected: false },
   style?: DrawingStyleExpression<T>

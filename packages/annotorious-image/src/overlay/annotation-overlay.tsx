@@ -1,6 +1,6 @@
 import { createEffect, createMemo, createSignal, For, onCleanup, Show } from 'solid-js';
 import { applyModified, UserSelectAction } from '@annotorious/core';
-import type { AnnotationStateStore, RuntimeDraftAnnotation } from '@annotorious/core';
+import type { AnnotationStateStore, RuntimeAnnotation } from '@annotorious/core';
 import { CLICK_THRESHOLD_PX, createLayerPointerHandlers } from '../events/pointer-events';
 import type { AnnotatorSettingsStore } from '../state';
 import type { AnnotatableImage } from '../utils';
@@ -34,9 +34,9 @@ export interface AnnotationOverlayProps<E> {
 
   image: AnnotatableImage;
 
-  store: ImageAnnotationStore<RuntimeImageAnnotation, RuntimeDraftAnnotation>;
+  store: ImageAnnotationStore;
 
-  state: AnnotationStateStore<RuntimeImageAnnotation, E>;
+  state: AnnotationStateStore<RuntimeAnnotation, E>;
 
   settings: AnnotatorSettingsStore;
 
@@ -44,7 +44,7 @@ export interface AnnotationOverlayProps<E> {
 
   toolRegistry: ToolRegistry;
 
-  onClickAnnotation(annotation: RuntimeImageAnnotation, event: PointerEvent): void;
+  onClickAnnotation(annotation: RuntimeAnnotation, event: PointerEvent): void;
 
 }
 
@@ -85,8 +85,8 @@ export const AnnotationOverlay = <E,>(props: AnnotationOverlayProps<E>) => {
     const filter = settings.filter();
     const ids = editing();
 
-    return annotations().filter(annotation =>
-      isImageAnnotation(annotation) && !ids.has(annotation.id) && (!filter || filter(annotation)));
+    return annotations().filter(isImageAnnotation).filter(annotation =>
+      !ids.has(annotation.id) && (!filter || filter(annotation)));
   });
 
   const multiSelected = createMemo(() => {
@@ -95,8 +95,8 @@ export const AnnotationOverlay = <E,>(props: AnnotationOverlayProps<E>) => {
     const ids = new Set(annotationState.selected().map(({ id }) => id));
     const filter = settings.filter();
 
-    return annotations().filter(annotation =>
-      ids.has(annotation.id) && isImageAnnotation(annotation) && (!filter || filter(annotation)));
+    return annotations().filter(isImageAnnotation).filter(annotation =>
+      ids.has(annotation.id) && (!filter || filter(annotation)));
   });
 
   // The active draft is rendered by the tool. All others render here: drafts from

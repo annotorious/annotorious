@@ -12,13 +12,13 @@ import {
   createPluginManager,
   createUndoStack,
   UserSelectAction,
+  type Annotation,
   type AnnotationFilter,
   type DrawingStyleExpression,
   type FormatAdapter,
-  type History,
+  type RuntimeAnnotation,
   type RuntimeDraftAnnotation,
-  type SelectorOf,
-  type UserOf
+  type User
 } from '@annotorious/core';
 import {
   createEditorRegistry,
@@ -34,23 +34,21 @@ import {
   type DrawingMode,
   type DrawingTool,
   type ImageAnnotation,
-  type ImageAnnotator,
-  type RuntimeImageAnnotation,
-  type Shape
+  type ImageAnnotator
 } from '@annotorious/core-image';
 import {
   buildAnnotationIndexes,
   buildAnnotatorSettings,
   buildClientBoundsObserver,
   buildImageRegistry,
-  isSourceLessDraft
+  isSourceLess
 } from './state';
 
 import '@annotorious/core-image/style.css';
 import './annotorious.css';
 
 export interface OpenSeadragonAnnotator<
-  I extends ImageAnnotation = ImageAnnotation,
+  I extends Annotation = ImageAnnotation,
   E = I
 > extends ImageAnnotator<I, E> {
 
@@ -67,7 +65,7 @@ export interface OpenSeadragonAnnotator<
 }
 
 export const createOpenSeadragonAnnotator = <
-  I extends ImageAnnotation = ImageAnnotation,
+  I extends Annotation = ImageAnnotation,
   E = I
 >(
   viewer: OpenSeadragon.Viewer,
@@ -76,10 +74,8 @@ export const createOpenSeadragonAnnotator = <
   if (!viewer)
     throw new Error('Missing OpenSeadragon viewer');
 
-  type G = SelectorOf<I>;
-  type U = UserOf<I>;
-
-  const opts = fillDefaults<I, E>(options, {
+  // Internally, annotators work with any type of annotation: `I` only matters to the host app
+  const opts = fillDefaults(options as unknown as AnnotoriousImageOpts<RuntimeAnnotation, E>, {
     draftPromotion: 'auto',
     drawingEnabled: false,
     drawingMode: isTouch ? 'drag' : 'click',
@@ -93,7 +89,7 @@ export const createOpenSeadragonAnnotator = <
     drawingMode: opts.drawingMode,
     modalSelect: opts.modalSelect,
     multiSelect: opts.multiSelect,
-    style: opts.style as DrawingStyleExpression<RuntimeImageAnnotation> | undefined
+    style: opts.style
   });
 
   const plugins = createPluginManager();
@@ -107,16 +103,16 @@ export const createOpenSeadragonAnnotator = <
     toolRegistry.get(settings.drawing.current.tool),
     settings.drawing.current.mode);
 
-  const store = createImageAnnotationStore<RuntimeImageAnnotation, RuntimeDraftAnnotation>();
-  const adapter = opts.adapter as FormatAdapter<RuntimeImageAnnotation, E> | undefined;
-  const state = createAnnotationStateStore<RuntimeImageAnnotation, E>(store, {
+  const store = createImageAnnotationStore<RuntimeAnnotation, RuntimeDraftAnnotation>();
+  const adapter = opts.adapter;
+  const state = createAnnotationStateStore<RuntimeAnnotation, E>(store, {
     defaultSelectionAction: opts.userSelectAction,
     adapter
   });
 
-  const undoStack = createUndoStack(store, opts.initialHistory as History<RuntimeImageAnnotation> | undefined);
+  const undoStack = createUndoStack(store, opts.initialHistory);
   
-  const lifecycle = createLifecycleObserver<RuntimeImageAnnotation, E>(
+  const lifecycle = createLifecycleObserver<RuntimeAnnotation, E>(
     store,
     state,
     undoStack,
@@ -143,8 +139,8 @@ export const createOpenSeadragonAnnotator = <
       // Note that 'order' also fires when images are added and removed! 
       // Image changes can affect source-less annotation bindings: resolve 
       // default source, then rebuild indexes and rendering 
-      if (store.getAnnotations().some(annotation => annotation.target.source === undefined) ||
-        store.getDrafts().some(isSourceLessDraft))
+      if (store.getAnnotations().some(isSourceLess) ||
+        store.getDrafts().some(isSourceLess))
         registry.resolveSource(undefined);
 
       registry.all().forEach(image => imageIndexes.rebuild(image.source));
@@ -225,11 +221,11 @@ export const createOpenSeadragonAnnotator = <
     }
   });
 
-  const base = createBaseAnnotator<RuntimeImageAnnotation, E>(
+  const base = createBaseAnnotator<RuntimeAnnotation, E>(
     store,
     state.selection,
     undoStack,
-    adapter as FormatAdapter<RuntimeImageAnnotation, E>
+    adapter as FormatAdapter<RuntimeAnnotation, E>
   );
 
   /*************************/
@@ -293,8 +289,8 @@ export const createOpenSeadragonAnnotator = <
     updateMouseNavigation();
   }
 
-  const setFilter = (filter: AnnotationFilter<G, U> | undefined) => {
-    settings.setFilter(filter as AnnotationFilter<Shape> | undefined);
+  const setFilter = (filter: AnnotationFilter | undefined) => {
+    settings.setFilter(filter);
     deckOverlay.setFilter();
   }
 
@@ -303,12 +299,12 @@ export const createOpenSeadragonAnnotator = <
     updateHoverClass();
   }
 
-  const setStyle = (style: DrawingStyleExpression<I> | undefined) => {
-    settings.setStyle(style as DrawingStyleExpression<RuntimeImageAnnotation> | undefined);
+  const setStyle = (style: DrawingStyleExpression<RuntimeAnnotation> | undefined) => {
+    settings.setStyle(style);
     deckOverlay.setStyle();
   }
 
-  const setUser = (user: U) => {
+  const setUser = (user: User) => {
     settings.setUser(user);
   }
 
@@ -349,7 +345,7 @@ export const createOpenSeadragonAnnotator = <
     state.destroy();
   }
 
-  const anno = {
+  const anno: OpenSeadragonAnnotator<RuntimeAnnotation, E> = {
     ...base,
     element: viewer.element,
     addPlugin: (plugin, ...opts) => plugins.add(anno, plugin, ...opts),
@@ -358,7 +354,7 @@ export const createOpenSeadragonAnnotator = <
     fitBounds,
     fitBoundsWithConstraints,
     getDrawingTool: () => settings.drawing.current.tool,
-    getUser: () => settings.user() as U,
+    getUser: () => settings.user(),
     isDrawingEnabled: () => settings.drawing.current.enabled,
     listDrawingTools: toolRegistry.keys,
     observeAnnotationClientBounds: clientBounds.observe,
@@ -379,7 +375,7 @@ export const createOpenSeadragonAnnotator = <
     state,
     store,
     viewer
-  } as OpenSeadragonAnnotator<I, E>;
+  };
 
-  return anno;
+  return anno as unknown as OpenSeadragonAnnotator<I, E>;
 }

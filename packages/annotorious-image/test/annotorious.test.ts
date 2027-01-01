@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { flush } from 'solid-js';
-import { Origin, UserSelectAction, W3CImageFormat, type RectangleGeometry, type Shape, type W3CImageAnnotation } from '../src';
+import type { Annotation } from '@annotorious/core';
+import { Origin, UserSelectAction, W3CImageFormat, type ImageAnnotation, type RectangleGeometry, type Shape, type W3CImageAnnotation } from '../src';
 import { ALL_SHAPES, annotation, point, rect, SCALE, setup, teardown, tick } from './fixtures';
 
 afterEach(teardown);
@@ -243,6 +244,39 @@ describe('createImageAnnotator', () => {
       // Filtered annotations are not clickable either
       click([120, 110]);
       expect(anno.getSelected()).toHaveLength(0);
+    });
+
+    it('stores custom annotation types, but does not display them', async () => {
+      interface Link extends Annotation<{ from: string, to: string }> { motivation: 'linking' }
+
+      const link: Link = { id: 'link', bodies: [], motivation: 'linking', target: { selector: { from: 'a', to: 'b' } } };
+
+      const style = vi.fn(() => ({ fill: '#ff0000' as const }));
+      const { anno, editors, shapes } = setup<ImageAnnotation | Link>({ style });
+
+      const onDelete = vi.fn();
+      anno.on('deleteAnnotation', onDelete);
+
+      anno.setAnnotations([A, link]);
+      anno.setSelected('link');
+      anno.state.hover.set('link');
+      flush();
+
+      expect(anno.getAnnotations().map(a => a.id)).toEqual(['a', 'link']);
+      expect(anno.getSelected().map(a => a.id)).toEqual(['link']);
+      expect(shapes()).toHaveLength(1);
+      expect(editors()).toHaveLength(0);
+
+      // Host apps don't need to expect custom annotations in their style function
+      expect(style).toHaveBeenCalled();
+      expect(style).not.toHaveBeenCalledWith(expect.objectContaining({ id: 'link' }), expect.anything());
+
+      anno.updateAnnotation({ ...link, target: { selector: { from: 'a', to: 'c' } } });
+      expect(anno.getAnnotationById('link')!.target.selector).toEqual({ from: 'a', to: 'c' });
+
+      anno.removeAnnotation('link');
+      await tick();
+      expect(onDelete).toHaveBeenCalledWith(expect.objectContaining({ motivation: 'linking' }));
     });
 
     it('hides and shows the layer', () => {

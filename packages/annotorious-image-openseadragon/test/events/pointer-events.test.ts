@@ -1,7 +1,7 @@
 import { createRoot, flush } from 'solid-js';
 import type OpenSeadragon from 'openseadragon';
 import { UserSelectAction } from '@annotorious/core';
-import type { AnnotationStateStore, RuntimeDraftAnnotation } from '@annotorious/core';
+import type { AnnotationStateStore, RuntimeAnnotation } from '@annotorious/core';
 import type {
   ImageAnnotationStore,
   RuntimeImageAnnotation
@@ -79,7 +79,7 @@ describe('OpenSeadragon pointer handling', () => {
     } as RuntimeImageAnnotation;
     const store = {
       getAnnotation: vi.fn(() => annotation)
-    } as unknown as ImageAnnotationStore<RuntimeImageAnnotation, RuntimeDraftAnnotation>;
+    } as unknown as ImageAnnotationStore;
     const registry = {
       getImageAt: vi.fn(() => ({ source: 'image-1', tiledImage: {} }))
     } as unknown as ImageRegistry;
@@ -91,7 +91,7 @@ describe('OpenSeadragon pointer handling', () => {
     const state = {
       selection,
       hover: { current: null, set: vi.fn() }
-    } as unknown as AnnotationStateStore<RuntimeImageAnnotation, never>;
+    } as unknown as AnnotationStateStore<RuntimeAnnotation, never>;
 
     const onClickAnnotation = vi.fn();
 

@@ -1,4 +1,4 @@
-import type { LifecycleEvents } from '@annotorious/core';
+import type { Annotation, LifecycleEvents } from '@annotorious/core';
 import { isTouch, type ImageAnnotation } from '@annotorious/core-image';
 import { createOpenSeadragonAnnotator, type OpenSeadragonAnnotator } from '@annotorious/openseadragon';
 import type { AnnotationLayerProps } from '../annotation-layer-props';
@@ -9,7 +9,7 @@ import { useLayerProps, type LayerDefaults } from '../hooks/internal/use-layer-p
 import { useAnnotator } from '../hooks/use-annotator';
 import { useViewer } from './openseadragon-viewer';
 
-export interface OpenSeadragonAnnotationLayerProps<I extends ImageAnnotation = ImageAnnotation, E = I>
+export interface OpenSeadragonAnnotationLayerProps<I extends Annotation = ImageAnnotation, E = I>
   extends AnnotationLayerProps<I, E> {
 
   /** 
@@ -34,7 +34,7 @@ const DEFAULTS: LayerDefaults = { drawingEnabled: false, drawingMode: isTouch ? 
  * triggers a redraw. For `userSelectAction`, it re-publishes the selection, which can 
  * cause an infinite loop if `onSelectionChange` updates state in a parent component.
  */
-export const OpenSeadragonAnnotationLayer = <I extends ImageAnnotation = ImageAnnotation, E = I>(
+export const OpenSeadragonAnnotationLayer = <I extends Annotation = ImageAnnotation, E = I>(
   props: OpenSeadragonAnnotationLayerProps<I, E>
 ) => {
   const viewer = useViewer();

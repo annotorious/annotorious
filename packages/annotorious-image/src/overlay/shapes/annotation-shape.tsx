@@ -1,5 +1,5 @@
 import { createMemo } from 'solid-js';
-import type { AnnotationState, DrawingStyleExpression } from '@annotorious/core';
+import type { AnnotationState, DrawingStyleExpression, RuntimeAnnotation } from '@annotorious/core';
 import { computeStyle, type RuntimeImageAnnotation, type Shape } from '@annotorious/core-image';
 import { ShapeElement } from './shape-element';
 
@@ -9,7 +9,7 @@ interface AnnotationShapeProps {
 
   state: AnnotationState;
 
-  style?: DrawingStyleExpression<RuntimeImageAnnotation> | undefined;
+  style?: DrawingStyleExpression<RuntimeAnnotation> | undefined;
 
   viewportScale: number;
 

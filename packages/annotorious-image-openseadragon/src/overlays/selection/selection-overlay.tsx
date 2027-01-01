@@ -1,8 +1,8 @@
 import type OpenSeadragon from 'openseadragon';
 import { For, Show } from 'solid-js';
-import type { AnnotationStateStore, RuntimeDraftAnnotation } from '@annotorious/core';
+import type { AnnotationStateStore, RuntimeAnnotation } from '@annotorious/core';
 import { pointsToSVGPath } from '@annotorious/core-image';
-import type { ImageAnnotationStore, RuntimeImageAnnotation } from '@annotorious/core-image';
+import type { ImageAnnotationStore } from '@annotorious/core-image';
 import type { ImageRegistry } from '../../state';
 import { layoutToSVGTransform } from '../../utils';
 import { createSelectionGeometry } from './create-selection-geometry';
@@ -13,9 +13,9 @@ export interface SelectionOverlayProps<E> {
   
   images: ImageRegistry;
   
-  store: ImageAnnotationStore<RuntimeImageAnnotation, RuntimeDraftAnnotation>;
+  store: ImageAnnotationStore;
   
-  state: AnnotationStateStore<RuntimeImageAnnotation, E>;
+  state: AnnotationStateStore<RuntimeAnnotation, E>;
 
 }
 

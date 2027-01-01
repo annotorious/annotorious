@@ -1,4 +1,5 @@
 import { Children, useEffect, useRef, type CSSProperties, type ReactElement } from 'react';
+import type { Annotation } from '@annotorious/core';
 import type { DrawingMode, ImageAnnotation, ImageAnnotator } from '@annotorious/core-image';
 import { createImageAnnotator } from '@annotorious/image';
 import type { AnnotationLayerProps } from '../annotation-layer-props';
@@ -7,7 +8,7 @@ import { useIsomorphicLayoutEffect, useLatest } from '../hooks/internal/use-late
 import { useLayerProps, type LayerDefaults } from '../hooks/internal/use-layer-props';
 import { useAnnotator } from '../hooks/use-annotator';
 
-export interface ImageAnnotationLayerProps<I extends ImageAnnotation = ImageAnnotation, E = I>
+export interface ImageAnnotationLayerProps<I extends Annotation = ImageAnnotation, E = I>
   extends AnnotationLayerProps<I, E> {
 
   /** The image to annotate: an <img> or <canvas>, or a component that renders one **/
@@ -29,7 +30,7 @@ const DEFAULTS: LayerDefaults = { drawingEnabled: true, drawingMode: 'drag' };
 // The wrapper should not affect the page layout
 const WRAPPER_STYLE: CSSProperties = { display: 'contents' };
 
-const AnnotatedImage = <I extends ImageAnnotation, E>(props: ImageAnnotationLayerProps<I, E>) => {
+const AnnotatedImage = <I extends Annotation, E>(props: ImageAnnotationLayerProps<I, E>) => {
   const wrapperRef = useRef<HTMLDivElement>(null);
 
   const { setAnnotator } = useAnnotoriousContext();
@@ -89,7 +90,7 @@ const AnnotatedImage = <I extends ImageAnnotation, E>(props: ImageAnnotationLaye
  * 
  * @example <ImageAnnotationLayer tool="polygon"><img src="image.jpg" /></ImageAnnotationLayer>
  */
-export const ImageAnnotationLayer = <I extends ImageAnnotation = ImageAnnotation, E = I>(
+export const ImageAnnotationLayer = <I extends Annotation = ImageAnnotation, E = I>(
   props: ImageAnnotationLayerProps<I, E>
 ) => (
   // A new key replaces the image element: the annotator needs to be replaced along with it

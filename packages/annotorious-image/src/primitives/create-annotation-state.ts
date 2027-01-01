@@ -1,6 +1,6 @@
 import { createEffect, createProjection, createSignal } from 'solid-js';
-import type { AnnotationState, AnnotationStateStore } from '@annotorious/core';
-import { createSelection, type RuntimeImageAnnotation } from '@annotorious/core-image';
+import type { AnnotationState, AnnotationStateStore, RuntimeAnnotation } from '@annotorious/core';
+import { createSelection } from '@annotorious/core-image';
 
 const syncKeys = (draft: Record<string, true>, ids: Iterable<string>) => {
   const next = new Set(ids);
@@ -19,7 +19,7 @@ const syncKeys = (draft: Record<string, true>, ids: Iterable<string>) => {
  * annotations whose state actually flipped, not every rendered annotation.
  */
 export const createAnnotationState = <E,>(
-  state: Pick<AnnotationStateStore<RuntimeImageAnnotation, E>, 'hover' | 'selection'>
+  state: Pick<AnnotationStateStore<RuntimeAnnotation, E>, 'hover' | 'selection'>
 ) => {
   const selected = createSelection(state);
 

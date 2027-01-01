@@ -1,12 +1,12 @@
-import type { RuntimeDraftAnnotation } from '@annotorious/core';
+import type { RuntimeAnnotation } from '@annotorious/core';
 import { createClientBoundsObserver } from '@annotorious/core-image';
-import type { ImageAnnotationStore, RuntimeImageAnnotation } from '@annotorious/core-image';
+import type { ImageAnnotationStore } from '@annotorious/core-image';
 import { getImageSize, type AnnotatableImage } from '../utils';
 
 /** Tracks where annotations are in the browser window **/
-export const buildClientBoundsObserver = (
+export const buildClientBoundsObserver = <I extends RuntimeAnnotation>(
   image: AnnotatableImage,
-  store: ImageAnnotationStore<RuntimeImageAnnotation, RuntimeDraftAnnotation>
+  store: ImageAnnotationStore<I>
 ) => createClientBoundsObserver(store, {
   getClientBounds: annotation => {
     const size = getImageSize(image);

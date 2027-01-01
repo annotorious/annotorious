@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
-import { createAnonymousGuest, UserSelectAction, type DrawingStyleExpression } from '@annotorious/core';
-import type { DrawingMode, ImageAnnotation, ImageAnnotator, RuntimeImageAnnotation } from '@annotorious/core-image';
+import { createAnonymousGuest, UserSelectAction, type Annotation } from '@annotorious/core';
+import type { AnyImageAnnotator, DrawingMode } from '@annotorious/core-image';
 import { useAnnotatorEvents } from './use-annotator-event';
 import { useSyncAnnotations } from './use-sync-annotations';
 import type { AnnotationLayerProps } from '../../annotation-layer-props';
@@ -15,8 +15,8 @@ export interface LayerDefaults {
 }
 
 /** Applies the props of an annotation layer to its annotator, and keeps them in sync **/
-export const useLayerProps = <I extends ImageAnnotation, E>(
-  annotator: ImageAnnotator<I, E> | undefined, 
+export const useLayerProps = <I extends Annotation, E>(
+  annotator: AnyImageAnnotator | undefined, 
   props: AnnotationLayerProps<I, E>,
   defaults: LayerDefaults
 ) => {
@@ -47,7 +47,7 @@ export const useLayerProps = <I extends ImageAnnotation, E>(
   }, [annotator, modalSelect]);
 
   useEffect(() => {
-    annotator?.setStyle(style as DrawingStyleExpression<RuntimeImageAnnotation> | undefined);
+    annotator?.setStyle(style);
   }, [annotator, style]);
 
   useEffect(() => {

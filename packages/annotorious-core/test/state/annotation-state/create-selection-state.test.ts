@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { RuntimeAnnotation, RuntimeDraftAnnotation } from '../../../src/model';
-import { createAnnotationStore, createSelectionState } from '../../../src/state';
+import { createAnnotationStore, createSelectionState, UserSelectAction } from '../../../src/state';
 
 const buildAnnotation = (id: string): RuntimeAnnotation => ({
   id,
@@ -38,5 +38,26 @@ describe('selection state', () => {
 
     store.deleteAnnotation(annotation.id);
     expect(selection.isSelected(annotation.id)).toBe(true);
+  });
+
+  it('serializes annotations only if the select action is a function', () => {
+    const store = createAnnotationStore<RuntimeAnnotation, RuntimeDraftAnnotation>();
+    const annotation = buildAnnotation('annotation-1');
+    store.addAnnotation(annotation);
+
+    const serialize = vi.fn(({ id }: RuntimeAnnotation) => ({ key: id }));
+    const adapter = { parse: ({ key }: { key: string }) => ({ parsed: buildAnnotation(key) }), serialize };
+
+    const selection = createSelectionState(store, UserSelectAction.SELECT, adapter);
+    selection.setSelected(annotation.id);
+    expect(selection.selected).toEqual([{ id: annotation.id, editable: false }]);
+    expect(serialize).not.toHaveBeenCalled();
+
+    const action = vi.fn(() => UserSelectAction.EDIT);
+    selection.setUserSelectAction(action);
+    expect(action).toHaveBeenCalledWith({ key: annotation.id });
+    expect(selection.selected).toEqual([{ id: annotation.id, editable: true }]);
+
+    selection.destroy();
   });
 });

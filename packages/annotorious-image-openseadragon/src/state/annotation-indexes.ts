@@ -1,10 +1,9 @@
 import RBush from 'rbush';
-import type { ImageAnnotationStore, RuntimeImageAnnotation } from '@annotorious/core-image';
-import { computeArea, intersects } from '@annotorious/core-image';
+import type { ImageAnnotationStore } from '@annotorious/core-image';
+import { computeArea, intersects, isImageAnnotation } from '@annotorious/core-image';
 import type { RuntimeImageAnnotationTarget } from '@annotorious/core-image';
 import type { Bounds } from '@annotorious/core-image';
-import type { StoreChangeEvent } from '@annotorious/core';
-import type { RuntimeDraftAnnotation } from '@annotorious/core';
+import type { RuntimeAnnotation, StoreChangeEvent } from '@annotorious/core';
 
 interface IndexedTarget {
 
@@ -82,7 +81,7 @@ const buildAnnotationIndex = () => {
 // We're currently duplicating this in buildAnnotationIndex. We should
 // eventually reuse it.
 export const buildAnnotationIndexes = (
-  store: ImageAnnotationStore<RuntimeImageAnnotation, RuntimeDraftAnnotation>,
+  store: ImageAnnotationStore,
   resolveSource: (source: string | undefined) => string | undefined | null = source => source ?? null
 ) => {
   const indexes = new Map<string | undefined, ReturnType<typeof buildAnnotationIndex>>();
@@ -96,13 +95,13 @@ export const buildAnnotationIndexes = (
     return index;
   }
 
-  const onChange = (event: StoreChangeEvent<RuntimeImageAnnotation, RuntimeDraftAnnotation>) => {
+  const onChange = (event: StoreChangeEvent<RuntimeAnnotation>) => {
     const changes = event.changes;
     const created = changes.created || [];
 
     const createdBySource = new Map<string | undefined, RuntimeImageAnnotationTarget[]>();
 
-    created.forEach(annotation => {
+    created.filter(isImageAnnotation).forEach(annotation => {
       const source = resolveSource(annotation.target.source);
       if (source === null) return;
       const targets = createdBySource.get(source) || [];
@@ -113,16 +112,20 @@ export const buildAnnotationIndexes = (
     createdBySource.forEach((targets, source) => indexFor(source).set(targets, false));
 
     (changes.updated || []).forEach(({ oldValue, newValue }) => {
-      const oldSource = resolveSource(oldValue.target.source);
-      const newSource = resolveSource(newValue.target.source);
+      if (isImageAnnotation(oldValue)) {
+        const source = resolveSource(oldValue.target.source);
+        if (source !== null)
+          indexFor(source).remove(oldValue.target);
+      }
 
-      if (oldSource !== null)
-        indexFor(oldSource).remove(oldValue.target);
-      if (newSource !== null)
-        indexFor(newSource).insert(newValue.target);
+      if (isImageAnnotation(newValue)) {
+        const source = resolveSource(newValue.target.source);
+        if (source !== null)
+          indexFor(source).insert(newValue.target);
+      }
     });
 
-    (changes.deleted || []).forEach(annotation => {
+    (changes.deleted || []).filter(isImageAnnotation).forEach(annotation => {
       const source = resolveSource(annotation.target.source);
       if (source !== null)
         indexFor(source).remove(annotation.target);
@@ -133,6 +136,7 @@ export const buildAnnotationIndexes = (
 
   const rebuild = (source: string | undefined) =>
     indexFor(source).set(store.getAnnotations()
+      .filter(isImageAnnotation)
       .filter(annotation => resolveSource(annotation.target.source) === source)
       .map(annotation => annotation.target));
 

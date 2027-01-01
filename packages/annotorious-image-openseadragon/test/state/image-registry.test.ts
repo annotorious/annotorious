@@ -1,8 +1,8 @@
 import type OpenSeadragon from 'openseadragon';
 import { createMemo, createRoot, flush } from 'solid-js';
 import { describe, expect, it, vi } from 'vitest';
-import type { RuntimeDraftAnnotation } from '@annotorious/core';
-import { createImageAnnotationStore, type RuntimeImageAnnotation } from '@annotorious/core-image';
+import type { RuntimeAnnotation, RuntimeDraftAnnotation } from '@annotorious/core';
+import { createImageAnnotationStore, type RuntimeImageAnnotation, type RuntimeImageAnnotationTarget } from '@annotorious/core-image';
 import { buildAnnotationIndexes } from '../../src/state/annotation-indexes';
 import { buildImageRegistry } from '../../src/state/image-registry';
 
@@ -30,7 +30,7 @@ describe('image registry reactivity', () => {
     } as unknown as OpenSeadragon.TiledImage;
     items.push(image);
     const onChange = vi.fn();
-    const store = createImageAnnotationStore<RuntimeImageAnnotation, RuntimeDraftAnnotation>();
+    const store = createImageAnnotationStore<RuntimeAnnotation, RuntimeDraftAnnotation>();
     const { registry, setOnChange } = buildImageRegistry(viewer, store);
     setOnChange(onChange);
 
@@ -109,7 +109,7 @@ describe('single-image registration', () => {
   });
 
   const setup = (initiallyOpen: boolean) => {
-    const store = createImageAnnotationStore<RuntimeImageAnnotation, RuntimeDraftAnnotation>();
+    const store = createImageAnnotationStore<RuntimeAnnotation, RuntimeDraftAnnotation>();
     const worldHandlers = new Map<string, (event: never) => void>();
     const viewerHandlers = new Map<string, () => void>();
     const items: OpenSeadragon.TiledImage[] = [];
@@ -221,7 +221,8 @@ describe('single-image registration', () => {
     expect(registry.resolveSource(undefined)).toBeNull();
     expect(warn).toHaveBeenCalledOnce();
 
-    store.updateTarget({ ...annotation.target, source: 'first' });
+    const withSource: RuntimeImageAnnotationTarget = { ...annotation.target, source: 'first' };
+    store.updateTarget(withSource);
     expect(registry.resolveSource(undefined)).toBeNull();
     store.cancelDraft('draft');
     expect(registry.resolveSource(undefined)).toBe(registry.getSource(replacement));

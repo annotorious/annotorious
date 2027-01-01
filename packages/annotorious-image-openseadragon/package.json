@@ -23,7 +23,7 @@
   "scripts": {
     "start": "vite",
     "build": "vite build && tsc -b --force",
-    "test": "vitest run",
+    "test": "tsc --noEmit -p test/tsconfig.json && vitest run",
     "prepack": "npm run build"
   },
   "dependencies": {

@@ -2,7 +2,7 @@
 import { render } from '@solidjs/web';
 import { flush } from 'solid-js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { RuntimeDraftAnnotation } from '@annotorious/core';
+import type { RuntimeAnnotation, RuntimeDraftAnnotation } from '@annotorious/core';
 import {
   IdentityTransform,
   ToolMount,
@@ -10,7 +10,7 @@ import {
   type RegisteredTool
 } from '../../../src/components';
 import type { DraftPromotion } from '../../../src/annotorious-image-opts';
-import type { Rectangle, RuntimeImageAnnotation } from '../../../src/model';
+import type { Rectangle } from '../../../src/model';
 import { createImageAnnotationStore } from '../../../src/state';
 
 const rectangle = (w = 10): Rectangle => ({
@@ -28,7 +28,7 @@ const unmount = () => {
 afterEach(unmount);
 
 const setup = (draftPromotion: DraftPromotion = 'auto') => {
-  const store = createImageAnnotationStore<RuntimeImageAnnotation, RuntimeDraftAnnotation>();
+  const store = createImageAnnotationStore<RuntimeAnnotation, RuntimeDraftAnnotation>();
   const onChangeDraft = vi.fn();
 
   // A stub tool that hands us its lifecycle callbacks

@@ -1,7 +1,9 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, expectTypeOf, it } from 'vitest';
+import type { Annotation } from '@annotorious/core';
 import {
   isImageAnnotation,
-  isImageAnnotationTarget
+  isImageAnnotationTarget,
+  type ImageAnnotation
 } from '../../../src/model';
 
 const rectangleTarget = (annotationId = 'a') => ({
@@ -44,5 +46,18 @@ describe('image annotation guards', () => {
       bodies: [],
       target: { selector: { x: 5, y: 5 } }
     })).toBe(false);
+  });
+
+  it('filters lists with different types of annotations', () => {
+    interface Note extends Annotation<{ text: string }> { motivation: 'commenting' }
+
+    const image = { id: 'a', bodies: [], target: rectangleTarget() } as ImageAnnotation;
+    const note: Note = { id: 'b', bodies: [], motivation: 'commenting', target: { selector: { text: 'Hello' } } };
+
+    const annotations: (ImageAnnotation | Note)[] = [image, note];
+    const filtered = annotations.filter(isImageAnnotation);
+
+    expect(filtered).toEqual([image]);
+    expectTypeOf(filtered).toExtend<ImageAnnotation[]>();
   });
 });

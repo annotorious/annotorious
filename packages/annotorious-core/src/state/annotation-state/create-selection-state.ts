@@ -178,6 +178,8 @@ export const onUserSelect = <I extends Annotation, E extends unknown>(
   action?: UserSelectActionExpression<E>,
   adapter?: FormatAdapter<I, E>
 ): UserSelectAction => {
-  const crosswalked = adapter ? adapter.serialize(annotation) : annotation as unknown as E;
-  return (typeof action === 'function') ? action(crosswalked) : (action || UserSelectAction.EDIT)
+  if (typeof action !== 'function')
+    return action || UserSelectAction.EDIT;
+
+  return action(adapter ? adapter.serialize(annotation) : annotation as unknown as E);
 }
