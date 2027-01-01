@@ -73,6 +73,10 @@ Beyond the shared Annotorious API (`setAnnotations`, `getSelected`, `setSelected
 - `isDrawingEnabled()`, `setDrawingEnabled(enabled)`: enabling drawing clears
   the selection, so that the tool is ready right away
 - `setDrawingMode(mode)`
+- `observeAnnotationClientBounds(id, onChange)`: tracks the bounding box of an annotation
+  in the browser window, e.g. to keep a popup next to it. Calls `onChange` right away, then
+  whenever the bounds change, with a `DOMRect`, or `undefined` if there is no such annotation,
+  or the image isn't displayed. Returns a function that stops tracking
 - `registerDrawingTool(name, component, opts)`,
   `registerShapeEditor(match, component, opts)`: custom tools and editors for
   this annotator. Both return a function that removes the tool or editor again.

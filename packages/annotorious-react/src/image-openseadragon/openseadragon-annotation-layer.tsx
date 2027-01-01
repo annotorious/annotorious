@@ -1,38 +1,14 @@
-import { useEffect } from 'react';
-import { 
-  UserSelectAction, 
-  type AnnotationFilter, 
-  type DrawingStyleExpression, 
-  type User 
-} from '@annotorious/core';
-import { 
-  isTouch, 
-  type AnnotoriousImageOpts, 
-  type DrawingTool, 
-  type ImageAnnotation, 
-  type RuntimeImageAnnotation, 
-  type Shape 
-} from '@annotorious/core-image';
+import { isTouch, type ImageAnnotation } from '@annotorious/core-image';
 import { createOpenSeadragonAnnotator, type OpenSeadragonAnnotator } from '@annotorious/openseadragon';
-import { useSyncAnnotations } from '../hooks/internal/use-sync-annotations';
-import { useAnnotatorEvents } from '../hooks/internal/use-annotator-event';
-import { useIsomorphicLayoutEffect, useLatest } from '../hooks/internal/use-latest';
-import { useAnnotator } from '../hooks/use-annotator';
-import type { AnnotationDataProps, AnnotatorEventProps } from '../annotation-layer-props';
+import type { AnnotationLayerProps } from '../annotation-layer-props';
 import { useAnnotoriousContext } from '../annotorious';
+import { useIsomorphicLayoutEffect, useLatest } from '../hooks/internal/use-latest';
+import { useLayerProps, type LayerDefaults } from '../hooks/internal/use-layer-props';
+import { useAnnotator } from '../hooks/use-annotator';
 import { useViewer } from './openseadragon-viewer';
 
 export interface OpenSeadragonAnnotationLayerProps<I extends ImageAnnotation = ImageAnnotation, E = I>
-  extends AnnotoriousImageOpts<I, E>, AnnotationDataProps<E>, AnnotatorEventProps<E> {
-
-  filter?: AnnotationFilter<Shape>;
-
-  tool?: DrawingTool;
-
-  user?: User;
-
-  /** @default true **/
-  visible?: boolean;
+  extends AnnotationLayerProps<I, E> {
 
   /** 
    * Typical cause: WebGL is unavailable (e.g. hardware acceleration disabled). 
@@ -41,6 +17,8 @@ export interface OpenSeadragonAnnotationLayerProps<I extends ImageAnnotation = I
   onInitError?(error: unknown): void;
 
 }
+
+const DEFAULTS: LayerDefaults = { drawingEnabled: false, drawingMode: isTouch ? 'drag' : 'click' };
 
 /**
  * Attaches a vanilla OpenSeadragonAnnotator to the enclosing <OpenSeadragonViewer>, 
@@ -86,47 +64,7 @@ export const OpenSeadragonAnnotationLayer = <I extends ImageAnnotation = ImageAn
     };
   }, [viewer, latestProps, setAnnotator]);
 
-  useSyncAnnotations(annotator, props);
-
-  useAnnotatorEvents(annotator, props);
-
-  const { drawingEnabled, drawingMode, filter, modalSelect, style, tool, user, userSelectAction, visible } = props;
-
-  useEffect(() => {
-    annotator?.setDrawingEnabled(drawingEnabled ?? false);
-  }, [annotator, drawingEnabled]);
-
-  useEffect(() => {
-    annotator?.setDrawingMode(drawingMode ?? (isTouch ? 'drag' : 'click'));
-  }, [annotator, drawingMode]);
-
-  useEffect(() => {
-    annotator?.setFilter(filter);
-  }, [annotator, filter]);
-
-  useEffect(() => {
-    annotator?.setModalSelect(modalSelect ?? false);
-  }, [annotator, modalSelect]);
-
-  useEffect(() => {
-    annotator?.setStyle(style as DrawingStyleExpression<RuntimeImageAnnotation> | undefined);
-  }, [annotator, style]);
-
-  useEffect(() => {
-    annotator?.setDrawingTool(tool ?? 'rectangle');
-  }, [annotator, tool]);
-
-  useEffect(() => {
-    if (annotator && user) annotator.setUser(user);
-  }, [annotator, user]);
-
-  useEffect(() => {
-    annotator?.setUserSelectAction(userSelectAction ?? UserSelectAction.EDIT);
-  }, [annotator, userSelectAction]);
-
-  useEffect(() => {
-    annotator?.setVisible(visible ?? true);
-  }, [annotator, visible]);
+  useLayerProps(annotator, props, DEFAULTS);
 
   return null;
 }

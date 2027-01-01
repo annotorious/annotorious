@@ -1,6 +1,6 @@
 import type { Annotation, AnnotationBody } from '@annotorious/core';
 
-/** Props passed to the content of an annotation popup **/
+/** Props that your own popup component receives **/
 export interface PopupProps<E = Annotation> {
 
   annotation: E;

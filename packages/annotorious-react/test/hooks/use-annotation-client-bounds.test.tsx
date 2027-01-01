@@ -1,12 +1,11 @@
 // @vitest-environment jsdom
 import { act } from 'react';
 import { describe, expect, it } from 'vitest';
-import { useAnnotationClientBounds } from '../../src/openseadragon/use-annotation-client-bounds';
-import { createAnnotation, render, WithAnnotator } from '../fixtures';
-import { createTestOpenSeadragonAnnotator } from './fixtures';
+import { useAnnotationClientBounds } from '../../src/hooks/use-annotation-client-bounds';
+import { createAnnotation, createTestImageAnnotator, render, WithAnnotator } from '../fixtures';
 
 const setup = () => {
-  const fixture = createTestOpenSeadragonAnnotator([createAnnotation('a1'), createAnnotation('a2')]);
+  const fixture = createTestImageAnnotator([createAnnotation('a1'), createAnnotation('a2')]);
 
   const values: (DOMRect | undefined)[] = [];
 

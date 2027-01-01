@@ -27,6 +27,12 @@ export interface ImageAnnotator<
   listDrawingTools(): string[];
 
   /**
+   * Tracks the bounding box of an annotation in the browser window (like
+   * `Element.getBoundingClientRect`), e.g. to position a popup next to it.
+   */
+  observeAnnotationClientBounds(id: string, onChange: (bounds: DOMRect | undefined) => void): () => void;
+
+  /**
    * Registers a drawing tool for this annotator, and returns a function that
    * removes it again. Registering an existing name replaces that tool, until
    * the new one is removed.

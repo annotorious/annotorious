@@ -60,12 +60,6 @@ export interface OpenSeadragonAnnotator<
 
   fitBoundsWithConstraints(arg: { id: string } | string, options?: FitBoundsOptions): void;
 
-  /**
-   * Tracks the bounding box of an annotation in the browser window (like 
-   * `Element.getBoundingClientRect`), e.g. to position a popup next to it.
-   */
-  observeAnnotationClientBounds(id: string, onChange: (bounds: DOMRect | undefined) => void): () => void;
-
   registerImage(tiledImage: OpenSeadragon.TiledImage, source: string): void;
   
   unregisterImage(source: string): void;

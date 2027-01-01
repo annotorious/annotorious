@@ -32,9 +32,13 @@
       "types": "./dist/types/index.d.ts",
       "default": "./dist/index.js"
     },
+    "./image": {
+      "types": "./dist/types/image/index.d.ts",
+      "default": "./dist/image/index.js"
+    },
     "./openseadragon": {
-      "types": "./dist/types/openseadragon/index.d.ts",
-      "default": "./dist/openseadragon/index.js"
+      "types": "./dist/types/image-openseadragon/index.d.ts",
+      "default": "./dist/image-openseadragon/index.js"
     },
     "./package.json": "./package.json"
   },
@@ -54,6 +58,7 @@
   },
   "peerDependencies": {
     "@annotorious/core-image": "4.0.0-preview.3",
+    "@annotorious/image": "4.0.0-preview.3",
     "@annotorious/openseadragon": "4.0.0-preview.3",
     "@types/react": "^18.0.0 || ^19.0.0",
     "openseadragon": "^6.0.0",
@@ -62,6 +67,9 @@
   },
   "peerDependenciesMeta": {
     "@annotorious/core-image": {
+      "optional": true
+    },
+    "@annotorious/image": {
       "optional": true
     },
     "@annotorious/openseadragon": {
@@ -76,6 +84,7 @@
   },
   "devDependencies": {
     "@annotorious/core-image": "4.0.0-preview.3",
+    "@annotorious/image": "4.0.0-preview.3",
     "@annotorious/openseadragon": "4.0.0-preview.3",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",

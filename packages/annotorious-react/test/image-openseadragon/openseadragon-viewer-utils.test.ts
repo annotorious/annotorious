@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type OpenSeadragon from 'openseadragon';
-import { replaceTileSources } from '../../src/openseadragon/openseadragon-viewer-utils';
+import { replaceTileSources } from '../../src/image-openseadragon/openseadragon-viewer-utils';
 
 const createFakeViewer = () => {
   const added: Record<string, unknown>[] = [];

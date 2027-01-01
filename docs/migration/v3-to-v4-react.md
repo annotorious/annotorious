@@ -12,23 +12,36 @@ The React bindings share their data model and store with the vanilla packages. T
 | Area | Change | Affects you if... |
 | --- | --- | --- |
 | [React version](#react-version) | React 18 or later required | you use React 16 or 17 |
-| [Imports](#imports) | OpenSeadragon components move to `@annotorious/react/openseadragon` | you use OpenSeadragon |
-| [Component structure](#component-structure) | `<OpenSeadragonAnnotator>` becomes `<OpenSeadragonAnnotationLayer>`, nested *inside* the viewer | you use OpenSeadragon |
+| [Imports](#imports) | Components move to `@annotorious/react/image` and `@annotorious/react/openseadragon` | always |
+| [Plain images](#plain-images) | `<ImageAnnotator>` becomes `<ImageAnnotationLayer>` | you annotate plain images |
+| [OpenSeadragon](#openseadragon) | `<OpenSeadragonAnnotator>` becomes `<OpenSeadragonAnnotationLayer>`, nested *inside* the viewer | you use OpenSeadragon |
 | [Annotation layer props](#annotation-layer-props) | `hideAnnotations` becomes `visible`; some props apply on mount only | you pass these props |
 | [Viewer](#viewer) | Changing `options` no longer re-creates the viewer | you change viewer options other than `tileSources` |
-| [Popup and tooltip](#popup-and-tooltip) | Import path, body format, no popup for multi-selection | you use `<OpenSeadragonAnnotationPopup>` or `<OpenSeadragonHoverTooltip>` |
+| [Popup and tooltip](#popup-and-tooltip) | New component names, body format, no popup for multi-selection | you use the popup or tooltip components |
 | [Refs](#refs-removed) | `ref` and `pluginRef` removed, use hooks instead | you use refs to access the annotator or viewer |
 | [Hooks](#hooks) | `useAnnotationStore`, `useAnnotatorUser` removed; `useAnnotationSelectAction` replaced by `useAnnotationState` | you use these hooks |
 | [New features](#new-in-v4) | Controlled mode, event props, adopting existing viewers, new hooks | - |
 
 ## Upgrading
 
+Install the bindings, along with the annotator you use:
+
 ```sh
-npm install @annotorious/react@^4
-npm install @annotorious/openseadragon@^4 openseadragon
+# Plain images
+npm install @annotorious/react@^4 @annotorious/image@^4
+
+# OpenSeadragon
+npm install @annotorious/react@^4 @annotorious/openseadragon@^4 openseadragon
 ```
 
-`@annotorious/openseadragon` and `openseadragon` are now *optional peer dependencies* of `@annotorious/react`. Apps that don't use OpenSeadragon don't need to install them, so you have to install them explicitly if you do.
+The annotators are now *optional peer dependencies* of `@annotorious/react`: you only install the one you need, but you have to install it explicitly.
+
+Import the stylesheet of your annotator as well. `@annotorious/react` no longer includes one:
+
+```diff
+- import '@annotorious/react/annotorious-react.css';
++ import '@annotorious/image/style.css'; // or '@annotorious/openseadragon/style.css'
+```
 
 ## Breaking changes
 
@@ -40,9 +53,13 @@ v3 supported React 16.8 and later. v4 requires **React 18 or 19**, as the bindin
 
 ### Imports
 
-#### OpenSeadragon components move to a subpath
+`@annotorious/react` now contains only what works with *any* annotator: the `<Annotorious>` root, hooks and plugins. Everything specific to one annotator moves to a subpath: `@annotorious/react/image` or `@annotorious/react/openseadragon`. Apps only load the code for the annotator they use.
 
-`@annotorious/react` now contains only what works with *any* annotator: the `<Annotorious>` root, hooks and plugins. Everything specific to OpenSeadragon moves to the `@annotorious/react/openseadragon` subpath. Apps that don't use OpenSeadragon don't load any of it.
+```diff
+- import { Annotorious, ImageAnnotator, useAnnotations } from '@annotorious/react';
++ import { Annotorious, useAnnotations } from '@annotorious/react';
++ import { ImageAnnotationLayer } from '@annotorious/react/image';
+```
 
 ```diff
 - import { Annotorious, OpenSeadragonAnnotator, OpenSeadragonViewer, useAnnotations, useViewer } from '@annotorious/react';
@@ -52,14 +69,41 @@ v3 supported React 16.8 and later. v4 requires **React 18 or 19**, as the bindin
 
 | v3 (`@annotorious/react`) | v4 |
 | --- | --- |
-| `<OpenSeadragonAnnotator>` | `<OpenSeadragonAnnotationLayer>` from `@annotorious/react/openseadragon` (see [Component structure](#component-structure)) |
+| `<ImageAnnotator>` | `<ImageAnnotationLayer>` from `@annotorious/react/image` (see [Plain images](#plain-images)) |
+| `<ImageAnnotationPopup>` | `<ImagePopup>` from `@annotorious/react/image` (see [Popup and tooltip](#popup-and-tooltip)) |
+| `AnnotoriousImageAnnotator` (type) | `ImageAnnotator` from `@annotorious/react/image` |
+| `<OpenSeadragonAnnotator>` | `<OpenSeadragonAnnotationLayer>` from `@annotorious/react/openseadragon` (see [OpenSeadragon](#openseadragon)) |
 | `<OpenSeadragonViewer>` | `<OpenSeadragonViewer>` from `@annotorious/react/openseadragon` |
-| `<OpenSeadragonAnnotationPopup>` | `<OpenSeadragonAnnotationPopup>` from `@annotorious/react/openseadragon` (see [Popup and tooltip](#popup-and-tooltip)) |
-| `<OpenSeadragonHoverTooltip>` | `<OpenSeadragonHoverTooltip>` from `@annotorious/react/openseadragon` |
+| `<OpenSeadragonAnnotationPopup>` | `<OpenSeadragonPopup>` from `@annotorious/react/openseadragon` (see [Popup and tooltip](#popup-and-tooltip)) |
+| `<OpenSeadragonHoverTooltip>` | `<OpenSeadragonTooltip>` from `@annotorious/react/openseadragon` (see [Popup and tooltip](#popup-and-tooltip)) |
 | `useViewer` | `useViewer` from `@annotorious/react/openseadragon` |
 | `AnnotoriousOpenSeadragonAnnotator` (type) | `OpenSeadragonAnnotator` from `@annotorious/react/openseadragon` |
 
-### Component structure
+v3 also re-exported utilities from the vanilla packages, such as `W3CImageFormat`. Import them from `@annotorious/image`, or from `@annotorious/core-image` if you use OpenSeadragon.
+
+### Plain images
+
+`<ImageAnnotator>` is now `<ImageAnnotationLayer>`. As before, it goes around the image:
+
+```diff
+  <Annotorious>
+-   <ImageAnnotator tool="polygon">
++   <ImageAnnotationLayer tool="polygon">
+      <img src="image.jpg" />
+-   </ImageAnnotator>
++   </ImageAnnotationLayer>
+  </Annotorious>
+```
+
+- **Children:** the child can now also be a `<canvas>`, or a component that renders an image. The image keeps its own `onLoad` handler, which v3 replaced.
+- **Unmounting:** the annotator is now destroyed when the component unmounts. In v3, unmounting only the annotator, or adding elements before it, could crash your app.
+- **Changing the image:** as in v3, the annotator and its annotations stay if the `src` changes. To start over with a new annotator instead, change the `key` of the image or the `<ImageAnnotationLayer>`.
+- **`containerClassName`:** the class names are now added to those of the container. v3 replaced them.
+- **`filter`:** now works. v3 accepted the prop, but ignored it.
+
+See [Annotation layer props](#annotation-layer-props) for all other props.
+
+### OpenSeadragon
 
 `<OpenSeadragonAnnotator>` is replaced by `<OpenSeadragonAnnotationLayer>`, and the nesting is inverted. The viewer is now the container, and the annotation layer attaches to it.
 
@@ -89,15 +133,17 @@ Unmounting the layer removes the annotator, but keeps the viewer intact. The vie
 
 ### Annotation layer props
 
-| v3 `<OpenSeadragonAnnotator>` | v4 `<OpenSeadragonAnnotationLayer>` | Notes |
+Unless noted otherwise, these apply to both `<ImageAnnotationLayer>` and `<OpenSeadragonAnnotationLayer>`.
+
+| v3 | v4 | Notes |
 | --- | --- | --- |
 | `adapter` | `adapter` | Applies on mount only |
 | `autoSave` | – | Removed, see the [main guide](./v3-to-v4.md#autosave-removed) |
 | `disableUndoRedoKeys` | `undoRedoKeys` | Meaning **inverted**, see the [main guide](./v3-to-v4.md#disableundoredokeys-replaced-by-undoredokeys). Applies on mount only |
-| `drawingEnabled` | `drawingEnabled` | |
-| `drawingMode` | `drawingMode` | |
+| `drawingEnabled` | `drawingEnabled` | Defaults to `true` for plain images, `false` for OpenSeadragon |
+| `drawingMode` | `drawingMode` | Defaults to `'drag'` for plain images. For OpenSeadragon, to `'click'` (`'drag'` on touch devices) |
 | `filter` | `filter` | |
-| `hideAnnotations` | `visible` | Meaning **inverted**. Defaults to `true` |
+| `hideAnnotations` | `visible` | Meaning **inverted**. Defaults to `true`. New for plain images |
 | `initialHistory` | `initialHistory` | Applies on mount only |
 | `modalSelect` | `modalSelect` | With `multiSelect`, users can now add annotations with a modifier key. While multiple annotations are selected, clicks work as usual |
 | `multiSelect` | `multiSelect` |  |
@@ -105,9 +151,9 @@ Unmounting the layer removes the annotator, but keeps the viewer intact. The vie
 | `style` | `style` | |
 | `theme` | – | Removed, see the [main guide](./v3-to-v4.md#theme-removed) |
 | `tool` | `tool` | |
-| `user` | `user` | |
+| `user` | `user` | New for plain images |
 | `userSelectAction` | `userSelectAction` | |
-| `onInitError` | `onInitError` | |
+| `onInitError` | `onInitError` | OpenSeadragon only |
 
 > [!TIP]
 > Pass stable functions to `style` and `filter`: define them at module level, or wrap them in `useCallback`. A new function on every render re-applies the style or filter, which triggers a redraw.
@@ -126,7 +172,7 @@ Unmounting the layer removes the annotator, but keeps the viewer intact. The vie
 
 ### Viewer
 
-`options` are applied when the viewer mounts. As in v3, changes to `tileSources` are applied to the existing viewer, without re-creating it. Changes to any other option are handled differently:
+This section applies to OpenSeadragon only. `options` are applied when the viewer mounts. As in v3, changes to `tileSources` are applied to the existing viewer, without re-creating it. Changes to any other option are handled differently:
 
 - **v3** destroyed and re-created the viewer, with a console warning about race conditions.
 - **v4** ignores them, and logs a warning in development.
@@ -139,16 +185,26 @@ Unmounting the layer removes the annotator, but keeps the viewer intact. The vie
 
 ### Popup and tooltip
 
-`<OpenSeadragonAnnotationPopup>` and `<OpenSeadragonHoverTooltip>` have the same props as in v3, and can be placed anywhere inside `<Annotorious>`. The following has changed for the popup:
+The popup and tooltip components have shorter names:
 
+| v3 | v4 |
+| --- | --- |
+| `<ImageAnnotationPopup>` | `<ImagePopup>` |
+| `<OpenSeadragonAnnotationPopup>` | `<OpenSeadragonPopup>` |
+| `<OpenSeadragonHoverTooltip>` | `<OpenSeadragonTooltip>` |
+| – | `<ImageTooltip>` (new) |
+
+Their props are the same as in v3, and they can be placed anywhere inside `<Annotorious>`. The following has changed for the popups:
+
+- **DOM position (plain images):** the popup is now rendered into the element that wraps the image, instead of the place where you put the component. This may affect your CSS.
 - **Multi-selection:** the popup is hidden while more than one annotation is selected. v3 showed it for the first selected annotation.
 - **Body format:** `onCreateBody` and `onUpdateBody` use the v4 body model, with `annotationId`, `modified`/`modifiedBy`, and ISO 8601 strings instead of `Date` objects. See the [main guide](./v3-to-v4.md#timestamps).
 - **Updating bodies:** `onUpdateBody(current, next)` merges `next` into the current body, and keeps the body ID. v3 replaced the body, and generated a new ID if `next` had none.
 - **Format adapters:** if you use an adapter (e.g. W3C), `annotation` is now in the adapter's external format. The body callbacks always use core annotation bodies.
-- **Types:** `PopupProps` defaults to `Annotation`. Use `PopupProps<ImageAnnotation>` where you relied on the default.
+- **Types:** `PopupProps` defaults to `Annotation`. Use `PopupProps<ImageAnnotation>` where you relied on the default. The equivalent for tooltips, `TooltipProps`, is now exported as well.
 
 ```tsx
-<OpenSeadragonAnnotationPopup
+<OpenSeadragonPopup
   arrow
   popup={({ annotation, onCreateBody }) => (
     <button onClick={() => onCreateBody({ purpose: 'commenting', value: 'Hello' })}>
@@ -212,7 +268,7 @@ Hooks now **must** be used inside `<Annotorious>`. v3 returned empty values outs
 | `useAnnotationStore()` | – | Removed, see below |
 | `useAnnotatorUser()` | – | Removed, see below |
 | `useAnnotationSelectAction(id)` | `useAnnotationState(id).selectAction` | See below |
-| `useViewportState(debounce?)` | `useViewportAnnotations(debounce?)` | Renamed. Returns annotations in the annotator's external format |
+| `useViewportState(debounce?)` | `useViewportAnnotations(debounce?)` | Renamed. Returns annotations in the annotator's external format. As in v3, always empty for plain images |
 
 #### `useAnnotationStore` removed
 
@@ -269,6 +325,8 @@ const SideNote = ({ id }: { id: string }) => {
 
 | v3 | v4 |
 | --- | --- |
+| `AnnotoriousImageAnnotator` | `ImageAnnotator` (from `@annotorious/react/image`) |
+| `ImageAnnotatorProps` | `ImageAnnotationLayerProps` |
 | `AnnotoriousOpenSeadragonAnnotator` | `OpenSeadragonAnnotator` (from `@annotorious/react/openseadragon`) |
 | `OpenSeadragonAnnotatorProps` | `OpenSeadragonAnnotationLayerProps` |
 | `AnnotatorPlugin` (from `@annotorious/react`) | `AnnotatorPlugin` (defined in `@annotorious/core`, re-exported by `@annotorious/react`) |
@@ -325,7 +383,7 @@ If your app creates its own OpenSeadragon viewer, pass it to `<OpenSeadragonView
 
 ### Custom popups
 
-`<OpenSeadragonAnnotationPopup>` positions the popup with [Floating UI](https://floating-ui.com). To use a different library, or none, build your own popup with `useAnnotationClientBounds(id)`. It returns the current bounding box of an annotation in the browser window, as a `DOMRect`. To edit the annotation's bodies, use `useBodyActions(id)`. It provides the same functionality as the callbacks of the built-in popup.
+The built-in popups are positioned with [Floating UI](https://floating-ui.com). To use a different library, or none, build your own popup with `useAnnotationClientBounds(id)`. It returns the current bounding box of an annotation in the browser window, as a `DOMRect`. To edit the annotation's bodies, use `useBodyActions(id)`. It provides the same functionality as the callbacks of the built-in popup.
 
 ```tsx
 const MyPopup = () => {
@@ -358,7 +416,7 @@ const MyPopup = () => {
 }
 ```
 
-`useAnnotationClientBounds` re-renders whenever the bounds change, i.e. on every frame while the user pans or zooms: use it in a small component. Rendering into `anno.element` (the viewer element) keeps the popup visible in fullscreen mode. For positioning libraries, pass `{ getBoundingClientRect: () => bounds }` as the reference element.
+`useAnnotationClientBounds` re-renders whenever the bounds change, i.e. on every frame while the user pans or zooms: use it in a small component. Rendering into `anno.element` keeps the popup visible in fullscreen mode. For positioning libraries, pass `{ getBoundingClientRect: () => bounds }` as the reference element.
 
 ### New hooks
 
@@ -369,4 +427,4 @@ const MyPopup = () => {
 | `useLifecycleEvent(event, callback)` | Subscribe to a lifecycle event, anywhere inside `<Annotorious>` |
 | `usePlugin(plugin, opts?)` | Add a [plugin](../plugins.md), and get its instance |
 | `useBodyActions(id)` | Add, update and delete the bodies of an annotation, as the current user |
-| `useAnnotationClientBounds(id)` | The bounding box of an annotation in the browser window, to build [custom popups](#custom-popups). From `@annotorious/react/openseadragon` |
+| `useAnnotationClientBounds(id)` | The bounding box of an annotation in the browser window, to build [custom popups](#custom-popups). From `@annotorious/react/image` or `@annotorious/react/openseadragon` |

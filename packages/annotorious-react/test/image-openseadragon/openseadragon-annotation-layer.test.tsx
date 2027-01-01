@@ -3,7 +3,7 @@ import OpenSeadragon from 'openseadragon';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createOpenSeadragonAnnotator, type OpenSeadragonAnnotator } from '@annotorious/openseadragon';
 import { Annotorious, useAnnotator, UserSelectAction } from '../../src';
-import { OpenSeadragonAnnotationLayer, OpenSeadragonViewer, type ImageAnnotation } from '../../src/openseadragon';
+import { OpenSeadragonAnnotationLayer, OpenSeadragonViewer, type ImageAnnotation } from '../../src/image-openseadragon';
 import { createTestAnnotator, render } from '../fixtures';
 
 vi.mock('openseadragon', () => ({ default: vi.fn() }));

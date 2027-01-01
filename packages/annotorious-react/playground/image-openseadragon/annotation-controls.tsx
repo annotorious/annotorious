@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { CircleDot, Move, Pencil, Pentagon, RectangleHorizontal } from 'lucide-react';
 import { useAnnotator } from '../../src';
-import type { DrawingTool, ImageAnnotation, OpenSeadragonAnnotator } from '../../src/openseadragon';
+import type { DrawingTool, ImageAnnotation, OpenSeadragonAnnotator } from '../../src/image-openseadragon';
 import { useImages, type PlaygroundImage } from './use-images';
 
 const TOOLS = [

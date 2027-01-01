@@ -2,7 +2,7 @@
 import OpenSeadragon from 'openseadragon';
 import { renderToString } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { OpenSeadragonViewer, useViewer } from '../../src/openseadragon/openseadragon-viewer';
+import { OpenSeadragonViewer, useViewer } from '../../src/image-openseadragon/openseadragon-viewer';
 import { render } from '../fixtures';
 
 vi.mock('openseadragon', () => ({ default: vi.fn() }));

@@ -2,17 +2,16 @@
 import { act } from 'react';
 import { describe, expect, it } from 'vitest';
 import type { RuntimeAnnotation } from '@annotorious/core';
-import { OpenSeadragonHoverTooltip } from '../../src/openseadragon/openseadragon-hover-tooltip';
-import { createAnnotation, getComment, render, WithAnnotator } from '../fixtures';
-import { createTestOpenSeadragonAnnotator } from './fixtures';
+import { OpenSeadragonTooltip } from '../../src/image-openseadragon/openseadragon-tooltip';
+import { createAnnotation, createTestImageAnnotator, getComment, render, WithAnnotator } from '../fixtures';
 
 const setup = (offsets: { offsetX?: number, offsetY?: number } = {}) => {
-  const fixture = createTestOpenSeadragonAnnotator([createAnnotation('a1', 'one'), createAnnotation('a2', 'two')]);
+  const fixture = createTestImageAnnotator([createAnnotation('a1', 'one'), createAnnotation('a2', 'two')]);
   const { annotator, element } = fixture;
 
   render(
     <WithAnnotator annotator={annotator}>
-      <OpenSeadragonHoverTooltip<RuntimeAnnotation>
+      <OpenSeadragonTooltip<RuntimeAnnotation>
         {...offsets}
         tooltip={({ annotation }) => <span>{String(getComment(annotation))}</span>} />
     </WithAnnotator>
@@ -29,7 +28,7 @@ const setup = (offsets: { offsetX?: number, offsetY?: number } = {}) => {
   return { ...fixture, getTransform, hover, pointer };
 }
 
-describe('<OpenSeadragonHoverTooltip>', () => {
+describe('<OpenSeadragonTooltip>', () => {
 
   it('follows the pointer while an annotation is hovered', async () => {
     const { element, getTransform, hover, pointer } = setup();

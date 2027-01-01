@@ -1,12 +1,12 @@
 import { useState, type FormEvent } from 'react';
 import { Trash2 } from 'lucide-react';
 import { useAnnotator, type PopupProps } from '../../src';
-import type { ImageAnnotation, OpenSeadragonAnnotator } from '../../src/openseadragon';
+import type { ImageAnnotation } from '../../src/image-openseadragon';
 
 export const AnnotationPopup = (props: PopupProps<ImageAnnotation>) => {
   const { bodies } = props.annotation;
 
-  const anno = useAnnotator<OpenSeadragonAnnotator>();
+  const anno = useAnnotator();
 
   const [value, setValue] = useState('');
 

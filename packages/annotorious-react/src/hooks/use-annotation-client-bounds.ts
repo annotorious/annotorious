@@ -1,13 +1,13 @@
 import type { AnyAnnotator } from '@annotorious/core';
-import type { OpenSeadragonAnnotator } from '@annotorious/openseadragon';
-import { useAnnotatorSnapshot, type SnapshotSource } from '../hooks/internal/use-annotator-snapshot';
+import type { AnyImageAnnotator } from '@annotorious/core-image';
+import { useAnnotatorSnapshot, type SnapshotSource } from './internal/use-annotator-snapshot';
 
 const isSameRect = (a: DOMRect | undefined, b: DOMRect | undefined) =>
   a === b || (a !== undefined && b !== undefined && 
     a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height);
 
 const createClientBoundsSource = (
-  anno: OpenSeadragonAnnotator<any, any>, 
+  anno: AnyImageAnnotator, 
   id: string | undefined
 ): SnapshotSource<DOMRect | undefined> => ({
   subscribe: onChange => id === undefined
@@ -26,7 +26,7 @@ const createClientBoundsSource = (
 /**
  * Returns the bounding box of an annotation in the browser window, e.g. to build 
  * your own popup. Returns `undefined` if there is no such annotation, or its image
- * is not in the viewer.
+ * is not on screen (not loaded, or not in the OpenSeadragon viewer).
  * 
  * Re-renders whenever the bounds change. That's on every frame while the user pans or 
  * zooms: use this hook in a small component. See the annotator's
@@ -36,7 +36,7 @@ const createClientBoundsSource = (
  */
 export const useAnnotationClientBounds = (id: string | undefined): DOMRect | undefined =>
   useAnnotatorSnapshot<DOMRect | undefined>(
-    (a: AnyAnnotator) => createClientBoundsSource(a as OpenSeadragonAnnotator<any, any>, id),
+    (a: AnyAnnotator) => createClientBoundsSource(a as AnyImageAnnotator, id),
     undefined,
     isSameRect,
     [id]
