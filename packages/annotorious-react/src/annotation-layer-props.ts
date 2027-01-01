@@ -30,8 +30,6 @@ export interface AnnotatorEventProps<E> {
 
   onUpdateAnnotation?: LifecycleEvents<E>['updateAnnotation'];
 
-  // TODO onViewportIntersect, once annotators expose viewport state
-
 }
 
 /** Props shared by all annotation layer components **/

@@ -1,7 +1,9 @@
+import type { LifecycleEvents } from '@annotorious/core';
 import { isTouch, type ImageAnnotation } from '@annotorious/core-image';
 import { createOpenSeadragonAnnotator, type OpenSeadragonAnnotator } from '@annotorious/openseadragon';
 import type { AnnotationLayerProps } from '../annotation-layer-props';
 import { useAnnotoriousContext } from '../annotorious';
+import { useAnnotatorEvent } from '../hooks/internal/use-annotator-event';
 import { useIsomorphicLayoutEffect, useLatest } from '../hooks/internal/use-latest';
 import { useLayerProps, type LayerDefaults } from '../hooks/internal/use-layer-props';
 import { useAnnotator } from '../hooks/use-annotator';
@@ -15,6 +17,9 @@ export interface OpenSeadragonAnnotationLayerProps<I extends ImageAnnotation = I
    * Errors are logged to the console if there is no handler.
    */
   onInitError?(error: unknown): void;
+
+  /** Called with all visible annotations, whenever annotations have come into or gone out of view **/
+  onViewportIntersect?: LifecycleEvents<E>['viewportIntersect'];
 
 }
 
@@ -63,6 +68,10 @@ export const OpenSeadragonAnnotationLayer = <I extends ImageAnnotation = ImageAn
       setAnnotator(undefined);
     };
   }, [viewer, latestProps, setAnnotator]);
+
+  // Before useLayerProps, which loads the annotations: the annotator 
+  // doesn't keep events for listeners that are added later.
+  useAnnotatorEvent<E, 'viewportIntersect'>(annotator, 'viewportIntersect', props.onViewportIntersect);
 
   useLayerProps(annotator, props, DEFAULTS);
 

@@ -366,7 +366,7 @@ Controlled mode is the simplest option for small to medium annotation sets. It's
 
 ### Lifecycle events as props
 
-Lifecycle events are available as callback props on the annotation layer: `onClickAnnotation`, `onCreateAnnotation`, `onDeleteAnnotation`, `onMouseEnterAnnotation`, `onMouseLeaveAnnotation`, `onSelectionChange` and `onUpdateAnnotation`. Inline callbacks are fine.
+Lifecycle events are available as callback props on the annotation layer: `onClickAnnotation`, `onCreateAnnotation`, `onDeleteAnnotation`, `onMouseEnterAnnotation`, `onMouseLeaveAnnotation`, `onSelectionChange` and `onUpdateAnnotation`. `<OpenSeadragonAnnotationLayer>` also has `onViewportIntersect`, which is called with all visible annotations whenever annotations have come into or gone out of view. Inline callbacks are fine.
 
 ```tsx
 <OpenSeadragonAnnotationLayer onCreateAnnotation={annotation => api.save(annotation)} />
