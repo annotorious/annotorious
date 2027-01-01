@@ -1,25 +1,14 @@
 import type { RuntimeDraftAnnotation } from '@annotorious/core';
-import { isImageAnnotation } from '@annotorious/core-image';
+import { createClientBoundsObserver } from '@annotorious/core-image';
 import type { ImageAnnotationStore, RuntimeImageAnnotation } from '@annotorious/core-image';
 import { getImageSize, type AnnotatableImage } from '../utils';
-
-const isSameRect = (a: DOMRect | undefined, b: DOMRect | undefined) =>
-  a === b || (a !== undefined && b !== undefined &&
-    a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height);
 
 /** Tracks where annotations are in the browser window **/
 export const buildClientBoundsObserver = (
   image: AnnotatableImage,
   store: ImageAnnotationStore<RuntimeImageAnnotation, RuntimeDraftAnnotation>
-) => {
-  const observers = new Set<() => void>();
-
-  let resizeObserver: ResizeObserver | undefined;
-
-  const getClientBounds = (id: string): DOMRect | undefined => {
-    const annotation = store.getAnnotation(id);
-    if (!annotation || !isImageAnnotation(annotation)) return;
-
+) => createClientBoundsObserver(store, {
+  getClientBounds: annotation => {
     const size = getImageSize(image);
     const rendered = image.getBoundingClientRect();
 
@@ -38,63 +27,19 @@ export const buildClientBoundsObserver = (
       kx * (maxX - minX),
       ky * (maxY - minY)
     );
-  }
+  },
 
-  // Callbacks may add or remove observers: iterate over a copy
-  const refresh = () => [...observers].forEach(update => {
-    if (observers.has(update)) update();
-  });
+  listen: onChange => {
+    image.addEventListener('load', onChange);
 
-  const attach = () => {
-    image.addEventListener('load', refresh);
-    window.addEventListener('scroll', refresh, true);
-    window.addEventListener('resize', refresh);
+    const resizeObserver = typeof ResizeObserver === 'undefined' 
+      ? undefined : new ResizeObserver(onChange);
 
-    if (typeof ResizeObserver !== 'undefined') {
-      resizeObserver = new ResizeObserver(refresh);
-      resizeObserver.observe(image);
-    }
-
-    store.observe(refresh, { scope: 'annotations' });
-  }
-
-  const detach = () => {
-    image.removeEventListener('load', refresh);
-    window.removeEventListener('scroll', refresh, true);
-    window.removeEventListener('resize', refresh);
-
-    resizeObserver?.disconnect();
-    resizeObserver = undefined;
-
-    store.unobserve(refresh);
-  }
-
-  const observe = (id: string, onChange: (bounds: DOMRect | undefined) => void) => {
-    let current = getClientBounds(id);
-
-    const update = () => {
-      const next = getClientBounds(id);
-      if (isSameRect(current, next)) return;
-
-      current = next;
-      onChange(next);
-    }
-
-    if (observers.size === 0) attach();
-    observers.add(update);
-
-    onChange(current);
+    resizeObserver?.observe(image);
 
     return () => {
-      if (observers.delete(update) && observers.size === 0) detach();
+      image.removeEventListener('load', onChange);
+      resizeObserver?.disconnect();
     }
   }
-
-  const destroy = () => {
-    if (observers.size === 0) return;
-    observers.clear();
-    detach();
-  }
-
-  return { destroy, observe };
-}
+});
