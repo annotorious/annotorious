@@ -28,6 +28,7 @@ const setup = () => {
       const { minX, minY, maxX, maxY } = target.selector.geometry.bounds;
       return { x: minX + offset, y: minY, width: maxX - minX, height: maxY - minY } as DOMRect;
     },
+    getImageTransform: source => source === 'image' ? [2, 0, 0, 2, offset, 0] : undefined,
     listen: onChange => {
       listeners.add(onChange);
       return () => listeners.delete(onChange);
@@ -129,6 +130,28 @@ describe('createClientBoundsObserver', () => {
     moveTo(1);
     notify();
     expect(second).toHaveBeenCalledTimes(1);
+  });
+
+  it('reports the image transform, then whenever it changes', () => {
+    const { listeners, moveTo, notify, observer } = setup();
+
+    const onChange = vi.fn();
+    const stop = observer.observeTransform('image', onChange);
+    expect(onChange).toHaveBeenLastCalledWith([2, 0, 0, 2, 0, 0]);
+
+    notify();
+    expect(onChange).toHaveBeenCalledTimes(1);
+
+    moveTo(5);
+    notify();
+    expect(onChange).toHaveBeenLastCalledWith([2, 0, 0, 2, 5, 0]);
+
+    stop();
+    expect(listeners.size).toBe(0);
+
+    const onMissing = vi.fn();
+    observer.observeTransform('missing', onMissing);
+    expect(onMissing).toHaveBeenCalledExactlyOnceWith(undefined);
   });
 
 });

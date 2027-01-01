@@ -1,0 +1,79 @@
+.a9s-presence-layer {
+  inset: 0;
+  isolation: isolate;
+  overflow: hidden;
+  pointer-events: none;
+  position: absolute;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/** Outline **/
+
+.a9s-presence-marker svg {
+  height: 100%;
+  inset: 0;
+  overflow: visible;
+  position: absolute;
+  width: 100%;
+}
+
+.a9s-presence-marker :is(path, circle) {
+  fill: none;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.a9s-presence-outline-bg {
+  stroke: rgba(255, 255, 255, 0.85);
+  stroke-width: 5px;
+}
+
+.a9s-presence-outline {
+  stroke: var(--a9s-presence-color);
+  stroke-width: 2.5px;
+}
+
+.a9s-presence-marker.draft .a9s-presence-outline {
+  stroke-dasharray: 6 4;
+}
+
+/** Flag **/
+
+.a9s-presence-stem {
+  stroke: var(--a9s-presence-color);
+  stroke-width: 2px;
+}
+
+.a9s-presence-flag {
+  border-radius: 5px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+  display: flex;
+  font: 600 12px/20px system-ui, sans-serif;
+  left: 0;
+  overflow: hidden;
+  position: absolute;
+  top: 0;
+  white-space: nowrap;
+  width: max-content;
+  z-index: 1; /** Above the outlines of other annotations **/
+}
+
+.a9s-presence-flag.attached {
+  border-bottom-left-radius: 0;
+}
+
+.a9s-presence-flag span {
+  padding: 0 7px;
+}
+
+.a9s-presence-name {
+  max-width: 12em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.a9s-presence-more {
+  background-color: #111;
+  color: #fff;
+}

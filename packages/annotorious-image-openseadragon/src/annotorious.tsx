@@ -29,6 +29,7 @@ import {
   isImageAnnotation,
   isModalLocked,
   isTouch,
+  observeFilter,
   resolveDrawingMode,
   type AnnotoriousImageOpts,
   type DrawingMode,
@@ -160,13 +161,11 @@ export const createOpenSeadragonAnnotator = <
 
   registry.startAutoRegistration();
 
-  let isVisible = true;
-
   const pointerEvents = attachPointerEvents(viewer, store, state, registry, imageIndexes, {
-    drawingEnabled: () => isVisible && settings.drawing.current.enabled,
+    drawingEnabled: () => settings.visible() && settings.drawing.current.enabled,
     drawingMode: getDrawingMode,
     // Hidden annotations don't respond to the pointer
-    getFilter: () => isVisible ? settings.filter() : () => false,
+    getFilter: () => settings.visible() ? settings.filter() : () => false,
     modalSelect: settings.modalSelect,
     multiSelect: settings.multiSelect,
     onClickAnnotation: (annotation, event) => lifecycle.emit('clickAnnotation', annotation, event)
@@ -190,7 +189,7 @@ export const createOpenSeadragonAnnotator = <
 
   // Disable mouse navigation when dragging should draw a new annotation.
   const updateMouseNavigation = () => viewer.setMouseNavEnabled(
-    !(isVisible && settings.drawing.current.enabled && getDrawingMode() === 'drag' && state.selection.isEmpty()));
+    !(settings.visible() && settings.drawing.current.enabled && getDrawingMode() === 'drag' && state.selection.isEmpty()));
 
   const unsubscribeNavigation = state.selection.subscribe(updateMouseNavigation);
 
@@ -208,7 +207,7 @@ export const createOpenSeadragonAnnotator = <
   // selection blocks clicks. The class goes on `viewer.canvas` because the host app 
   // owns (and may re-render) `viewer.element`.
   const updateHoverClass = () => viewer.canvas.classList.toggle('a9s-hover',
-    isVisible && !settings.drawing.current.enabled && !isSelectionLocked() && state.hover.current !== null);
+    settings.visible() && !settings.drawing.current.enabled && !isSelectionLocked() && state.hover.current !== null);
 
   const unsubscribeHover = state.hover.subscribe(updateHoverClass);
 
@@ -313,7 +312,7 @@ export const createOpenSeadragonAnnotator = <
   }
 
   const setVisible = (visible: boolean) => {
-    isVisible = visible;
+    settings.setVisible(visible);
     updateMouseNavigation();
     updateHoverClass();
     deckOverlay.setVisible(visible);
@@ -362,6 +361,8 @@ export const createOpenSeadragonAnnotator = <
     isDrawingEnabled: () => settings.drawing.current.enabled,
     listDrawingTools: toolRegistry.keys,
     observeAnnotationClientBounds: clientBounds.observe,
+    observeAnnotationFilter: onChange => observeFilter(settings, onChange),
+    observeImageTransform: clientBounds.observeTransform,
     off: lifecycle.off,
     on: lifecycle.on,
     registerDrawingTool,

@@ -56,6 +56,8 @@ export type {
   ImageAnnotation,
   ImageAnnotationTarget,
   ImageAnnotator,
+  ImageTransform,
+  IsVisible,
   MultiPolygon,
   MultiPolygonElement,
   MultiPolygonGeometry,

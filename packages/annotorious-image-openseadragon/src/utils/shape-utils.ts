@@ -189,37 +189,13 @@ const ellipseRing = (shape: Extract<Shape, { type: 'ELLIPSE' }>): Point[] => {
   });
 }
 
-const polylinePoints = (shape: Extract<Shape, { type: 'POLYLINE' }>): Point[] => {
-  const { points, closed } = shape.geometry;
-  if (points.length < 2) return points.map(({ point }) => point);
-
-  const path: Point[] = [points[0]!.point];
-  const segmentCount = closed ? points.length : points.length - 1;
-  for (let i = 0; i < segmentCount; i++) {
-    const from = points[i]!;
-    const to = points[(i + 1) % points.length]!;
-
-    if (from.type === 'CURVE' || to.type === 'CURVE') {
-      const cp1 = from.type === 'CURVE' ? from.outHandle || from.point : from.point;
-      const cp2 = to.type === 'CURVE' ? to.inHandle || to.point : to.point;
-      for (let step = 1; step <= 8; step++) {
-        const t = step / 8;
-        const u = 1 - t;
-        path.push([
-          u ** 3 * from.point[0] + 3 * u ** 2 * t * cp1[0] + 3 * u * t ** 2 * cp2[0] + t ** 3 * to.point[0],
-          u ** 3 * from.point[1] + 3 * u ** 2 * t * cp1[1] + 3 * u * t ** 2 * cp2[1] + t ** 3 * to.point[1]
-        ]);
-      }
-    } else {
-      path.push(to.point);
-    }
-  }
-
-  return path;
-}
-
 const closeRing = (ring: Point[]) =>
   ring.length > 0 ? [...ring, ring[0]!] : ring;
+
+const polylinePoints = ({ geometry: { points, closed } }: Extract<Shape, { type: 'POLYLINE' }>): Point[] => {
+  const path = approximateAsPolygon(points, closed);
+  return closed ? closeRing(path) : path;
+}
 
 /** Flattens a shape to polygons and paths, in the shape's own (image) coordinates. POINT has no parts. */
 export const getShapeParts = (selector: Shape): ShapePart[] => {

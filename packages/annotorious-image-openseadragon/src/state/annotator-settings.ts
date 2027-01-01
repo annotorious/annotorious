@@ -52,6 +52,8 @@ export interface AnnotatorSettings {
 
   user: User;
 
+  visible: boolean;
+
 }
 
 export type AnnotatorSettingsStore = ReturnType<typeof buildAnnotatorSettings>;
@@ -76,7 +78,8 @@ export const buildAnnotatorSettings = ({
     multiSelect,
     style: initialStyle,
     filter: undefined,
-    user: createAnonymousGuest()
+    user: createAnonymousGuest(),
+    visible: true
   });
 
   const updateDrawing = (changes: Partial<AnnotatorSettings['drawing']>) => {
@@ -99,6 +102,7 @@ export const buildAnnotatorSettings = ({
     style: () => values.get().style,
     filter: () => values.get().filter,
     user: () => values.get().user,
+    visible: () => values.get().visible,
     setModalSelect: (modalSelect: boolean) => {
       values.set({ ...values.get(), modalSelect });
     },
@@ -110,6 +114,9 @@ export const buildAnnotatorSettings = ({
     },
     setUser: (user: User) => {
       values.set({ ...values.get(), user });
+    },
+    setVisible: (visible: boolean) => {
+      values.set({ ...values.get(), visible });
     }
   };
 }

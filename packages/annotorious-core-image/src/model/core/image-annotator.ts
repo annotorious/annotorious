@@ -10,6 +10,7 @@ import type {
   EditorImplementationProps,
   EditorMatchExpression
 } from '../../components';
+import type { ImageTransform, IsVisible } from '../../state';
 
 export interface ImageAnnotator<
   I extends ImageAnnotation = ImageAnnotation,
@@ -31,6 +32,27 @@ export interface ImageAnnotator<
    * `Element.getBoundingClientRect`), e.g. to position a popup next to it.
    */
   observeAnnotationClientBounds(id: string, onChange: (bounds: DOMRect | undefined) => void): () => void;
+
+  /**
+   * Tracks which annotations and drafts are hidden through `setFilter` and `setVisible`, whether
+   * or not they are in the viewport. The callback receives a test function, first for the 
+   * current state, then whenever it may have changed.
+   */
+  observeAnnotationFilter(onChange: (isVisible: IsVisible) => void): () => void;
+
+  /**
+   * Tracks the position, scale and orientation of an image on screen, e.g. to render your own
+   * graphics on top of it. `source` is the annotation target's `source`, and may be undefined 
+   * if there is only one image.
+   * 
+   * The transform maps image coordinates to CSS pixels in the annotation layer. To use it, 
+   * position your element at the top left of `anno.element` or, with OpenSeadragon, inside 
+   * `viewer.canvas`. It is undefined while the image is not on screen.
+   */
+  observeImageTransform(
+    source: string | undefined, 
+    onChange: (transform: ImageTransform | undefined) => void
+  ): () => void;
 
   /**
    * Registers a drawing tool for this annotator, and returns a function that

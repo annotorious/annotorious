@@ -29,6 +29,23 @@ The plugin works with any Annotorious annotator: it only uses `anno.store`.
 | `heartbeatInterval` | `5000`                         | Milliseconds between heartbeats. `0` disables heartbeats and peer timeouts. |
 | `peerTimeout`       | `3 × heartbeatInterval`        | Milliseconds of silence after which a peer counts as gone, and its drafts are removed. |
 
+### Presence
+
+`sync.presence` shares one object per peer with all others. Use it with [`@annotorious/plugin-presence`](../plugin-presence) to show what other users have selected, and what they are drawing:
+
+```ts
+import { PresencePlugin } from '@annotorious/plugin-presence';
+
+anno.addPlugin(PresencePlugin, { provider: sync.presence });
+```
+
+You can also use it directly:
+
+- `publish(state)` replaces this peer's state. Use `undefined` to stop sharing. The transport must be able to send it.
+- `subscribe(onChange)` reports the other peers' states as `{ peerId, state }[]`, right away and on every change. Peers that haven't published anything are not listed. Returns a function that unsubscribes.
+
+There is only one state per peer. If you use the presence plugin, don't publish your own.
+
 ### Custom transports
 
 ```ts
@@ -56,7 +73,7 @@ A transport must deliver each message to all other peers. It does not need to fi
 - **One message per store change event.** Bulk operations such as `clearAnnotations()` send a single message.
 - **Drafts are mirrored under their original `draftId`.** The peer that started a draft owns it. Remote drafts render like local ones. When their owner promotes them, they turn into the resulting annotation everywhere.
 - **Late joiners catch up.** A new peer sends `hello`, and every connected peer replies with a snapshot of its annotations and its own drafts.
-- **Peers that disappear lose their drafts.** When sync is destroyed, and on page hide, peers send `goodbye`. Since browsers don't guarantee delivery during page teardown, peers also send periodic heartbeats. Heartbeats carry the sender's current drafts, so missed draft messages are repaired too.
+- **Peers that disappear lose their drafts.** When sync is destroyed, and on page hide, peers send `goodbye`. Since browsers don't guarantee delivery during page teardown, peers also send periodic heartbeats. Heartbeats carry the sender's current drafts, so missed draft messages are repaired too. The same goes for presence state.
 
 ## Limitations
 

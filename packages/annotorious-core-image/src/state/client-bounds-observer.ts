@@ -2,10 +2,19 @@ import type { RuntimeDraftAnnotation } from '@annotorious/core';
 import { isImageAnnotation, type RuntimeImageAnnotation } from '../model';
 import type { ImageAnnotationStore } from './image-annotation-store';
 
+/**
+ * Maps image coordinates to CSS pixels, relative to the top left corner of the annotation 
+ * layer. In the same order as a CSS or SVG matrix: x' = a * x + c * y + e, y' = b * x + d * y + f.
+ */
+export type ImageTransform = [a: number, b: number, c: number, d: number, e: number, f: number];
+
 export interface ClientBoundsSource {
 
   /** Where the annotation is in the browser window. Undefined if it's not displayed. **/
   getClientBounds(annotation: RuntimeImageAnnotation): DOMRect | undefined;
+
+  /** Where the image is in the annotation layer. Undefined if it's not displayed. **/
+  getImageTransform(source: string | undefined): ImageTransform | undefined;
 
   /** 
    * Listens to annotator-specific changes that move annotations on screen (e.g. zoom), and 
@@ -19,8 +28,11 @@ const isSameRect = (a: DOMRect | undefined, b: DOMRect | undefined) =>
   a === b || (a !== undefined && b !== undefined &&
     a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height);
 
+const isSameTransform = (a: ImageTransform | undefined, b: ImageTransform | undefined) =>
+  a === b || (a !== undefined && b !== undefined && a.every((value, i) => value === b[i]));
+
 /**
- * Tracks where annotations are in the browser window. Takes care of everything that 
+ * Tracks where annotations and images are on screen. Takes care of everything that 
  * works the same for all image annotators: page scroll, window resize and annotation edits.
  */
 export const createClientBoundsObserver = (
@@ -62,13 +74,13 @@ export const createClientBoundsObserver = (
     stopListening = undefined;
   }
 
-  /** Reports the current bounds right away, then whenever they change **/
-  const observe = (id: string, onChange: (bounds: DOMRect | undefined) => void) => {
-    let current = getBounds(id);
+  /** Reports the current value right away, then whenever it changes **/
+  const track = <T>(read: () => T, isSame: (a: T, b: T) => boolean, onChange: (value: T) => void) => {
+    let current = read();
 
     const update = () => {
-      const next = getBounds(id);
-      if (isSameRect(current, next)) return;
+      const next = read();
+      if (isSame(current, next)) return;
 
       current = next;
       onChange(next);
@@ -84,10 +96,16 @@ export const createClientBoundsObserver = (
     }
   }
 
+  const observe = (id: string, onChange: (bounds: DOMRect | undefined) => void) =>
+    track(() => getBounds(id), isSameRect, onChange);
+
+  const observeTransform = (image: string | undefined, onChange: (transform: ImageTransform | undefined) => void) =>
+    track(() => source.getImageTransform(image), isSameTransform, onChange);
+
   const destroy = () => {
     observers.clear();
     detach();
   }
 
-  return { destroy, observe, refresh };
+  return { destroy, observe, observeTransform, refresh };
 }

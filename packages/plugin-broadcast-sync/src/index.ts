@@ -3,6 +3,7 @@ import type { SyncMessage } from './protocol';
 import { mountSync, type MountedSync, type Syncable, type SyncOptions } from './sync';
 import { createBroadcastChannelTransport } from './transport';
 
+export type { PeerPresence, PresenceChannel } from './presence';
 export * from './protocol';
 export * from './sync';
 export * from './transport';
@@ -41,5 +42,5 @@ export const BroadcastSync = <
     transport.destroy();
   }
 
-  return { peerId: sync.peerId, destroy };
+  return { peerId: sync.peerId, presence: sync.presence, destroy };
 }

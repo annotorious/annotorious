@@ -120,4 +120,25 @@ describe('client bounds observer', () => {
     expect(resizeObservers.size).toBe(0);
   });
 
+  it('reports the image transform', () => {
+    const { image, observer, setNaturalSize } = setup();
+    const getWidth = vi.spyOn(image, 'offsetWidth', 'get').mockReturnValue(200);
+    vi.spyOn(image, 'offsetHeight', 'get').mockReturnValue(100);
+
+    const onChange = vi.fn();
+    observer.observeTransform(undefined, onChange);
+    expect(onChange).toHaveBeenLastCalledWith([2, 0, 0, 1, 0, 0]);
+
+    window.dispatchEvent(new Event('scroll'));
+    expect(onChange).toHaveBeenCalledTimes(1);
+
+    getWidth.mockReturnValue(300);
+    window.dispatchEvent(new Event('resize'));
+    expect(onChange).toHaveBeenLastCalledWith([3, 0, 0, 1, 0, 0]);
+
+    setNaturalSize(0, 0);
+    window.dispatchEvent(new Event('resize'));
+    expect(onChange).toHaveBeenLastCalledWith(undefined);
+  });
+
 });
