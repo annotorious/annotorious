@@ -36,7 +36,7 @@ Most applications use Annotorious through one of its **root-level packages**. Fi
 | Either of the above, in a React app | `@annotorious/react` | `@annotorious/react` | Work in progress |
 
 > [!NOTE]
-> Packages marked as "work in progress" do not exist yet. Their sections below describe the intended migration path and will be finalized with the official v4 release.
+> Packages marked as "work in progress" are still in development, and may not be published yet. Details in their sections below may change before the official v4 release.
 
 ### Image annotation: `@annotorious/image`
 

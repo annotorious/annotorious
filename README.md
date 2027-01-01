@@ -15,7 +15,7 @@ Visit the [project website](https://annotorious.dev) for documentation and live 
 
 > [!CAUTION]
 > **Annotorious 4 is a work in progress.** Some packages listed below are not published yet, and details may
-> change before the official release. Upgrading from version 3? See the [migration guide](docs/migrations/v3-to-v4.md).
+> change before the official release. Upgrading from version 3? See the [migration guide](docs/migration/v3-to-v4.md).
 
 ## Packages
 
@@ -30,7 +30,7 @@ Most applications use Annotorious through one of its **root-level packages**:
 ## Documentation
 
 - [Project website](https://annotorious.dev): documentation and live demos
-- [Migrating from version 3 to 4](docs/migrations/v3-to-v4.md)
+- [Migrating from version 3 to 4](docs/migration/v3-to-v4.md)
 
 ## License
 
