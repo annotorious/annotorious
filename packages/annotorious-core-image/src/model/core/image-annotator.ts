@@ -11,14 +11,6 @@ import type {
   EditorMatchExpression
 } from '../../components';
 
-/**
- * Annotators for images can store any type of annotation, but display and edit only image 
- * annotations. They ignore everything else, so that plugins can add their own types.
- * 
- * @typeParam I - Internal data model. Use a union if there are different types of annotations,
- * e.g. `ImageAnnotation | MyAnnotation`.
- * @typeParam E - External representation, if the annotator has a format adapter
- */
 export interface ImageAnnotator<
   I extends Annotation = ImageAnnotation,
   E = I
