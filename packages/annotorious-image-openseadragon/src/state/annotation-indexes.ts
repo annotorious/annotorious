@@ -80,9 +80,6 @@ const buildAnnotationIndex = () => {
 // TODO: The image annotation store also maintains a global spatial index.
 // We're currently duplicating this in buildAnnotationIndex. We should
 // eventually reuse it.
-//
-// Like the store's index, this ignores everything that isn't an image annotation,
-// i.e. custom annotation types added by the host app or a plugin.
 export const buildAnnotationIndexes = (
   store: ImageAnnotationStore,
   resolveSource: (source: string | undefined) => string | undefined | null = source => source ?? null
