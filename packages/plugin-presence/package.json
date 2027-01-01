@@ -1,0 +1,90 @@
+{
+  "name": "@annotorious/plugin-presence",
+  "description": "Shows which annotations other users have selected, or are drawing, in real time",
+  "version": "4.0.0-preview.1",
+  "author": "Rainer Simon",
+  "license": "MIT",
+  "homepage": "https://annotorious.dev",
+  "keywords": [
+    "annotation",
+    "image annotation",
+    "multiplayer",
+    "collaboration",
+    "presence"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/annotorious/annotorious.git"
+  },
+  "bugs": {
+    "url": "https://github.com/annotorious/annotorious/issues"
+  },
+  "type": "module",
+  "sideEffects": [
+    "*.css"
+  ],
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.mjs",
+  "types": "./dist/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/types/index.d.ts",
+      "import": "./dist/index.mjs",
+      "require": "./dist/index.cjs",
+      "default": "./dist/index.mjs"
+    },
+    "./state": {
+      "types": "./dist/types/state/index.d.ts",
+      "import": "./dist/state.mjs",
+      "require": "./dist/state.cjs",
+      "default": "./dist/state.mjs"
+    },
+    "./style.css": "./dist/presence.css"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "start": "vite",
+    "build": "vite build && tsc -b --force",
+    "prepack": "npm run build",
+    "test": "tsc --noEmit -p test/tsconfig.json && vitest",
+    "coverage": "vitest run --coverage"
+  },
+  "peerDependencies": {
+    "@annotorious/core": "^4.0.0-preview.1",
+    "@annotorious/core-image": "^4.0.0-preview.1",
+    "@solidjs/web": "^2.0.6",
+    "solid-js": "^2.0.6"
+  },
+  "peerDependenciesMeta": {
+    "@annotorious/core-image": {
+      "optional": true
+    },
+    "@solidjs/web": {
+      "optional": true
+    },
+    "solid-js": {
+      "optional": true
+    }
+  },
+  "dependencies": {
+    "dequal": "^2.0.3"
+  },
+  "devDependencies": {
+    "@annotorious/core": "^4.0.0-preview.1",
+    "@annotorious/core-image": "^4.0.0-preview.1",
+    "@annotorious/image": "^4.0.0-preview.1",
+    "@annotorious/openseadragon": "^4.0.0-preview.1",
+    "@annotorious/plugin-broadcast-sync": "^4.0.0-preview.1",
+    "@solidjs/vite-plugin": "^3.0.1",
+    "@solidjs/web": "^2.0.6",
+    "jsdom": "^31.3.0",
+    "lucide": "^1.96.0",
+    "openseadragon": "^6.1.1",
+    "solid-js": "^2.0.6",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}

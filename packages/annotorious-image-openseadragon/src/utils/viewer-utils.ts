@@ -1,6 +1,6 @@
 import OpenSeadragon from 'openseadragon';
 import { Matrix4 } from '@math.gl/core/matrix';
-import type { Bounds, Shape } from '@annotorious/core-image';
+import type { Bounds, ImageTransform, Shape } from '@annotorious/core-image';
 import { transformShape } from './shape-utils';
 
 /**
@@ -195,11 +195,15 @@ export const layoutToScreenBounds = (layout: ImageScreenLayout, bounds: Bounds):
   };
 }
 
-/** SVG transform attribute that maps image pixel coordinates to screen pixels **/
-export const layoutToSVGTransform = (layout: ImageScreenLayout) => {
-  const [a, b, c, d] = layout.orientation.map(v => v * layout.scale);
-  return `matrix(${a} ${b} ${c} ${d} ${layout.left} ${layout.top})`;
+/** Transform matrix that maps image pixel coordinates to screen pixels **/
+export const layoutToImageTransform = ({ left, orientation, scale, top }: ImageScreenLayout): ImageTransform => {
+  const [a, b, c, d] = orientation;
+  return [a * scale, b * scale, c * scale, d * scale, left, top];
 }
+
+/** SVG transform attribute that maps image pixel coordinates to screen pixels **/
+export const layoutToSVGTransform = (layout: ImageScreenLayout) =>
+  `matrix(${layoutToImageTransform(layout).join(' ')})`;
 
 /** 
  * CSS transform (with transform-origin 0 0) that applies viewer rotation and 

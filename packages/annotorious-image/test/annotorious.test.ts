@@ -69,6 +69,26 @@ describe('createImageAnnotator', () => {
       expect(onChange).toHaveBeenCalledTimes(1);
     });
 
+    it('reports which annotations are visible', () => {
+      const { anno } = setup();
+      anno.setAnnotations([A, B]);
+
+      const isVisible = vi.fn();
+      const stop = anno.observeAnnotationFilter(fn => isVisible.mockImplementation(fn));
+      const check = () => anno.store.getAnnotations().filter(a => isVisible(a)).map(a => a.id);
+      expect(check()).toEqual(['a', 'b']);
+
+      anno.setFilter(a => a.id === 'a');
+      expect(check()).toEqual(['a']);
+
+      anno.setVisible(false);
+      expect(check()).toEqual([]);
+
+      stop();
+      anno.setVisible(true);
+      expect(check()).toEqual([]);
+    });
+
     it('reads and writes annotations through a format adapter', async () => {
       const { anno, click, shape } = setup({ adapter: W3CImageFormat('https://example.com/image.jpg') });
 

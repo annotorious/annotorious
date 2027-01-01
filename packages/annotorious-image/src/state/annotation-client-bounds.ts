@@ -3,7 +3,7 @@ import { createClientBoundsObserver } from '@annotorious/core-image';
 import type { ImageAnnotationStore, RuntimeImageAnnotation } from '@annotorious/core-image';
 import { getImageSize, type AnnotatableImage } from '../utils';
 
-/** Tracks where annotations are in the browser window **/
+/** Tracks where annotations and the image are on screen **/
 export const buildClientBoundsObserver = (
   image: AnnotatableImage,
   store: ImageAnnotationStore<RuntimeImageAnnotation, RuntimeDraftAnnotation>
@@ -27,6 +27,15 @@ export const buildClientBoundsObserver = (
       kx * (maxX - minX),
       ky * (maxY - minY)
     );
+  },
+
+  // The annotation layer always has the same size as the image
+  getImageTransform: () => {
+    const { width, height } = getImageSize(image);
+    const { offsetWidth, offsetHeight } = image;
+
+    return width > 0 && height > 0 && offsetWidth > 0 && offsetHeight > 0
+      ? [offsetWidth / width, 0, 0, offsetHeight / height, 0, 0] : undefined;
   },
 
   listen: onChange => {

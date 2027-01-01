@@ -148,12 +148,18 @@ it('renders source-less annotations after open and requires sources when a secon
   const target = annotator.store.getAnnotation('a')!;
   expect(pointerOptions.drawingEnabled()).toBe(true);
   expect(pointerOptions.getFilter()).toBeUndefined();
+  const isVisible = vi.fn();
+  const stopObserving = annotator.observeAnnotationFilter(fn => isVisible.mockImplementation(fn));
+  expect(isVisible(target)).toBe(true);
   annotator.setVisible(false);
+  expect(isVisible(target)).toBe(false);
   expect(viewer.setMouseNavEnabled).toHaveBeenLastCalledWith(true);
   expect(pointerOptions.drawingEnabled()).toBe(false);
   expect(pointerOptions.getFilter()!(target)).toBe(false);
   expect(annotator.isDrawingEnabled()).toBe(true);
   annotator.setVisible(true);
+  expect(isVisible(target)).toBe(true);
+  stopObserving();
   expect(viewer.setMouseNavEnabled).toHaveBeenLastCalledWith(false);
   expect(pointerOptions.drawingEnabled()).toBe(true);
   expect(pointerOptions.getFilter()).toBeUndefined();

@@ -42,6 +42,46 @@ export const CounterPlugin = (anno: AnyAnnotator, opts: { label?: string } = {})
 - **Don't restrict the annotation format.** Annotators with a format adapter, such as `W3CImageFormat`, have a different type. Use `AnyAnnotator`, `AnyImageAnnotator` or `OpenSeadragonAnnotator<any, any>` to support them, too.
 - **`destroy()` runs before the annotator is destroyed.** You can still use the annotator, its store and the viewer. If the plugin was added with `addPlugin`, `destroy()` runs only once.
 
+### Graphics on top of the image
+
+Plugins that render their own graphics on top of the image should ask for an `AnyImageAnnotator`. Two methods help to keep them in sync with the annotations:
+
+- `anno.observeImageTransform(source, onChange)` reports where the image is on screen, as `[a, b, c, d, e, f]`. That's the same order as in an SVG or CSS `matrix()`. It maps image coordinates to CSS pixels, and includes rotation and flipping. It is `undefined` while the image is not on screen. `source` is the `source` of the annotation target, and can be `undefined` if there is only one image.
+- `anno.observeAnnotationFilter(onChange)` reports a function that tells whether an annotation or draft is shown, or hidden through `setFilter()` or `setVisible()`. It doesn't tell if the annotation is in the viewport.
+
+Both call `onChange` right away, then on every change, and return a function that stops observing.
+
+```ts
+import type { AnyImageAnnotator } from '@annotorious/core-image';
+
+export const OutlinePlugin = (anno: AnyImageAnnotator, opts: { path: string }) => {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none';
+  svg.innerHTML = '<path fill="none" stroke="red" vector-effect="non-scaling-stroke" />';
+
+  const path = svg.querySelector('path')!;
+  path.setAttribute('d', opts.path);
+
+  anno.element.appendChild(svg);
+
+  const unobserve = anno.observeImageTransform(undefined, transform => {
+    svg.style.display = transform ? '' : 'none';
+    if (transform) path.setAttribute('transform', `matrix(${transform.join(' ')})`);
+  });
+
+  return {
+    destroy: () => {
+      unobserve();
+      svg.remove();
+    }
+  };
+}
+```
+
+With OpenSeadragon, `anno.element` also contains the viewer's own controls. Append your element to `viewer.canvas` instead to keep it below them.
+
+See [`@annotorious/plugin-presence`](../packages/plugin-presence) for a complete example.
+
 ### Drawing tools and shape editors
 
 Plugins that add drawing tools or shape editors should ask for an `AnyImageAnnotator`: every image annotator supports custom tools and editors. That way, they work with both `@annotorious/image` and `@annotorious/openseadragon`.

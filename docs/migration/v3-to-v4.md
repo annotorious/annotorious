@@ -22,6 +22,7 @@ Most applications only need to touch a few places. At a glance:
 | [Updating targets](#updating-targets) | `store.updateTarget()` replaces the target instead of merging | you call this method, or its bulk version, with incomplete targets |
 | [Click events](#click-events) | `clickAnnotation` fires when the pointer is released, not when it is pressed | you listen to `clickAnnotation` |
 | [Plugins](#plugins) | Plugins are added with `anno.addPlugin()`; v3 plugins need an update | you use or develop plugins |
+| [Presence](#presence) | `setPresenceProvider()` replaced by a plugin | you show other users' selections in a multiplayer app |
 | [Custom tools and editors](#custom-tools-and-editors) | Registered per annotator, not for the whole page; written in Solid instead of Svelte | you register your own drawing tools or shape editors |
 | [Promoting drafts](#promoting-drafts) | New, opt-in: control when drafts become annotations | nothing to do. Only relevant if you want to manage the draft lifecycle yourself |
 
@@ -352,6 +353,31 @@ In v3, each plugin had its own mount function that took the annotator. In v4, th
 **How to migrate:** Update to a version of the plugin that supports v4, and add it with `addPlugin`.
 
 If you develop plugins: a v4 plugin must return an object with a `destroy()` method. v3 plugins that returned nothing, or an `unmount()` method, are rejected. See [Writing plugins](../plugins.md#writing-plugins).
+
+### Presence
+
+In v3, showing other users' selections was built into the OpenSeadragon annotator. You managed the state yourself with `createPresenceState()`. In v4, this is a separate plugin, [`@annotorious/plugin-presence`](../../packages/plugin-presence). It works with plain images, too, supports all shape types, and also shows who is drawing.
+
+`setPresenceProvider()`, `createPresenceState()`, `createDefaultAppearanceProvider()`, `defaultColorProvider()` and `PRESENCE_KEY` have been removed.
+
+```diff
+- const presence = createPresenceState(appearanceProvider);
+- anno.setPresenceProvider(presence);
+- // ...then call presence.syncUsers(), updateSelection() and notifyActivity()
++ const presence = anno.addPlugin(PresencePlugin, { provider, appearance });
+```
+
+| v3 | v4 |
+| --- | --- |
+| `syncUsers()`, `updateSelection()`, `notifyActivity()` | `provider.subscribe(onChange)`: report the complete state of all other peers |
+| Sending the local selection yourself | `provider.publish(update)`: called by the plugin |
+| `AppearanceProvider` | `appearance` option: a function that returns the label and color for a user |
+| `getPresentUsers()`, `on('presence', …)` | `presence.getPeers()`, `presence.subscribe(…)` |
+| `on('selectionChange', …)` | `presence.subscribe(…)`, and compare `selected` |
+| `presenceKey` | `peerId`, assigned by your provider |
+| `appearance.avatar` | Not used by the plugin. Each peer has its `user`: get the avatar from there |
+
+**How to migrate:** Implement a `PresenceProvider` for your backend. See [Custom providers](../../packages/plugin-presence#custom-providers). If you use `@annotorious/plugin-broadcast-sync`, pass `sync.presence` as the provider. Code that sent the local user's selection to your backend can be removed.
 
 ### Custom tools and editors
 

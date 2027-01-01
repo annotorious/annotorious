@@ -138,4 +138,22 @@ describe('client bounds observer', () => {
     expect(handlers.size).toBe(0);
   });
 
+  it('reports the image transform in viewer coordinates', () => {
+    const { images, observer, panTo } = setup();
+
+    const onChange = vi.fn();
+    observer.observeTransform('image', onChange);
+    expect(onChange).toHaveBeenCalledExactlyOnceWith([1, 0, 0, 1, 0, 0]);
+
+    window.dispatchEvent(new Event('scroll'));
+    expect(onChange).toHaveBeenCalledTimes(1);
+
+    panTo(50);
+    expect(onChange).toHaveBeenLastCalledWith([1, 0, 0, 1, 50, 0]);
+
+    images.delete('image');
+    observer.refresh();
+    expect(onChange).toHaveBeenLastCalledWith(undefined);
+  });
+
 });

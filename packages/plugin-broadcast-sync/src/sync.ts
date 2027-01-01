@@ -7,6 +7,7 @@ import type {
   StoreChangeEvent
 } from '@annotorious/core';
 import { PROTOCOL_VERSION, type SyncChanges, type SyncMessage, type SyncMessageBody } from './protocol';
+import { createPresenceRegistry, type PresenceChannel } from './presence';
 import type { SyncTransport } from './transport';
 
 export interface SyncOptions {
@@ -26,7 +27,10 @@ export interface MountedSync {
 
   readonly peerId: string;
 
-  /** Stops syncing, notifies other peers, and removes other peers' drafts from the local store **/
+  /** Shares state with other peers, e.g. which annotations the user has selected **/
+  readonly presence: PresenceChannel;
+
+  /** Stops syncing, notifies other peers, and removes other peers' drafts and presence **/
   destroy(): void;
 
 }
@@ -50,6 +54,7 @@ export interface Syncable<T extends RuntimeAnnotation, D extends RuntimeDraftAnn
  * - Remote drafts are mirrored into the local store under their original
  *   draftId. The peer that started a draft owns it; mirrors are removed
  *   when the owner says goodbye or stops sending heartbeats.
+ * - Presence state is passed on as is. Like drafts, it goes away with its peer.
  * - Concurrent edits to the same annotation resolve last-writer-wins.
  */
 export const mountSync = <
@@ -81,6 +86,11 @@ export const mountSync = <
 
   const send = (body: SyncMessageBody<T, D>) =>
     transport.send({ ...body, v: PROTOCOL_VERSION, peerId });
+
+  const presence = createPresenceRegistry(() => {
+    if (!destroyed)
+      send({ type: 'presence', ...presence.getOwn() });
+  });
 
   const isOwnDraft = (draftId: string) => !remoteDraftOwners.has(draftId);
 
@@ -215,6 +225,7 @@ export const mountSync = <
 
   const dropPeer = (owner: string) => {
     lastSeen.delete(owner);
+    presence.set(owner, undefined);
     getDraftsOwnedBy(owner).forEach(removeDraft);
   }
 
@@ -231,14 +242,17 @@ export const mountSync = <
           type: 'snapshot',
           to: sender,
           annotations: store.getAnnotations(),
-          drafts: getOwnDrafts()
+          drafts: getOwnDrafts(),
+          ...presence.getOwn()
         });
+        presence.set(sender, message.presence);
         break;
 
       case 'snapshot':
         if (message.to !== peerId) return;
         upsertAnnotations(message.annotations);
         message.drafts.forEach(draft => upsertDraft(sender, draft));
+        presence.set(sender, message.presence);
         break;
 
       case 'changes':
@@ -247,6 +261,11 @@ export const mountSync = <
 
       case 'heartbeat':
         reconcileDrafts(sender, message.drafts);
+        presence.set(sender, message.presence);
+        break;
+
+      case 'presence':
+        presence.set(sender, message.presence);
         break;
 
       case 'goodbye':
@@ -255,10 +274,10 @@ export const mountSync = <
     }
   }
 
-  /** Presence **/
+  /** Connection status **/
 
   const onHeartbeat = () => {
-    send({ type: 'heartbeat', drafts: getOwnDrafts() });
+    send({ type: 'heartbeat', drafts: getOwnDrafts(), ...presence.getOwn() });
 
     const cutoff = Date.now() - peerTimeout;
     [...lastSeen]
@@ -274,7 +293,7 @@ export const mountSync = <
   // re-announce and catch up on what happened in the meantime.
   const onPageShow = (event: PageTransitionEvent) => {
     if (event.persisted)
-      send({ type: 'hello' });
+      send({ type: 'hello', ...presence.getOwn() });
   }
 
   /** Mount **/
@@ -311,7 +330,8 @@ export const mountSync = <
     // Don't leave other peers' drafts behind as ghost shapes
     [...remoteDraftOwners.keys()].forEach(removeDraft);
     lastSeen.clear();
+    presence.clear();
   }
 
-  return { peerId, destroy };
+  return { peerId, presence: presence.channel, destroy };
 }
