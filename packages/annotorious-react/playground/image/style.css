@@ -1,0 +1,22 @@
+/** Additions to the styles of the OpenSeadragon playground **/
+
+section.stage {
+  overflow: auto;
+}
+
+.image {
+  margin: auto;
+}
+
+#size {
+  width: 120px;
+  margin: 0 4px;
+  accent-color: oklch(87.1% 0.006 286.286); /** zinc-300 **/
+  color-scheme: dark;
+  cursor: pointer;
+}
+
+#size-value {
+  width: 36px;
+  font-variant-numeric: tabular-nums;
+}

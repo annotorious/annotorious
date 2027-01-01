@@ -3,8 +3,8 @@ import OpenSeadragon from 'openseadragon';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createOpenSeadragonAnnotator, type OpenSeadragonAnnotator } from '@annotorious/openseadragon';
 import { Annotorious, useAnnotator, UserSelectAction } from '../../src';
-import { OpenSeadragonAnnotationLayer, OpenSeadragonViewer, type ImageAnnotation } from '../../src/openseadragon';
-import { createTestAnnotator, render } from '../fixtures';
+import { OpenSeadragonAnnotationLayer, OpenSeadragonViewer, type ImageAnnotation } from '../../src/image-openseadragon';
+import { createAnnotation, createTestAnnotator, render } from '../fixtures';
 
 vi.mock('openseadragon', () => ({ default: vi.fn() }));
 
@@ -127,6 +127,38 @@ describe('<OpenSeadragonAnnotationLayer>', () => {
     expect(consoleError).toHaveBeenCalledExactlyOnceWith(error);
 
     consoleError.mockRestore();
+  });
+
+  it('reports the annotations in the viewport, including those it loads on mount', () => {
+    vi.useFakeTimers();
+
+    // Everything is visible right away, like in a viewer that is already open
+    const { store, state } = annotator;
+    store.observe(() => state.viewport.set(store.getAnnotations().map(a => a.id)));
+
+    const onViewportIntersect = vi.fn();
+
+    const annotations = [createAnnotation('a1'), createAnnotation('a2')] as unknown as ImageAnnotation[];
+
+    render(
+      <Annotorious>
+        <OpenSeadragonViewer viewer={viewer}>
+          <OpenSeadragonAnnotationLayer 
+            defaultAnnotations={annotations}
+            onViewportIntersect={onViewportIntersect} />
+        </OpenSeadragonViewer>
+      </Annotorious>
+    );
+
+    vi.advanceTimersByTime(1);
+    expect(onViewportIntersect).toHaveBeenCalledTimes(1);
+    expect(onViewportIntersect.mock.lastCall![0].map((a: ImageAnnotation) => a.id)).toEqual(['a1', 'a2']);
+
+    state.viewport.set(['a2']);
+    vi.advanceTimersByTime(1);
+    expect(onViewportIntersect.mock.lastCall![0].map((a: ImageAnnotation) => a.id)).toEqual(['a2']);
+
+    vi.useRealTimers();
   });
 
   it('infers the annotation type in props (checked by tsc)', () => {

@@ -41,6 +41,34 @@ describe('createImageAnnotator', () => {
       expect(() => anno.destroy()).not.toThrow();
     });
 
+    // Regression test: React crashes if elements it has rendered into the container disappear
+    it('leaves elements added by the host app in the container on destroy', () => {
+      const { anno, svg } = setup();
+
+      const popup = document.createElement('div');
+      anno.element.appendChild(popup);
+
+      anno.destroy();
+
+      expect(popup.parentElement).toBe(anno.element);
+      expect(svg.isConnected).toBe(false);
+      expect(anno.element.querySelector('svg')).toBeNull();
+    });
+
+    it('stops tracking annotation bounds on destroy', () => {
+      const { anno } = setup();
+      anno.setAnnotations([A]);
+
+      const onChange = vi.fn();
+      anno.observeAnnotationClientBounds('a', onChange);
+      expect(onChange).toHaveBeenCalledTimes(1);
+
+      anno.destroy();
+      vi.spyOn(HTMLImageElement.prototype, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 640, 400));
+      window.dispatchEvent(new Event('resize'));
+      expect(onChange).toHaveBeenCalledTimes(1);
+    });
+
     it('reads and writes annotations through a format adapter', async () => {
       const { anno, click, shape } = setup({ adapter: W3CImageFormat('https://example.com/image.jpg') });
 

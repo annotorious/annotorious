@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import OpenSeadragon from 'openseadragon';
 import { useAnnotator } from '../../src';
-import type { OpenSeadragonAnnotator } from '../../src/openseadragon';
+import type { OpenSeadragonAnnotator } from '../../src/image-openseadragon';
 
 export const IMAGE = 'https://iiif.bodleian.ox.ac.uk/iiif/image/79bf8325-22fa-4696-afe5-7d827d84f393/info.json';
 

@@ -11,6 +11,7 @@
   },
   "references": [
     { "path": "../annotorious-core" },
+    { "path": "../annotorious-image" },
     { "path": "../annotorious-image-openseadragon" }
   ],
   "include": ["src"]

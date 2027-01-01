@@ -3,18 +3,17 @@ import { act } from 'react';
 import { describe, expect, it } from 'vitest';
 import type { AnnotationBody, RuntimeAnnotation } from '@annotorious/core';
 import type { PopupProps } from '../../src';
-import { OpenSeadragonAnnotationPopup } from '../../src/openseadragon/openseadragon-annotation-popup';
-import { createAnnotation, getComment, render, WithAnnotator } from '../fixtures';
-import { createTestOpenSeadragonAnnotator } from './fixtures';
+import { OpenSeadragonPopup } from '../../src/image-openseadragon/openseadragon-popup';
+import { createAnnotation, createTestImageAnnotator, getComment, render, WithAnnotator } from '../fixtures';
 
 const setup = () => {
-  const fixture = createTestOpenSeadragonAnnotator([createAnnotation('a1', 'one'), createAnnotation('a2', 'two')]);
+  const fixture = createTestImageAnnotator([createAnnotation('a1', 'one'), createAnnotation('a2', 'two')]);
 
   let current: PopupProps<RuntimeAnnotation> | undefined;
 
   const { unmount } = render(
     <WithAnnotator annotator={fixture.annotator}>
-      <OpenSeadragonAnnotationPopup 
+      <OpenSeadragonPopup 
         arrow
         popup={(props: PopupProps<RuntimeAnnotation>) => {
           current = props;
@@ -32,7 +31,7 @@ const setup = () => {
   return { ...fixture, getPopup, getProps: () => current!, select, unmount };
 }
 
-describe('<OpenSeadragonAnnotationPopup>', () => {
+describe('<OpenSeadragonPopup>', () => {
 
   it('shows the selected annotation inside the viewer element', async () => {
     const { annotator, getPopup, getProps, moveTo, select } = setup();
@@ -99,7 +98,7 @@ describe('<OpenSeadragonAnnotationPopup>', () => {
 
   it('defaults to image annotations (checked by tsc)', () => {
     const element = (
-      <OpenSeadragonAnnotationPopup 
+      <OpenSeadragonPopup 
         arrowProps={{ fill: 'white', padding: 10 }}
         placement="top" 
         popup={({ annotation }) => annotation.target.selector.type} />

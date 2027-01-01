@@ -2,7 +2,7 @@
 import { act, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { Origin, type Annotation, type Annotator } from '@annotorious/core';
-import type { AnnotationDataProps } from '../../../src';
+import type { AnnotationDataProps } from '../../../src/annotation-layer-props';
 import { useSyncAnnotations } from '../../../src/hooks/internal/use-sync-annotations';
 import { createAnnotation, createTestAnnotator, getComment, render } from '../../fixtures';
 

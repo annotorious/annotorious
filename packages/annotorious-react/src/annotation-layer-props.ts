@@ -1,6 +1,5 @@
-import type { LifecycleEvents } from '@annotorious/core';
-
-/** Props shared by all annotation layer components **/
+import type { AnnotationFilter, LifecycleEvents, User } from '@annotorious/core';
+import type { AnnotoriousImageOpts, DrawingTool, ImageAnnotation, Shape } from '@annotorious/core-image';
 
 export interface AnnotationDataProps<E> {
 
@@ -31,6 +30,20 @@ export interface AnnotatorEventProps<E> {
 
   onUpdateAnnotation?: LifecycleEvents<E>['updateAnnotation'];
 
-  // TODO onViewportIntersect, once annotators expose viewport state
+}
+
+/** Props shared by all annotation layer components **/
+export interface AnnotationLayerProps<I extends ImageAnnotation = ImageAnnotation, E = I>
+  extends AnnotoriousImageOpts<I, E>, AnnotationDataProps<E>, AnnotatorEventProps<E> {
+
+  filter?: AnnotationFilter<Shape>;
+
+  tool?: DrawingTool;
+
+  /** @default an anonymous guest, with a random ID **/
+  user?: User | undefined;
+
+  /** @default true **/
+  visible?: boolean;
 
 }

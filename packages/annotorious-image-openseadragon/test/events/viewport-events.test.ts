@@ -81,6 +81,25 @@ describe('OpenSeadragon viewport state', () => {
     expect(viewport.get()).toEqual([]);
   });
 
+  it('only notifies if the set of visible annotations changes', () => {
+    store.replaceAnnotations([pointAnnotation('first', 'a', 10), pointAnnotation('second', 'a', 20)]);
+
+    const listener = vi.fn();
+    viewport.listen(listener);
+
+    // Edited, but still visible
+    store.updateAnnotation(pointAnnotation('first', 'a', 30));
+    store.addAnnotation(pointAnnotation('hidden', 'a', 210));
+    handlers.get('animation-finish')!();
+    expect(listener).not.toHaveBeenCalled();
+
+    // Same number of annotations, but different ones
+    bounds = rect(25, 0, 200, 100);
+    handlers.get('animation-finish')!();
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect([...viewport.get()].sort()).toEqual(['first', 'hidden']);
+  });
+
   it('does not update on draft changes', () => {
     const listener = vi.fn();
     viewport.listen(listener);

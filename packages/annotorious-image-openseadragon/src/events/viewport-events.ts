@@ -3,6 +3,14 @@ import type { AnnotationStateStore, RuntimeDraftAnnotation } from '@annotorious/
 import type { ImageAnnotationStore, RuntimeImageAnnotation } from '@annotorious/core-image';
 import type { AnnotationIndexes, ImageRegistry } from '../state';
 
+/** Ignores the order, which may change when the spatial index is updated **/
+const isSameSet = (a: readonly string[], b: readonly string[]) => {
+  if (a.length !== b.length) return false;
+
+  const ids = new Set(a);
+  return b.every(id => ids.has(id));
+}
+
 /** 
  * Keeps the viewport state in sync with the annotations that intersect the 
  * visible area. Must be attached after the annotation indexes, because store 
@@ -33,7 +41,9 @@ export const attachViewportEvents = <E>(
       return (intersecting || []).map(target => target.annotationId);
     });
 
-    viewport.set(visible);
+    // Don't notify on every edit, or if the user pans without bringing anything in or out of view
+    if (!isSameSet(viewport.get(), visible))
+      viewport.set(visible);
   }
 
   // Ignore drafts - they are not part of the viewport state, and change on every pointer move

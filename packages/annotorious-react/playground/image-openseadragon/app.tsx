@@ -3,12 +3,12 @@ import type OpenSeadragon from 'openseadragon';
 import { Annotorious, type DrawingStyleExpression } from '../../src';
 import {
   OpenSeadragonAnnotationLayer,
-  OpenSeadragonAnnotationPopup,
-  OpenSeadragonHoverTooltip,
+  OpenSeadragonPopup,
+  OpenSeadragonTooltip,
   OpenSeadragonViewer,
   type DrawingTool,
   type ImageAnnotation
-} from '../../src/openseadragon';
+} from '../../src/image-openseadragon';
 import { AnnotationControls } from './annotation-controls';
 import { AnnotationPopup } from './annotation-popup';
 import { AnnotationCount, FrameRate } from './footer';
@@ -63,12 +63,12 @@ export const App = () => {
               style={BASE_STYLE}
               tool={tool} />
 
-            <OpenSeadragonAnnotationPopup
+            <OpenSeadragonPopup
               arrow
               arrowProps={{ className: 'popup-arrow' }}
               popup={props => <AnnotationPopup key={props.annotation.id} {...props} />} />
 
-            <OpenSeadragonHoverTooltip
+            <OpenSeadragonTooltip
               tooltip={({ annotation: { bodies } }) => (
                 <div className="tooltip">
                   {bodies.length} {bodies.length === 1 ? 'body' : 'bodies'}

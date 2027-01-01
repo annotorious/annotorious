@@ -1,13 +1,12 @@
-import { useCallback, useRef, type ReactNode } from 'react';
+import { useCallback, useRef, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import type { ImageAnnotation } from '@annotorious/core-image';
-import type { OpenSeadragonAnnotator } from '@annotorious/openseadragon';
-import { useIsomorphicLayoutEffect } from '../hooks/internal/use-latest';
-import { useAnnotator } from '../hooks/use-annotator';
-import { useBodyActions } from '../hooks/use-body-actions';
-import { useSelection, type SelectedAnnotation } from '../hooks/use-selection';
-import type { PopupProps } from '../popup-props';
-import { useAnnotationClientBounds } from './use-annotation-client-bounds';
+import type { ImageAnnotation, ImageAnnotator } from '@annotorious/core-image';
+import { useIsomorphicLayoutEffect } from './hooks/internal/use-latest';
+import { useAnnotationClientBounds } from './hooks/use-annotation-client-bounds';
+import { useAnnotator } from './hooks/use-annotator';
+import { useBodyActions } from './hooks/use-body-actions';
+import { useSelection, type SelectedAnnotation } from './hooks/use-selection';
+import type { PopupProps } from './popup-props';
 import {
   arrow,
   autoUpdate,
@@ -20,7 +19,7 @@ import {
   type Placement
 } from '@floating-ui/react';
 
-export interface OpenSeadragonAnnotationPopupProps<E extends { id: string } = ImageAnnotation> {
+export interface PopupContainerProps<E extends { id: string } = ImageAnnotation> {
 
   arrow?: boolean;
 
@@ -34,9 +33,16 @@ export interface OpenSeadragonAnnotationPopupProps<E extends { id: string } = Im
 
 }
 
-interface FloatingPopupProps<E extends { id: string }> extends OpenSeadragonAnnotationPopupProps<E> {
+interface InternalPopupProps<E extends { id: string }> extends PopupContainerProps<E> {
 
-  anno: OpenSeadragonAnnotator<any, any>;
+  /** Don't let the popup extend beyond the annotator element **/
+  keepInside?: boolean;
+
+}
+
+interface FloatingPopupProps<E extends { id: string }> extends InternalPopupProps<E> {
+
+  anno: ImageAnnotator<any, any>;
 
   bounds: DOMRect;
 
@@ -45,6 +51,10 @@ interface FloatingPopupProps<E extends { id: string }> extends OpenSeadragonAnno
   selected: SelectedAnnotation<E>;
 
 }
+
+// By default, browsers don't make the popup wider than the annotator element, 
+// which would squeeze popups on small images
+const NATURAL_WIDTH: CSSProperties = { width: 'max-content', maxWidth: 'calc(100vw - 10px)' };
 
 const FloatingPopup = <E extends { id: string }>(props: FloatingPopupProps<E>) => {
   const { anno, bounds, event } = props;
@@ -72,7 +82,7 @@ const FloatingPopup = <E extends { id: string }>(props: FloatingPopupProps<E>) =
       flip({ crossAxis: true }),
       shift({
         crossAxis: true,
-        boundary: element,
+        ...(props.keepInside ? { boundary: element } : {}),
         padding: { right: 5, left: 5, top: 10, bottom: 10 }
       }),
       arrow({ element: arrowRef, padding: arrowPadding })
@@ -81,8 +91,8 @@ const FloatingPopup = <E extends { id: string }>(props: FloatingPopupProps<E>) =
   });
 
   useIsomorphicLayoutEffect(() => {
-    // Track the position relative to the viewer element, so that the popup
-    // stays in place if the viewer moves because of a change in page layout
+    // Track the position relative to the annotator element, so that the popup
+    // stays in place if the element moves because of a change in page layout
     const { left, top } = element.getBoundingClientRect();
     const offsetX = bounds.x - left;
     const offsetY = bounds.y - top;
@@ -100,7 +110,7 @@ const FloatingPopup = <E extends { id: string }>(props: FloatingPopupProps<E>) =
     <div
       ref={refs.setFloating}
       className="a9s-popup a9s-image-popup"
-      style={floatingStyles}>
+      style={props.keepInside ? floatingStyles : { ...floatingStyles, ...NATURAL_WIDTH }}>
       {props.arrow && (
         <FloatingArrow {...arrowProps} ref={arrowRef} context={context} />
       )}
@@ -117,16 +127,11 @@ const FloatingPopup = <E extends { id: string }>(props: FloatingPopupProps<E>) =
   );
 }
 
-/**
- * Shows a popup next to the selected annotation. Hidden if more than one 
- * annotation is selected. Can be used anywhere inside <Annotorious>.
- * 
- * @example <OpenSeadragonAnnotationPopup popup={({ annotation }) => <div>{annotation.id}</div>} />
- */
-export const OpenSeadragonAnnotationPopup = <E extends { id: string } = ImageAnnotation>(
-  props: OpenSeadragonAnnotationPopupProps<E>
+/** Positions a popup. Shared by the annotators for plain images and OpenSeadragon. **/
+export const PopupContainer = <E extends { id: string } = ImageAnnotation>(
+  props: InternalPopupProps<E>
 ) => {
-  const anno = useAnnotator<OpenSeadragonAnnotator<any, any>>();
+  const anno = useAnnotator<ImageAnnotator<any, any>>();
 
   const { selected, event } = useSelection<E>();
 
@@ -136,7 +141,7 @@ export const OpenSeadragonAnnotationPopup = <E extends { id: string } = ImageAnn
 
   if (!anno || !bounds || !single) return null;
 
-  // Rendered into the viewer element, so that the popup is visible in fullscreen mode
+  // Rendered into the annotator element, so that the popup is visible in fullscreen mode
   return createPortal(
     <FloatingPopup {...props} anno={anno} bounds={bounds} event={event} selected={single} />,
     anno.element

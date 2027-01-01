@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { RotateCcw, RotateCw, TrianglesCenterlineDashedVertical } from 'lucide-react';
 import { useAnnotator } from '../../src';
-import type { OpenSeadragonAnnotator } from '../../src/openseadragon';
+import type { OpenSeadragonAnnotator } from '../../src/image-openseadragon';
 import { fitImages } from './use-images';
 
 // Normalize to (-180, 180] for display

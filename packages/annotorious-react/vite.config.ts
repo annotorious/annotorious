@@ -13,13 +13,14 @@ const isExternal = (id: string) =>
 export default defineConfig({
   plugins: [react()],
   server: {
-    open: '/playground/openseadragon/index.html'
+    open: '/playground/image-openseadragon/index.html'
   },
   build: {
     lib: {
       entry: {
         'index': 'src/index.ts',
-        'openseadragon/index': 'src/openseadragon/index.ts'
+        'image/index': 'src/image/index.ts',
+        'image-openseadragon/index': 'src/image-openseadragon/index.ts'
       },
       formats: ['es']
     },

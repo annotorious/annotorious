@@ -78,9 +78,10 @@ viewer.addHandler('open', () => {
 - `observeAnnotationClientBounds(id, onChange)` tracks where an annotation is in the
   browser window, e.g. to [build a popup](#popups).
 - The `viewportIntersect` event reports the annotations whose bounding boxes intersect
-  the visible area, across all registered images. It fires when pan, zoom, rotation or
-  resize has finished, and when annotations or images change. Filters and `setVisible`
-  don't affect the result.
+  the visible area, across all registered images. It fires when annotations have come into
+  or gone out of view: after pan, zoom, rotation or resize has finished, or when annotations
+  or images change. Edits to annotations that stay visible don't fire it. Filters and 
+  `setVisible` don't affect the result.
 - `loadAnnotations(url, false)` upserts rather than replacing annotations.
   `updateAnnotation(annotation)` returns the previous annotation.
 - Selected annotations remain in Deck.GL unless they are editable and have a

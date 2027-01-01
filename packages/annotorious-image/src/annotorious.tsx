@@ -1,7 +1,7 @@
 import { render } from '@solidjs/web';
 import { attachKeyboardCommands } from './events/keyboard-events';
 import { AnnotationOverlay } from './overlay';
-import { buildAnnotatorSettings } from './state';
+import { buildAnnotatorSettings, buildClientBoundsObserver } from './state';
 import { resolveImage, wrapImage, type AnnotatableImage } from './utils';
 import {
   createAnnotationStateStore,
@@ -98,6 +98,13 @@ export const createImageAnnotator = <
 
   const { container, unwrap } = wrapImage(img);
 
+  const clientBounds = buildClientBoundsObserver(img, store);
+
+  // The layer gets its own parent element, because disposing the Solid root clears it.
+  // The host app may have added elements to the container (e.g. popups), which must stay intact.
+  const layerContainer = document.createElement('div');
+  container.appendChild(layerContainer);
+
   const disposeLayer = render(() => (
     <AnnotationOverlay
       container={container}
@@ -108,7 +115,7 @@ export const createImageAnnotator = <
       editorRegistry={editorRegistry}
       toolRegistry={toolRegistry}
       onClickAnnotation={(annotation, event) => lifecycle.emit('clickAnnotation', annotation, event)} />
-  ), container);
+  ), layerContainer);
 
   const keyboardCommands = attachKeyboardCommands(container, undoStack, {
     undoRedoKeys: opts.undoRedoKeys,
@@ -188,10 +195,10 @@ export const createImageAnnotator = <
     unsubscribeTools();
 
     keyboardCommands.destroy();
+    clientBounds.destroy();
 
-    // Move the image out first: disposing the Solid root clears the container
-    unwrap();
     disposeLayer();
+    unwrap();
 
     lifecycle.destroy();
     undoStack.destroy();
@@ -208,6 +215,7 @@ export const createImageAnnotator = <
     getUser: () => settings.user() as U,
     isDrawingEnabled: () => settings.drawing.current.enabled,
     listDrawingTools: toolRegistry.keys,
+    observeAnnotationClientBounds: clientBounds.observe,
     off: lifecycle.off,
     on: lifecycle.on,
     registerDrawingTool,

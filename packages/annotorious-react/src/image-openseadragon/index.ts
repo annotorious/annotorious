@@ -1,8 +1,8 @@
 export * from './openseadragon-annotation-layer';
-export * from './openseadragon-annotation-popup';
-export * from './openseadragon-hover-tooltip';
+export * from './openseadragon-popup';
+export * from './openseadragon-tooltip';
 export * from './openseadragon-viewer';
-export * from './use-annotation-client-bounds';
+export * from '../hooks/use-annotation-client-bounds';
 
 export type { 
   OpenSeadragonAnnotator 
