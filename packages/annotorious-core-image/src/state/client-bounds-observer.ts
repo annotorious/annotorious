@@ -1,4 +1,4 @@
-import type { RuntimeDraftAnnotation } from '@annotorious/core';
+import type { RuntimeAnnotation } from '@annotorious/core';
 import { isImageAnnotation, type RuntimeImageAnnotation } from '../model';
 import type { ImageAnnotationStore } from './image-annotation-store';
 
@@ -23,8 +23,8 @@ const isSameRect = (a: DOMRect | undefined, b: DOMRect | undefined) =>
  * Tracks where annotations are in the browser window. Takes care of everything that 
  * works the same for all image annotators: page scroll, window resize and annotation edits.
  */
-export const createClientBoundsObserver = (
-  store: ImageAnnotationStore<RuntimeImageAnnotation, RuntimeDraftAnnotation>,
+export const createClientBoundsObserver = <I extends RuntimeAnnotation>(
+  store: ImageAnnotationStore<I>,
   source: ClientBoundsSource
 ) => {
   const observers = new Set<() => void>();

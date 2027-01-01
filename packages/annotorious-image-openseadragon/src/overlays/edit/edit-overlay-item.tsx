@@ -6,6 +6,7 @@ import { createImageScreenLayout } from '../../primitives';
 import {
   createSelection,
   EditorMount,
+  isImageAnnotation,
   ToolMount
 } from '@annotorious/core-image';
 import { 
@@ -15,10 +16,10 @@ import {
   Show,
   type  Accessor
 } from 'solid-js';
-import type { 
-  AnnotationStateStore, 
-  DrawingStyleExpression, 
-  RuntimeDraftAnnotation,
+import type {
+  AnnotationStateStore,
+  DrawingStyleExpression,
+  RuntimeAnnotation,
   User
 } from '@annotorious/core';
 import type {
@@ -55,11 +56,11 @@ interface EditOverlayItemProps<E> {
 
   multiSelect?: boolean | undefined;
 
-  state: AnnotationStateStore<RuntimeImageAnnotation, E>;
+  state: AnnotationStateStore<RuntimeAnnotation, E>;
 
-  store: ImageAnnotationStore<RuntimeImageAnnotation, RuntimeDraftAnnotation>;
+  store: ImageAnnotationStore;
   
-  style?: DrawingStyleExpression<RuntimeImageAnnotation> | undefined;
+  style?: DrawingStyleExpression<RuntimeAnnotation> | undefined;
 
   onChangeDraft(draftId: string | undefined): void;
 
@@ -129,7 +130,8 @@ export const EditOverlayItem = <E,>(props: EditOverlayItemProps<E>) => {
 
     const annotation = props.store.getAnnotation(start.annotationId);
 
-    if (!annotation || props.registry.resolveSource(annotation.target.source) !== props.image.source ||
+    if (!annotation || !isImageAnnotation(annotation) ||
+      props.registry.resolveSource(annotation.target.source) !== props.image.source ||
       props.registry.get(props.image.source) !== props.image.tiledImage)
       return;
 

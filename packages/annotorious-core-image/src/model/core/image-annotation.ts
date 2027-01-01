@@ -58,4 +58,5 @@ export const isImageAnnotationTarget = <T extends AnnotationTarget>(
   return typeof selector === 'object' && selector?.type !== undefined && selector.geometry?.bounds !== undefined;
 }
 
-export const isImageAnnotation = (a: Annotation): a is ImageAnnotation => isImageAnnotationTarget(a.target);
+export const isImageAnnotation = <T extends Annotation>(a: T): a is T & ImageAnnotation => 
+  isImageAnnotationTarget(a.target);

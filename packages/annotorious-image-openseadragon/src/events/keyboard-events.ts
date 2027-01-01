@@ -1,5 +1,4 @@
-import type { UndoStack } from '@annotorious/core';
-import type { RuntimeImageAnnotation } from '@annotorious/core-image';
+import type { RuntimeAnnotation, UndoStack } from '@annotorious/core';
 
 export interface KeyboardEventOptions {
 
@@ -11,7 +10,7 @@ export interface KeyboardEventOptions {
 
 export const attachKeyboardEvents = (
   container: HTMLElement,
-  undoStack: Pick<UndoStack<RuntimeImageAnnotation>, 'undo' | 'redo'>,
+  undoStack: Pick<UndoStack<RuntimeAnnotation>, 'undo' | 'redo'>,
   options: KeyboardEventOptions
 ) => {
   const isMac = typeof navigator !== 'undefined' && navigator.userAgent.includes('Mac OS X');

@@ -1,6 +1,6 @@
 import type OpenSeadragon from 'openseadragon';
 import { UserSelectAction } from '@annotorious/core';
-import type { AnnotationFilter, AnnotationStateStore, RuntimeDraftAnnotation } from '@annotorious/core';
+import type { AnnotationFilter, AnnotationStateStore, RuntimeAnnotation } from '@annotorious/core';
 import type { AnnotationIndexes, ImageRegistry } from '../state';
 import { updateSelection } from '@annotorious/core-image';
 import type {
@@ -25,20 +25,20 @@ interface AttachPointerEventsOptions {
   
   drawingMode: () => DrawingMode;
     
-  getFilter: () => AnnotationFilter<RuntimeImageAnnotation['target']['selector']> | undefined;
+  getFilter: () => AnnotationFilter | undefined;
 
   modalSelect: () => boolean;
 
   multiSelect: () => boolean;
     
-  onClickAnnotation: (annotation: RuntimeImageAnnotation, event: PointerEvent) => void;
+  onClickAnnotation: (annotation: RuntimeAnnotation, event: PointerEvent) => void;
 
 }
 
 export const attachPointerEvents = <E>(
   viewer: OpenSeadragon.Viewer,
-  store: ImageAnnotationStore<RuntimeImageAnnotation, RuntimeDraftAnnotation>,
-  state: AnnotationStateStore<RuntimeImageAnnotation, E>,
+  store: ImageAnnotationStore,
+  state: AnnotationStateStore<RuntimeAnnotation, E>,
   registry: ImageRegistry,
   imageIndexes: AnnotationIndexes,
   options: AttachPointerEventsOptions

@@ -10,13 +10,13 @@ import {
   createPluginManager,
   createUndoStack,
   UserSelectAction,
+  type Annotation,
   type AnnotationFilter,
   type DrawingStyleExpression,
   type FormatAdapter,
-  type History,
+  type RuntimeAnnotation,
   type RuntimeDraftAnnotation,
-  type SelectorOf,
-  type UserOf
+  type User
 } from '@annotorious/core';
 import {
   createEditorRegistry,
@@ -29,16 +29,14 @@ import {
   type DrawingMode,
   type DrawingTool,
   type ImageAnnotation,
-  type ImageAnnotator,
-  type RuntimeImageAnnotation,
-  type Shape
+  type ImageAnnotator
 } from '@annotorious/core-image';
 
 import '@annotorious/core-image/style.css';
 import './annotorious.css';
 
 export const createImageAnnotator = <
-  I extends ImageAnnotation = ImageAnnotation,
+  I extends Annotation = ImageAnnotation,
   E = I
 >(
   image: string | AnnotatableImage,
@@ -46,10 +44,8 @@ export const createImageAnnotator = <
 ): ImageAnnotator<I, E> => {
   const img = resolveImage(image);
 
-  type G = SelectorOf<I>;
-  type U = UserOf<I>;
-
-  const opts = fillDefaults<I, E>(options, {
+  // Internally, annotators work with any type of annotation: `I` only matters to the host app
+  const opts = fillDefaults(options as unknown as AnnotoriousImageOpts<RuntimeAnnotation, E>, {
     draftPromotion: 'auto',
     drawingEnabled: true,
     drawingMode: 'drag',
@@ -63,7 +59,7 @@ export const createImageAnnotator = <
     drawingMode: opts.drawingMode,
     modalSelect: opts.modalSelect,
     multiSelect: opts.multiSelect,
-    style: opts.style as DrawingStyleExpression<RuntimeImageAnnotation> | undefined
+    style: opts.style
   });
 
   const plugins = createPluginManager();
@@ -78,18 +74,18 @@ export const createImageAnnotator = <
       settings.drawing.setTool(DEFAULT_DRAWING_TOOL);
   });
 
-  const store = createImageAnnotationStore<RuntimeImageAnnotation, RuntimeDraftAnnotation>();
+  const store = createImageAnnotationStore<RuntimeAnnotation, RuntimeDraftAnnotation>();
 
-  const adapter = opts.adapter as FormatAdapter<RuntimeImageAnnotation, E> | undefined;
+  const adapter = opts.adapter;
 
-  const state = createAnnotationStateStore<RuntimeImageAnnotation, E>(store, {
+  const state = createAnnotationStateStore<RuntimeAnnotation, E>(store, {
     defaultSelectionAction: opts.userSelectAction,
     adapter
   });
 
-  const undoStack = createUndoStack(store, opts.initialHistory as History<RuntimeImageAnnotation> | undefined);
+  const undoStack = createUndoStack(store, opts.initialHistory);
 
-  const lifecycle = createLifecycleObserver<RuntimeImageAnnotation, E>(
+  const lifecycle = createLifecycleObserver<RuntimeAnnotation, E>(
     store,
     state,
     undoStack,
@@ -129,11 +125,11 @@ export const createImageAnnotator = <
     }
   });
 
-  const base = createBaseAnnotator<RuntimeImageAnnotation, E>(
+  const base = createBaseAnnotator<RuntimeAnnotation, E>(
     store,
     state.selection,
     undoStack,
-    adapter as FormatAdapter<RuntimeImageAnnotation, E>
+    adapter as FormatAdapter<RuntimeAnnotation, E>
   );
 
   /*************************/
@@ -172,15 +168,15 @@ export const createImageAnnotator = <
     settings.drawing.setTool(name);
   }
 
-  const setFilter = (filter: AnnotationFilter<G, U> | undefined) =>
-    settings.setFilter(filter as AnnotationFilter<Shape> | undefined);
+  const setFilter = (filter: AnnotationFilter | undefined) =>
+    settings.setFilter(filter);
 
   const setModalSelect = (enabled: boolean) => settings.setModalSelect(enabled);
 
-  const setStyle = (style: DrawingStyleExpression<I> | undefined) =>
-    settings.setStyle(style as DrawingStyleExpression<RuntimeImageAnnotation> | undefined);
+  const setStyle = (style: DrawingStyleExpression<RuntimeAnnotation> | undefined) =>
+    settings.setStyle(style);
 
-  const setUser = (user: U) => settings.setUser(user);
+  const setUser = (user: User) => settings.setUser(user);
 
   const setVisible = (visible: boolean) => settings.setVisible(visible);
 
@@ -205,14 +201,14 @@ export const createImageAnnotator = <
     state.destroy();
   }
 
-  const anno = {
+  const anno: ImageAnnotator<RuntimeAnnotation, E> = {
     ...base,
     element: container,
     addPlugin: (plugin, ...opts) => plugins.add(anno, plugin, ...opts),
     cancelDrawing,
     destroy,
     getDrawingTool: () => settings.drawing.current.tool,
-    getUser: () => settings.user() as U,
+    getUser: () => settings.user(),
     isDrawingEnabled: () => settings.drawing.current.enabled,
     listDrawingTools: toolRegistry.keys,
     observeAnnotationClientBounds: clientBounds.observe,
@@ -230,7 +226,7 @@ export const createImageAnnotator = <
     setVisible,
     state,
     store
-  } as ImageAnnotator<I, E>;
+  };
 
-  return anno;
+  return anno as unknown as ImageAnnotator<I, E>;
 }

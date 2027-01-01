@@ -1,7 +1,7 @@
 import type OpenSeadragon from 'openseadragon';
 import { Matrix4 } from '@math.gl/core/matrix';
-import { createAnnotationStateStore, type AnnotationFilter, type DrawingStyleExpression, type RuntimeDraftAnnotation } from '@annotorious/core';
-import { createEditorRegistry, createActiveEditors, createImageAnnotationStore, type RuntimeImageAnnotation, type Shape } from '@annotorious/core-image';
+import { createAnnotationStateStore, type AnnotationFilter, type DrawingStyleExpression, type RuntimeAnnotation, type RuntimeDraftAnnotation } from '@annotorious/core';
+import { createEditorRegistry, createActiveEditors, createImageAnnotationStore, type RuntimeImageAnnotation, type RuntimeImageAnnotationTarget, type Shape } from '@annotorious/core-image';
 import { createRoot, flush } from 'solid-js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createDeckOverlay } from '../../../src/overlays/render/deck-overlay';
@@ -61,7 +61,7 @@ describe('DeckGL selection rendering', () => {
       all: () => [{ source: 'image', tiledImage: image }],
       resolveSource: (source: string | undefined) => source ?? 'image'
     } as ImageRegistry;
-    const store = createImageAnnotationStore<RuntimeImageAnnotation, RuntimeDraftAnnotation>();
+    const store = createImageAnnotationStore<RuntimeAnnotation, RuntimeDraftAnnotation>();
     const annotation: RuntimeImageAnnotation = {
       id: 'a',
       bodies: [],
@@ -75,12 +75,12 @@ describe('DeckGL selection rendering', () => {
       }
     };
     store.addAnnotation(annotation);
-    let style: DrawingStyleExpression<RuntimeImageAnnotation> | undefined = (_annotation, state) => ({
+    let style: DrawingStyleExpression<RuntimeAnnotation> | undefined = (_annotation, state) => ({
       fill: state.selected ? '#ff0000' : '#0000ff'
     });
-    let filter: AnnotationFilter<Shape> | undefined;
+    let filter: AnnotationFilter | undefined;
     const imageIndexes = buildAnnotationIndexes(store, registry.resolveSource);
-    const state = createAnnotationStateStore<RuntimeImageAnnotation, RuntimeImageAnnotation>(store);
+    const state = createAnnotationStateStore<RuntimeAnnotation, RuntimeAnnotation>(store);
     state.selection.setSelected('a', false);
     const editorRegistry = createEditorRegistry();
     const overlay = createDeckOverlay(viewer, store, state, registry, imageIndexes, editorRegistry, {
@@ -180,6 +180,75 @@ describe('DeckGL selection rendering', () => {
   });
 });
 
+describe('DeckGL and custom annotation types', () => {
+  it('ignores annotations that are not image annotations', () => {
+    vi.stubGlobal('document', {
+      createElement: () => ({ style: {}, remove: vi.fn() })
+    });
+
+    const image = {} as OpenSeadragon.TiledImage;
+
+    const registry = {
+      get: () => image,
+      all: () => [{ source: 'image', tiledImage: image }],
+      resolveSource: (source: string | undefined) => source ?? 'image'
+    } as unknown as ImageRegistry;
+
+    const store = createImageAnnotationStore<RuntimeAnnotation, RuntimeDraftAnnotation>();
+    const state = createAnnotationStateStore<RuntimeAnnotation, RuntimeAnnotation>(store);
+    const imageIndexes = buildAnnotationIndexes(store, registry.resolveSource);
+
+    const style = vi.fn(() => ({ fill: '#ff0000' as const }));
+    const filter = vi.fn(() => true);
+
+    const overlay = createDeckOverlay(createViewer(), store, state, registry, imageIndexes, createEditorRegistry(), {
+      filter: () => filter,
+      style: () => style
+    });
+
+    const rendered = (): string[] =>
+      (deck.setProps.mock.calls.at(-1)?.[0].layers as { props: { data: RenderRow[] } }[])
+        .flatMap(layer => layer.props.data.map(row => row.annotationId));
+
+    // E.g. added by a plugin
+    const custom = (id: string): RuntimeAnnotation =>
+      ({ id, bodies: [], target: { annotationId: id, selector: { from: 'a', to: 'b' } } });
+
+    const point: RuntimeImageAnnotation = {
+      id: 'custom',
+      bodies: [],
+      target: {
+        annotationId: 'custom',
+        selector: { type: 'POINT', geometry: { x: 10, y: 10, bounds: { minX: 10, minY: 10, maxX: 10, maxY: 10 } } }
+      }
+    };
+
+    store.addAnnotation(custom('custom'));
+    store.updateAnnotation({ ...custom('custom'), properties: { label: 'changed' } });
+    state.hover.set('custom');
+    state.selection.setSelected('custom', true);
+    state.selection.setSelected(['custom'], false);
+    overlay.setStyle();
+    overlay.setFilter();
+    expect(rendered()).toEqual([]);
+
+    // Host apps don't need to expect custom annotations in their style and filter functions
+    expect(style).not.toHaveBeenCalled();
+    expect(filter).not.toHaveBeenCalled();
+
+    // Type changes
+    store.updateAnnotation(point);
+    expect(rendered()).toEqual(['custom']);
+    store.updateAnnotation(custom('custom'));
+    expect(rendered()).toEqual([]);
+
+    store.deleteAnnotation('custom');
+    overlay.destroy();
+    imageIndexes.destroy();
+    state.destroy();
+  });
+});
+
 describe('DeckGL draft rendering', () => {
   const setup = () => {
     vi.stubGlobal('document', {
@@ -194,8 +263,8 @@ describe('DeckGL draft rendering', () => {
       resolveSource: (source: string) => source
     } as ImageRegistry;
 
-    const store = createImageAnnotationStore<RuntimeImageAnnotation, RuntimeDraftAnnotation>();
-    const state = createAnnotationStateStore<RuntimeImageAnnotation, RuntimeImageAnnotation>(store);
+    const store = createImageAnnotationStore<RuntimeAnnotation, RuntimeDraftAnnotation>();
+    const state = createAnnotationStateStore<RuntimeAnnotation, RuntimeAnnotation>(store);
     const imageIndexes = buildAnnotationIndexes(store, registry.resolveSource);
 
     const overlay = createDeckOverlay(createViewer(), store, state, registry, imageIndexes, createEditorRegistry(), {
@@ -293,8 +362,8 @@ describe('DeckGL and shape editors', () => {
       resolveSource: (source: string) => source
     } as ImageRegistry;
 
-    const store = createImageAnnotationStore<RuntimeImageAnnotation, RuntimeDraftAnnotation>();
-    const state = createAnnotationStateStore<RuntimeImageAnnotation, RuntimeImageAnnotation>(store);
+    const store = createImageAnnotationStore<RuntimeAnnotation, RuntimeDraftAnnotation>();
+    const state = createAnnotationStateStore<RuntimeAnnotation, RuntimeAnnotation>(store);
     const imageIndexes = buildAnnotationIndexes(store, registry.resolveSource);
     const editorRegistry = createEditorRegistry();
 
@@ -306,12 +375,12 @@ describe('DeckGL and shape editors', () => {
     // The edit layer's view of the same state
     const editors = createRoot(() => createActiveEditors(store, state, editorRegistry));
 
-    store.addAnnotation({
-      id: 'a', bodies: [], target: { annotationId: 'a', source: 'image', selector: polyline(2) }
-    });
+    const target = (selector: Shape): RuntimeImageAnnotationTarget =>
+      ({ annotationId: 'a', source: 'image', selector });
 
-    const edit = (selector: Shape) =>
-      store.updateTarget({ annotationId: 'a', source: 'image', selector });
+    store.addAnnotation({ id: 'a', bodies: [], target: target(polyline(2)) });
+
+    const edit = (selector: Shape) => store.updateTarget(target(selector));
 
     const isRendered = () => {
       const layers: { props: { data: RenderRow[] } }[] = deck.setProps.mock.calls.at(-1)?.[0].layers;

@@ -1,13 +1,11 @@
 import { atom } from 'nanostores';
 import { createAnonymousGuest } from '@annotorious/core';
 import { DEFAULT_DRAWING_TOOL } from '@annotorious/core-image';
-import type { AnnotationFilter, DrawingStyleExpression, User } from '@annotorious/core';
+import type { AnnotationFilter, DrawingStyleExpression, RuntimeAnnotation, User } from '@annotorious/core';
 import type {
   DraftPromotion,
   DrawingMode,
-  DrawingTool,
-  RuntimeImageAnnotation,
-  Shape
+  DrawingTool
 } from '@annotorious/core-image';
 
 interface AnnotatorSettingsOptions {
@@ -22,7 +20,7 @@ interface AnnotatorSettingsOptions {
 
   multiSelect?: boolean | undefined;
 
-  style: DrawingStyleExpression<RuntimeImageAnnotation> | undefined;
+  style: DrawingStyleExpression<RuntimeAnnotation> | undefined;
 
 }
 
@@ -46,9 +44,9 @@ export interface AnnotatorSettings {
 
   multiSelect: boolean;
 
-  style: DrawingStyleExpression<RuntimeImageAnnotation> | undefined;
+  style: DrawingStyleExpression<RuntimeAnnotation> | undefined;
 
-  filter: AnnotationFilter<Shape> | undefined;
+  filter: AnnotationFilter | undefined;
 
   user: User;
 
@@ -102,10 +100,10 @@ export const buildAnnotatorSettings = ({
     setModalSelect: (modalSelect: boolean) => {
       values.set({ ...values.get(), modalSelect });
     },
-    setStyle: (style: DrawingStyleExpression<RuntimeImageAnnotation> | undefined) => {
+    setStyle: (style: DrawingStyleExpression<RuntimeAnnotation> | undefined) => {
       values.set({ ...values.get(), style });
     },
-    setFilter: (filter: AnnotationFilter<Shape> | undefined) => {
+    setFilter: (filter: AnnotationFilter | undefined) => {
       values.set({ ...values.get(), filter });
     },
     setUser: (user: User) => {

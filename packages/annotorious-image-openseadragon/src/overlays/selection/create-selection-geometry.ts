@@ -1,5 +1,5 @@
 import { createMemo, createSignal, onCleanup } from 'solid-js';
-import { createSelection, unionBounds } from '@annotorious/core-image';
+import { createSelection, isImageAnnotation, unionBounds } from '@annotorious/core-image';
 import type { SelectionOverlayProps } from './selection-overlay';
 import { getImageScreenLayout, getShapeParts, layoutToScreenBounds } from '../../utils';
 
@@ -26,7 +26,7 @@ export const createSelectionGeometry = <E,>(props: SelectionOverlayProps<E>) => 
 
     return selected().flatMap(({ id }) => {
       const annotation = props.store.getAnnotation(id);
-      if (!annotation) return [];
+      if (!annotation || !isImageAnnotation(annotation)) return [];
 
       const source = props.images.resolveSource(annotation.target.source);
 

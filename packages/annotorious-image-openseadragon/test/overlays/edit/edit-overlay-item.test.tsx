@@ -3,7 +3,7 @@ import type OpenSeadragon from 'openseadragon';
 import { render } from '@solidjs/web';
 import { flush } from 'solid-js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createAnnotationStateStore, type RuntimeDraftAnnotation } from '@annotorious/core';
+import { createAnnotationStateStore, type RuntimeAnnotation, type RuntimeDraftAnnotation } from '@annotorious/core';
 import {
   createImageAnnotationStore,
   type ActiveTool,
@@ -11,7 +11,8 @@ import {
   type DrawingToolProps,
   type EditorImplementationProps,
   type Rectangle,
-  type RuntimeImageAnnotation
+  type RuntimeImageAnnotation,
+  type RuntimeImageAnnotationTarget
 } from '@annotorious/core-image';
 import { EditOverlayItem } from '../../../src/overlays/edit/edit-overlay-item';
 import type { ImageRegistry, RegisteredImage } from '../../../src/state';
@@ -54,10 +55,10 @@ afterEach(() => {
 });
 
 const setup = ({ drawing = false } = {}) => {
-  const store = createImageAnnotationStore<RuntimeImageAnnotation, RuntimeDraftAnnotation>();
-  const state = createAnnotationStateStore<RuntimeImageAnnotation, RuntimeImageAnnotation>(store);
+  const store = createImageAnnotationStore<RuntimeAnnotation, RuntimeDraftAnnotation>();
+  const state = createAnnotationStateStore<RuntimeAnnotation, RuntimeAnnotation>(store);
 
-  store.addAnnotation({
+  const annotation: RuntimeImageAnnotation = {
     id: 'a',
     bodies: [],
     target: {
@@ -67,7 +68,9 @@ const setup = ({ drawing = false } = {}) => {
       creator: alice,
       created: new Date().toISOString()
     }
-  });
+  };
+
+  store.addAnnotation(annotation);
 
   const images: RegisteredImage[] = ['one', 'two'].map(source => ({ source, tiledImage: tiledImage() }));
 
@@ -116,7 +119,7 @@ const setup = ({ drawing = false } = {}) => {
 
   flush();
 
-  const target = () => store.getAnnotation('a')!.target;
+  const target = () => store.getAnnotation('a')!.target as RuntimeImageAnnotationTarget;
 
   const drag = (x: number, type = 'pointerup') => {
     editor.onGrab!(new PointerEvent('pointerdown'), 'SHAPE');

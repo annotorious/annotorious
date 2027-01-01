@@ -1,6 +1,6 @@
 import { createMemo, createSignal, onCleanup, type Accessor } from 'solid-js';
-import type { DrawingStyleExpression } from '@annotorious/core';
-import type { DraftPromotion, DrawingSettings, RuntimeImageAnnotation } from '@annotorious/core-image';
+import type { DrawingStyleExpression, RuntimeAnnotation } from '@annotorious/core';
+import type { DraftPromotion, DrawingSettings } from '@annotorious/core-image';
 import type { AnnotatorSettings, AnnotatorSettingsStore } from '../state/annotator-settings';
 
 export interface EditOverlaySettings {
@@ -9,7 +9,7 @@ export interface EditOverlaySettings {
 
   drawing: DrawingSettings;
 
-  style: Accessor<DrawingStyleExpression<RuntimeImageAnnotation> | undefined>;
+  style: Accessor<DrawingStyleExpression<RuntimeAnnotation> | undefined>;
 
 }
 

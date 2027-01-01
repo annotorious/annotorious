@@ -126,6 +126,22 @@ export type SelectorOf<I extends Annotation | RuntimeAnnotation> = I['target']['
 export type UserOf<I extends Annotation | RuntimeAnnotation> = NonNullable<I['target']['creator']>;
 
 /**
+ * The normalized form that a given annotation type has in the store. Keeps custom properties. 
+ * In a union (e.g. of image annotations, and annotations added by a plugin) each type is
+ * converted separately, so that they can still be told apart.
+ *
+ * Note that `I` needs to come last. Otherwise, callbacks (as in `bodies.map(...)`) get
+ * bodies without `annotationId`.
+ */
+export type RuntimeOf<I extends Annotation> = {
+
+  target: { annotationId: string };
+
+  bodies: (I['bodies'][number] & { annotationId: string })[];
+
+} & I;
+
+/**
  * Predefined purposes from the W3C Web Annotation Data Model
  *
  * @see https://www.w3.org/TR/annotation-model/#motivation-and-purpose

@@ -1,4 +1,4 @@
-import type { AnnotationStateStore, RuntimeDraftAnnotation, StoreChangeEvent } from '@annotorious/core';
+import type { AnnotationStateStore, RuntimeAnnotation, StoreChangeEvent } from '@annotorious/core';
 import { isImageAnnotation, type RuntimeImageAnnotation } from '../../model';
 import type { ImageAnnotationStore } from '../../state';
 import type { RegistryChange } from '../registry';
@@ -24,9 +24,9 @@ export interface AnnotationEditorEntry {
  * layer and the Deck.GL overlay in OpenSeadragon) see the same sequence of changes,
  * and always agree on the editors.
  */
-export const buildActiveEditors = <E>(
-  store: ImageAnnotationStore<RuntimeImageAnnotation, RuntimeDraftAnnotation>,
-  state: Pick<AnnotationStateStore<RuntimeImageAnnotation, E>, 'selection'>,
+export const buildActiveEditors = <I extends RuntimeAnnotation, E>(
+  store: ImageAnnotationStore<I>,
+  state: Pick<AnnotationStateStore<I, E>, 'selection'>,
   editorRegistry: EditorRegistry,
   onChange?: (editors: AnnotationEditorEntry[]) => void
 ) => {
@@ -65,7 +65,7 @@ export const buildActiveEditors = <E>(
     onChange?.(next);
   }
 
-  const onStoreChange = ({ changes }: StoreChangeEvent<RuntimeImageAnnotation>) => {
+  const onStoreChange = ({ changes }: StoreChangeEvent<I>) => {
     const changed = [
       ...changes.created,
       ...changes.updated.map(({ newValue }) => newValue),

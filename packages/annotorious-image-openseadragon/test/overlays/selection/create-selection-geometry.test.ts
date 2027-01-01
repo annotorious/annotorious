@@ -1,6 +1,6 @@
 import type OpenSeadragon from 'openseadragon';
 import { createRoot, createSignal, flush } from 'solid-js';
-import { createAnnotationStateStore, type RuntimeDraftAnnotation } from '@annotorious/core';
+import { createAnnotationStateStore, type RuntimeAnnotation, type RuntimeDraftAnnotation } from '@annotorious/core';
 import { createImageAnnotationStore, type RuntimeImageAnnotation } from '@annotorious/core-image';
 import { describe, expect, it, vi } from 'vitest';
 import { createSelectionGeometry } from '../../../src/overlays/selection/create-selection-geometry';
@@ -44,8 +44,8 @@ describe('multi-selection geometry', () => {
       get: (source: string) => images.get(source),
       resolveSource: (source: string) => source
     } as unknown as ImageRegistry;
-    const store = createImageAnnotationStore<RuntimeImageAnnotation, RuntimeDraftAnnotation>();
-    const state = createAnnotationStateStore<RuntimeImageAnnotation, RuntimeImageAnnotation>(store);
+    const store = createImageAnnotationStore<RuntimeAnnotation, RuntimeDraftAnnotation>();
+    const state = createAnnotationStateStore<RuntimeAnnotation, RuntimeAnnotation>(store);
     const rectangle: RuntimeImageAnnotation = {
       id: 'a', bodies: [], target: {
         annotationId: 'a', source: 'first', selector: {
@@ -63,11 +63,13 @@ describe('multi-selection geometry', () => {
     };
     store.addAnnotation(rectangle);
     store.addAnnotation(point);
+    // Not an image annotation, e.g. added by a plugin
+    store.addAnnotation({ id: 'custom', bodies: [], target: { annotationId: 'custom', selector: { from: 'a' } } });
     const geometry = createRoot(dispose => ({
       ...createSelectionGeometry({ viewer, images: registry, store, state }), dispose
     }));
 
-    state.selection.setSelected(['a', 'b'], false);
+    state.selection.setSelected(['a', 'b', 'custom'], false);
     flush();
     expect(geometry.union()).toEqual({ minX: 10, minY: 20, maxX: 220, maxY: 60 });
     expect(geometry.shapes().map(item => item.annotation.id)).toEqual(['a', 'b']);

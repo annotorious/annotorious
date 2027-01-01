@@ -1,5 +1,6 @@
 import { flush } from 'solid-js';
 import { vi } from 'vitest';
+import type { Annotation } from '@annotorious/core';
 import type { AnnotoriousImageOpts, ImageAnnotation, Shape } from '@annotorious/core-image';
 import { createImageAnnotator, type ImageAnnotator } from '../src';
 
@@ -81,7 +82,7 @@ interface SetupOptions {
 
 }
 
-export const setup = <I extends ImageAnnotation = ImageAnnotation, E = I>(
+export const setup = <I extends Annotation = ImageAnnotation, E = I>(
   opts: AnnotoriousImageOpts<I, E> = {},
   { loaded = true }: SetupOptions = {}
 ) => {

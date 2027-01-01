@@ -1,6 +1,6 @@
 import type OpenSeadragon from 'openseadragon';
-import type { AnnotationStateStore, RuntimeDraftAnnotation } from '@annotorious/core';
-import type { ImageAnnotationStore, RuntimeImageAnnotation } from '@annotorious/core-image';
+import type { AnnotationStateStore, RuntimeAnnotation } from '@annotorious/core';
+import type { ImageAnnotationStore } from '@annotorious/core-image';
 import type { AnnotationIndexes, ImageRegistry } from '../state';
 
 /** Ignores the order, which may change when the spatial index is updated **/
@@ -18,8 +18,8 @@ const isSameSet = (a: readonly string[], b: readonly string[]) => {
  */
 export const attachViewportEvents = <E>(
   viewer: OpenSeadragon.Viewer,
-  store: ImageAnnotationStore<RuntimeImageAnnotation, RuntimeDraftAnnotation>,
-  state: Pick<AnnotationStateStore<RuntimeImageAnnotation, E>, 'viewport'>,
+  store: ImageAnnotationStore,
+  state: Pick<AnnotationStateStore<RuntimeAnnotation, E>, 'viewport'>,
   registry: ImageRegistry,
   imageIndexes: AnnotationIndexes
 ) => {

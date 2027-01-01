@@ -1,11 +1,9 @@
 import { createMemo, createSignal, onCleanup, type Accessor } from 'solid-js';
-import type { AnnotationFilter, DrawingStyleExpression, User } from '@annotorious/core';
+import type { AnnotationFilter, DrawingStyleExpression, RuntimeAnnotation, User } from '@annotorious/core';
 import type { AnnotatorSettings, AnnotatorSettingsStore } from '../state';
 import type {
   DraftPromotion,
-  DrawingSettings,
-  RuntimeImageAnnotation,
-  Shape
+  DrawingSettings
 } from '@annotorious/core-image';
 
 export interface LayerSettings {
@@ -14,13 +12,13 @@ export interface LayerSettings {
 
   drawing: DrawingSettings;
 
-  filter: Accessor<AnnotationFilter<Shape> | undefined>;
+  filter: Accessor<AnnotationFilter | undefined>;
 
   modalSelect: Accessor<boolean>;
 
   multiSelect: Accessor<boolean>;
 
-  style: Accessor<DrawingStyleExpression<RuntimeImageAnnotation> | undefined>;
+  style: Accessor<DrawingStyleExpression<RuntimeAnnotation> | undefined>;
 
   user: Accessor<User>;
 

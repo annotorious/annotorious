@@ -42,6 +42,31 @@ export const CounterPlugin = (anno: AnyAnnotator, opts: { label?: string } = {})
 - **Don't restrict the annotation format.** Annotators with a format adapter, such as `W3CImageFormat`, have a different type. Use `AnyAnnotator`, `AnyImageAnnotator` or `OpenSeadragonAnnotator<any, any>` to support them, too.
 - **`destroy()` runs before the annotator is destroyed.** You can still use the annotator, its store and the viewer. If the plugin was added with `addPlugin`, `destroy()` runs only once.
 
+### Custom annotation types
+
+Plugins can store their own types of annotations next to the image annotations, such as links between annotations. Annotators ignore everything that isn't an image annotation: your plugin is responsible for displaying and editing it. Everything else works as usual, including selection, hover, undo/redo, lifecycle events and format adapters.
+
+```ts
+import type { Annotation } from '@annotorious/core';
+import { isImageAnnotation, type ImageAnnotation } from '@annotorious/core-image';
+
+export interface LinkAnnotation extends Annotation<{ from: string, to: string }> {
+
+  motivation: 'linking';
+
+}
+
+// Host apps declare which annotations they use
+const anno = createOpenSeadragonAnnotator<ImageAnnotation | LinkAnnotation>(viewer);
+
+anno.getAnnotations().filter(isImageAnnotation);
+```
+
+- The type parameter applies to the whole annotator: its store, events, style, filter, and user.
+- Style and filter functions are only called for image annotations.
+- In the store, annotations have an additional `annotationId` on the target and bodies. `RuntimeOf<LinkAnnotation>` is the corresponding type.
+- If there is a format adapter, it must support your annotations as well.
+
 ### Drawing tools and shape editors
 
 Plugins that add drawing tools or shape editors should ask for an `AnyImageAnnotator`: every image annotator supports custom tools and editors. That way, they work with both `@annotorious/image` and `@annotorious/openseadragon`.

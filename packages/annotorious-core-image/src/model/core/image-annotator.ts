@@ -1,6 +1,6 @@
 import type { Component } from 'solid-js';
-import type { Annotator } from '@annotorious/core';
-import type { ImageAnnotation, RuntimeImageAnnotation } from './image-annotation';
+import type { Annotation, Annotator, RuntimeOf } from '@annotorious/core';
+import type { ImageAnnotation } from './image-annotation';
 import type {
   DrawingMode,
   DrawingTool,
@@ -11,10 +11,18 @@ import type {
   EditorMatchExpression
 } from '../../components';
 
+/**
+ * Annotators for images can store any type of annotation, but display and edit only image 
+ * annotations. They ignore everything else, so that plugins can add their own types.
+ * 
+ * @typeParam I - Internal data model. Use a union if there are different types of annotations,
+ * e.g. `ImageAnnotation | MyAnnotation`.
+ * @typeParam E - External representation, if the annotator has a format adapter
+ */
 export interface ImageAnnotator<
-  I extends ImageAnnotation = ImageAnnotation,
+  I extends Annotation = ImageAnnotation,
   E = I
-> extends Annotator<RuntimeImageAnnotation, E> {
+> extends Annotator<RuntimeOf<I>, E> {
 
   element: HTMLElement;
 

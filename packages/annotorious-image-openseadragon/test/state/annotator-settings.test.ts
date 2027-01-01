@@ -3,7 +3,9 @@ import { expect, it, vi } from 'vitest';
 import { buildAnnotatorSettings, type AnnotatorSettings } from '../../src/state/annotator-settings';
 
 it('provides synchronous settings and a disposable reactive view', async () => {
-  const annotatorSettings = buildAnnotatorSettings({ drawingEnabled: false, drawingMode: 'click', style: undefined });
+  const annotatorSettings = buildAnnotatorSettings({
+    draftPromotion: 'auto', drawingEnabled: false, drawingMode: 'click', style: undefined
+  });
   const unsubscribe = vi.fn();
   const view = createRoot(dispose => ({
     settings: createMemo(() => from<AnnotatorSettings>(next => {

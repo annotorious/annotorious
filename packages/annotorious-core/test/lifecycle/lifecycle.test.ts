@@ -117,6 +117,40 @@ describe('lifecycle observer', () => {
     undoStack.destroy();
   });
 
+  it('skips events for annotations the adapter does not support, but emits all others', async () => {
+    vi.useFakeTimers();
+    const logError = vi.spyOn(console, 'error').mockImplementation(() => {});
+    type ExternalAnnotation = { key: string };
+    const store = createAnnotationStore<RuntimeAnnotation>();
+
+    const adapter: FormatAdapter<RuntimeAnnotation, ExternalAnnotation> = {
+      parse: external => ({ parsed: makeAnnotation(external.key) }),
+      serialize: annotation => {
+        if (annotation.id === 'unsupported') throw new Error('Unsupported');
+        return { key: annotation.id };
+      }
+    };
+
+    const state = createAnnotationStateStore<RuntimeAnnotation, ExternalAnnotation>(store);
+    const undoStack = createUndoStack(store);
+    const lifecycle = createLifecycleObserver(store, state, undoStack, adapter);
+
+    const onCreate = vi.fn();
+    lifecycle.on('createAnnotation', onCreate);
+
+    store.addAnnotation(makeAnnotation('unsupported'));
+    store.addAnnotation(makeAnnotation('supported'));
+    await vi.advanceTimersByTimeAsync(1);
+
+    expect(onCreate.mock.calls).toEqual([[{ key: 'supported' }]]);
+    expect(logError).toHaveBeenCalledOnce();
+
+    logError.mockRestore();
+    lifecycle.destroy();
+    state.destroy();
+    undoStack.destroy();
+  });
+
   it('emits the annotations in the viewport, skipping IDs that no longer exist', async () => {
     vi.useFakeTimers();
     const { cleanup, lifecycle, state, store } = createHarness();
